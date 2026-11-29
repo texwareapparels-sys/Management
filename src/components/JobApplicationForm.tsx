@@ -296,9 +296,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
   // Public Link Generation
   const getShareableLink = () => {
     if (typeof window !== 'undefined') {
-      const origin = window.location.origin;
-      const pathname = window.location.pathname;
-      return `${origin}${pathname}?mode=apply`;
+      return `${window.location.origin}/?mode=apply`;
     }
     return '';
   };

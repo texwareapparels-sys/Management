@@ -77,9 +77,7 @@ export const JobApplicationsAdminTab: React.FC<JobApplicationsAdminTabProps> = (
   // Permanent Shareable Link
   const getShareableLink = () => {
     if (typeof window !== 'undefined') {
-      const origin = window.location.origin;
-      const pathname = window.location.pathname;
-      return `${origin}${pathname}?mode=apply`;
+      return `${window.location.origin}/?mode=apply`;
     }
     return '';
   };
