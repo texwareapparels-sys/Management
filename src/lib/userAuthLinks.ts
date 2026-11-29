@@ -35,7 +35,7 @@ export function getWorkerLoginUrl(
   if (emp.portalToken) {
     params.set('token', emp.portalToken.trim());
   }
-  return `${origin}/texwareworker?${params.toString()}`;
+  return `${origin}/texwareworker/?${params.toString()}`;
 }
 
 /**
@@ -97,5 +97,5 @@ export function getInvestorLoginUrl(
   } else if (inv.investorCode) {
     params.set('investorCode', inv.investorCode.trim());
   }
-  return `${origin}/texwareinvestment?${params.toString()}`;
+  return `${origin}/texwareinvestment/?${params.toString()}`;
 }

@@ -1,16 +1,20 @@
-const CACHE_NAME = 'texware-pwa-v5';
+const CACHE_NAME = 'texware-pwa-v6';
 
 const PRECACHE_ASSETS = [
   '/',
-  '/?mode=worker',
-  '/?mode=admin',
-  '/texwareworker',
+  '/texwareadmin/',
+  '/texwareworker/',
+  '/texwareuser/',
+  '/texwareinvestment/',
+  '/admin-manifest.webmanifest',
+  '/worker-manifest.webmanifest',
+  '/user-manifest.webmanifest',
+  '/investor-manifest.webmanifest',
   '/manifest.json',
   '/worker-manifest.json',
-  '/manifest.webmanifest',
-  '/worker-manifest.webmanifest',
   '/favicon.png',
   '/favicon.ico',
+  '/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-192.png',
@@ -45,26 +49,46 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch: Network-first for navigation & API, Cache-first for images & icons
+// Fetch: Network-first for navigation & API, Stale-While-Revalidate for images & manifests
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Skip non-GET requests and external chrome extensions / firebase websockets
   if (req.method !== 'GET') return;
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.hostname.includes('firebaseio.com') || url.hostname.includes('googleapis.com')) return;
 
-  // Navigation requests: Network-first with cache fallback (serves index.html for SPA routes)
+  // Navigation requests: Network-first with route-aware cache fallback
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() => {
-        // If user is navigating to /texwareworker offline
         if (url.pathname.includes('worker')) {
-          return caches.match('/texwareworker').then((res) => res || caches.match('/'));
+          return caches.match('/texwareworker/').then((res) => res || caches.match('/'));
         }
-        return caches.match('/').then((res) => res || caches.match(req));
+        if (url.pathname.includes('user')) {
+          return caches.match('/texwareuser/').then((res) => res || caches.match('/'));
+        }
+        if (url.pathname.includes('investment')) {
+          return caches.match('/texwareinvestment/').then((res) => res || caches.match('/'));
+        }
+        return caches.match('/texwareadmin/').then((res) => res || caches.match('/') || caches.match(req));
       })
+    );
+    return;
+  }
+
+  // Manifests: Always network-first so manifest updates propagate cleanly
+  if (url.pathname.endsWith('.webmanifest') || url.pathname.endsWith('manifest.json')) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          }
+          return networkRes;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }
@@ -74,8 +98,7 @@ self.addEventListener('fetch', (event) => {
     req.destination === 'image' ||
     req.destination === 'font' ||
     url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.svg') ||
-    url.pathname.endsWith('.webmanifest')
+    url.pathname.endsWith('.svg')
   ) {
     event.respondWith(
       caches.match(req).then((cached) => {

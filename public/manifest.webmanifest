@@ -1,14 +1,14 @@
 {
-  "id": "/",
-  "name": "টেক্স ওয়ার অ্যাপারেলস - কারখানা ব্যবস্থাপনা",
-  "short_name": "টেক্স ওয়ার",
-  "description": "টেক্স ওয়ার অ্যাপারেলস গার্মেন্টস ফ্যাক্টরির বেতন ও কর্মী ব্যবস্থাপনা পোর্টাল",
-  "start_url": "/",
-  "scope": "/",
+  "id": "/texwareadmin/",
+  "name": "টেক্স ওয়ার অ্যাডমিন অ্যাপ",
+  "short_name": "টেক্স এডমিন",
+  "description": "টেক্স ওয়ার অ্যাপারেলস গার্মেন্টস ফ্যাক্টরির অ্যাডমিন, হাজিরা ও বেতন ব্যবস্থাপনা অ্যাপ",
+  "start_url": "/texwareadmin/",
+  "scope": "/texwareadmin/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#0f766e",
-  "background_color": "#ffffff",
+  "theme_color": "#08142E",
+  "background_color": "#08142E",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -33,32 +33,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "শ্রমিক পোর্টাল",
-      "short_name": "শ্রমিক",
-      "description": "শ্রমিকদের হাজিরা ও বেতন পোর্টাল",
-      "url": "/texwareworker",
-      "icons": [
-        {
-          "src": "/icons/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "অ্যাডমিন প্যানেল",
-      "short_name": "অ্যাডমিন",
-      "description": "কারখানা অ্যাডমিন ও এইচআর পোর্টাল",
-      "url": "/?mode=admin",
-      "icons": [
-        {
-          "src": "/icons/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
     }
   ]
 }

@@ -710,7 +710,7 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
                       if (onSwitchToWorkerPortal) {
                         onSwitchToWorkerPortal();
                       } else {
-                        window.location.href = '/texwareworker';
+                        window.location.href = '/texwareworker/';
                       }
                     }}
                     className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95 text-center cursor-pointer"

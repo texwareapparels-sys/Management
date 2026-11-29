@@ -4963,14 +4963,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? window.location.origin : ''}
+                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareuser/` : ''}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(window.location.origin);
+                      navigator.clipboard.writeText(`${window.location.origin}/texwareuser/`);
                       showToast('ইউজার অ্যাপ লিংক কপি হয়েছে (বট বা কর্মীদের দিন)');
                     }
                   }}
@@ -4981,7 +4981,7 @@ NID: ${emp.nid || '—'}
                 </button>
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                টেলিগ্রাম বট বা কর্মীদের মেসেজে এই লিংকটি দিন। কর্মীরা এতে শুধু বেতন হিসাব করতে পারবে, নিচে কোনো এডমিন লিংক বা ট্যাব থাকবে না।
+                টেলিগ্রাম বট বা কর্মীদের মেসেজে এই লিংকটি দিন। কর্মীরা এতে শুধু বেতন হিসাব করতে পারবে এবং আলাদা ইউজার অ্যাপ হিসেবে ইনস্টল করতে পারবে।
               </p>
             </div>
 
@@ -5000,14 +5000,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/?mode=admin` : ''}
+                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareadmin/?mode=admin` : ''}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/?mode=admin`);
+                      navigator.clipboard.writeText(`${window.location.origin}/texwareadmin/?mode=admin`);
                       showToast('এডমিন লিংক কপি করা হয়েছে');
                     }
                   }}
@@ -5042,14 +5042,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareworker` : ''}
+                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareworker/` : ''}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/texwareworker`);
+                      navigator.clipboard.writeText(`${window.location.origin}/texwareworker/`);
                       showToast('✓ সাধারণ পোর্টাল লিংক কপি করা হয়েছে (প্রতিটি শ্রমিকের নিজস্ব আলাদা লিংক পেতে "আলাদা আলাদা লিংক তালিকা দেখুন" বাটনে চাপুন)');
                     }
                   }}
@@ -5079,14 +5079,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareinvestment` : ''}
+                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareinvestment/` : ''}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/texwareinvestment`);
+                      navigator.clipboard.writeText(`${window.location.origin}/texwareinvestment/`);
                       showToast('✓ সকল ইনভেস্টরের একক পোর্টাল লিংক (texwareinvestment) কপি করা হয়েছে');
                     }
                   }}

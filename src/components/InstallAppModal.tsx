@@ -16,16 +16,17 @@ import {
   Check,
   Globe,
   Info,
-  HelpCircle,
-  ExternalLink
+  Calculator
 } from 'lucide-react';
+
+export type InstallAppTarget = 'worker' | 'user' | 'admin';
 
 interface InstallAppModalProps {
   isOpen: boolean;
   onClose: () => void;
   appName?: string;
   appSubtitle?: string;
-  mode?: 'worker' | 'admin';
+  mode?: InstallAppTarget;
 }
 
 export const InstallAppModal: React.FC<InstallAppModalProps> = ({
@@ -35,7 +36,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   appSubtitle,
   mode = 'worker'
 }) => {
-  const [selectedApp, setSelectedApp] = useState<'worker' | 'admin'>(mode);
+  const [selectedApp, setSelectedApp] = useState<InstallAppTarget>(mode);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => {
     return typeof window !== 'undefined' ? (window as any).__deferredInstallPrompt : null;
   });
@@ -43,12 +44,17 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   const [activeTab, setActiveTab] = useState<'android' | 'ios' | 'computer'>('android');
   const [copied, setCopied] = useState(false);
   const [isInAppBrowser, setIsInAppBrowser] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
   const [guideHighlighted, setGuideHighlighted] = useState(false);
 
   // Keep selectedApp synchronized with incoming mode prop when modal opens
   useEffect(() => {
     if (isOpen) {
-      setSelectedApp(mode === 'worker' ? 'worker' : selectedApp);
+      if (mode === 'worker') {
+        setSelectedApp('worker');
+      } else if (mode === 'user') {
+        setSelectedApp('user');
+      }
     }
   }, [isOpen, mode]);
 
@@ -56,7 +62,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Detect standalone mode (already installed on phone)
+    // Detect standalone mode (currently running inside an installed WebAPK)
     if (
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true
@@ -69,6 +75,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
     const isAndroidDevice = /android/.test(ua);
     const inApp = /fban|fbav|instagram|messenger|telegram|whatsapp|line|bytedance/i.test(ua);
     setIsInAppBrowser(inApp);
+    setIsAndroid(isAndroidDevice);
 
     if (isIOSDevice) {
       setActiveTab('ios');
@@ -115,16 +122,75 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
   const currentPath = typeof window !== 'undefined' ? (window.location.pathname || '').toLowerCase() : '';
   const currentSearch = typeof window !== 'undefined' ? (window.location.search || '').toLowerCase() : '';
-  const isOnWorkerRoute = currentPath.includes('worker') || currentSearch.includes('worker');
+  const currentRouteApp: InstallAppTarget =
+    currentPath.includes('texwareworker') || currentSearch.includes('mode=worker')
+      ? 'worker'
+      : currentPath.includes('texwareuser') || currentSearch.includes('mode=user')
+      ? 'user'
+      : 'admin';
 
-  const isWorkerSelected = mode === 'worker' ? true : selectedApp === 'worker';
-  const targetTitle = isWorkerSelected ? 'টেক্স ওয়ার শ্রমিক অ্যাপ' : 'টেক্স ওয়ার অ্যাডমিন অ্যাপ';
-  const targetShortName = isWorkerSelected ? 'শ্রমিক অ্যাপ' : 'টেক্স ওয়ার';
-  const targetDesc = isWorkerSelected
-    ? 'শ্রমিকদের নিজস্ব হাজিরা ও বেতন বিবরণী দেখার মোবাইল অ্যাপ'
-    : 'কারখানা পরিচালনা, বেতন হিসাব ও এইচআর ব্যবস্থাপনা পোর্টাল';
+  const activeApp: InstallAppTarget =
+    mode === 'worker' ? 'worker' : mode === 'user' ? 'user' : selectedApp;
+
+  const isViewingCurrentRoute = activeApp === currentRouteApp;
+  const isCurrentAppInstalled = isInstalled && isViewingCurrentRoute;
+
+  const appMetaMap: Record<
+    InstallAppTarget,
+    {
+      title: string;
+      shortName: string;
+      badge: string;
+      path: string;
+      desc: string;
+      headerBg: string;
+      accentClass: string;
+    }
+  > = {
+    worker: {
+      title: mode === 'worker' && appName ? appName : 'টেক্স ওয়ার শ্রমিক অ্যাপ',
+      shortName: 'শ্রমিক অ্যাপ',
+      badge: '📱 শ্রমিক অ্যাপ',
+      path: '/texwareworker/',
+      desc:
+        mode === 'worker' && appSubtitle
+          ? appSubtitle
+          : 'শ্রমিকদের নিজস্ব হাজিরা ও বেতন বিবরণী দেখার মোবাইল অ্যাপ',
+      headerBg: 'bg-gradient-to-r from-teal-800 via-emerald-800 to-cyan-900',
+      accentClass: 'bg-white text-teal-800 border-t-2 border-teal-600 shadow-xs'
+    },
+    user: {
+      title: mode === 'user' && appName ? appName : 'টেক্স ওয়ার ইউজার অ্যাপ',
+      shortName: 'বেতন অ্যাপ',
+      badge: '🧾 ইউজার অ্যাপ',
+      path: '/texwareuser/',
+      desc:
+        mode === 'user' && appSubtitle
+          ? appSubtitle
+          : 'স্বতন্ত্র বেতন ক্যালকুলেটর, পে-স্লিপ ও হাজিরা রিপোর্ট অ্যাপ',
+      headerBg: 'bg-gradient-to-r from-blue-700 via-sky-700 to-indigo-900',
+      accentClass: 'bg-white text-blue-700 border-t-2 border-blue-600 shadow-xs'
+    },
+    admin: {
+      title: 'টেক্স ওয়ার অ্যাডমিন অ্যাপ',
+      shortName: 'টেক্স এডমিন',
+      badge: '👔 অ্যাডমিন অ্যাপ',
+      path: '/texwareadmin/',
+      desc: 'কারখানা পরিচালনা, বেতন হিসাব ও এইচআর ব্যবস্থাপনা পোর্টাল',
+      headerBg: 'bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900',
+      accentClass: 'bg-white text-indigo-800 border-t-2 border-indigo-600 shadow-xs'
+    }
+  };
+
+  const targetMeta = appMetaMap[activeApp];
+  const isWorkerSelected = activeApp === 'worker';
 
   const handleInstallClick = async () => {
+    if (!isViewingCurrentRoute) {
+      handleNavigateToApp(activeApp);
+      return;
+    }
+
     const prompt = deferredPrompt || (typeof window !== 'undefined' ? (window as any).__deferredInstallPrompt : null);
     if (prompt) {
       try {
@@ -139,7 +205,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
         }
         return;
       } catch (e) {
-        console.warn("Install prompt error:", e);
+        console.warn('Install prompt error:', e);
       }
     }
 
@@ -151,39 +217,45 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   const handleCopyLink = () => {
     if (typeof window === 'undefined') return;
     const origin = window.location.origin;
-    const directUrl = isWorkerSelected ? `${origin}/?mode=worker` : `${origin}/?mode=admin`;
-    navigator.clipboard.writeText(directUrl).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    }).catch(() => {});
+    const directUrl = `${origin}${targetMeta.path}`;
+    navigator.clipboard
+      .writeText(directUrl)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      })
+      .catch(() => {});
   };
 
   const handleOpenInChrome = () => {
     if (typeof window === 'undefined') return;
     const host = window.location.host;
-    const pathWithQuery = isWorkerSelected ? '/?mode=worker' : '/?mode=admin';
-    // Android intent URL to open Google Chrome directly from in-app browsers
-    window.location.href = `intent://${host}${pathWithQuery}#Intent;scheme=https;package=com.android.chrome;end`;
+    const pathWithQuery = `${targetMeta.path}?install=1`;
+    if (isAndroid) {
+      window.location.href = `intent://${host}${pathWithQuery}#Intent;scheme=https;package=com.android.chrome;end`;
+    } else {
+      window.location.href = pathWithQuery;
+    }
   };
 
-  const handleNavigateToApp = (target: 'worker' | 'admin') => {
+  const handleNavigateToApp = (target: InstallAppTarget) => {
     if (typeof window === 'undefined') return;
-    if (target === 'worker') {
-      window.location.href = '/texwareworker';
-    } else {
-      window.location.href = '/?mode=admin';
+    const targetUrl = `${appMetaMap[target].path}?install=1`;
+    // When running inside an already-installed standalone Android WebAPK (e.g., Admin App),
+    // launch Google Chrome via Intent URL so Chrome can install the second/third app independently.
+    if (isInstalled && isAndroid) {
+      const host = window.location.host;
+      window.location.href = `intent://${host}${targetUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+      return;
     }
+    window.location.href = targetUrl;
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className={`p-4 sm:p-5 text-white relative transition-all duration-300 ${
-          isWorkerSelected
-            ? 'bg-gradient-to-r from-teal-800 via-emerald-800 to-cyan-900'
-            : 'bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900'
-        }`}>
+        <div className={`p-4 sm:p-5 text-white relative transition-all duration-300 ${targetMeta.headerBg}`}>
           <button
             onClick={onClose}
             className="absolute right-4 top-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
@@ -191,22 +263,18 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
             <X className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 pr-8">
             <div className="w-13 h-13 rounded-2xl bg-white p-1 flex items-center justify-center border-2 border-amber-400 shadow-md overflow-hidden shrink-0">
               <img src="/logo.png" alt="App Logo" className="w-full h-full object-contain rounded-xl" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-base sm:text-lg font-black tracking-tight">
-                  {targetTitle}
-                </h3>
+                <h3 className="text-base sm:text-lg font-black tracking-tight">{targetMeta.title}</h3>
                 <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs">
-                  {isWorkerSelected ? '📱 শ্রমিক অ্যাপ' : '👔 অ্যাডমিন অ্যাপ'}
+                  {targetMeta.badge}
                 </span>
               </div>
-              <p className="text-xs text-slate-200 mt-0.5 leading-snug">
-                {targetDesc}
-              </p>
+              <p className="text-xs text-slate-200 mt-0.5 leading-snug">{targetMeta.desc}</p>
             </div>
           </div>
 
@@ -233,37 +301,49 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
             </div>
           )}
 
-          {/* Dual-App Switcher (শুধুমাত্র অ্যাডমিন মোডে উভয় অ্যাপের অপশন দেখাবে, শ্রমিকদের সামনে অ্যাডমিন অ্যাপ আসবে না) */}
+          {/* Multi-App Switcher (Admin mode shows Worker, User & Admin with separate scopes) */}
           {mode === 'admin' && (
             <div className="mt-4 pt-3 border-t border-white/20">
               <p className="text-[11px] font-bold text-amber-300 flex items-center gap-1 mb-2">
                 <Layers className="w-3.5 h-3.5" />
-                <span>একই ফোনে দুটি অ্যাপই ডাউনলোড ও ইনস্টল করতে পারবেন:</span>
+                <span>একই ফোনে তিনটি অ্যাপই আলাদা আলাদা ইনস্টল করতে পারবেন:</span>
               </p>
-              <div className="grid grid-cols-2 gap-2 bg-black/25 p-1 rounded-2xl border border-white/15">
+              <div className="grid grid-cols-3 gap-1.5 bg-black/25 p-1 rounded-2xl border border-white/15">
                 <button
                   type="button"
                   onClick={() => setSelectedApp('worker')}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    isWorkerSelected
+                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                    activeApp === 'worker'
                       ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
                       : 'text-slate-200 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>১. শ্রমিক অ্যাপ</span>
+                  <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                  <span>১. শ্রমিক</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedApp('user')}
+                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                    activeApp === 'user'
+                      ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                      : 'text-slate-200 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Calculator className="w-3.5 h-3.5 shrink-0" />
+                  <span>২. ইউজার</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedApp('admin')}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    !isWorkerSelected
+                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                    activeApp === 'admin'
                       ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
                       : 'text-slate-200 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>২. অ্যাডমিন অ্যাপ</span>
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>৩. অ্যাডমিন</span>
                 </button>
               </div>
             </div>
@@ -271,10 +351,25 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
           {/* Main Action Install Card */}
           <div className="mt-3.5 space-y-2">
-            {isInstalled ? (
+            {!isViewingCurrentRoute ? (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => handleNavigateToApp(activeApp)}
+                  className="w-full py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer"
+                >
+                  <Download className="w-4.5 h-4.5 shrink-0" />
+                  <span>🚀 {targetMeta.shortName} ইনস্টল করতে এই অ্যাপের পেজে যান</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+                <p className="text-[10.5px] text-amber-200/95 text-center leading-snug">
+                  অন্য অ্যাপটি আলাদাভাবে ইনস্টল করতে ক্রোম ব্রাউজারে {targetMeta.path} লিংকে গিয়ে &quot;Install app&quot; চাপুন।
+                </p>
+              </div>
+            ) : isCurrentAppInstalled ? (
               <div className="py-2.5 px-3 rounded-xl bg-emerald-500/30 border border-emerald-300/40 text-emerald-100 flex items-center justify-center gap-2 text-xs font-black">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
-                <span>✓ {targetShortName} ইতোমধ্যে আপনার ডিভাইসে ইনস্টল করা আছে!</span>
+                <span>✓ {targetMeta.shortName} ইতোমধ্যে আপনার ডিভাইসে ইনস্টল করা আছে!</span>
               </div>
             ) : (
               <button
@@ -289,8 +384,8 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <Download className="w-4.5 h-4.5 shrink-0" />
                 <span>
                   {deferredPrompt
-                    ? `সরাসরি এক-ক্লিকে ${targetShortName} ফোনে ইনস্টল করুন (Install Now)`
-                    : `📱 ফোনে ${targetShortName} ডাউনলোড ও ইনস্টল করার উপায়`}
+                    ? `সরাসরি এক-ক্লিকে ${targetMeta.shortName} ফোনে ইনস্টল করুন (Install Now)`
+                    : `📱 ফোনে ${targetMeta.shortName} ডাউনলোড ও ইনস্টল করার উপায়`}
                 </span>
               </button>
             )}
@@ -304,7 +399,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 title="অ্যাপের সরাসরি লিঙ্ক কপি করুন"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? '✓ লিংক কপি হয়েছে!' : 'লিংক কপি করুন'}</span>
+                <span>{copied ? '✓ লিংক কপি হয়েছে!' : `${targetMeta.shortName} লিংক কপি`}</span>
               </button>
               <button
                 type="button"
@@ -317,19 +412,6 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
               </button>
             </div>
           </div>
-
-          {/* Navigation helpers for Admin mode only */}
-          {mode === 'admin' && isWorkerSelected && !isOnWorkerRoute && (
-            <div className="mt-2.5">
-              <button
-                onClick={() => handleNavigateToApp('worker')}
-                className="w-full py-2 px-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer"
-              >
-                <span>👉 শ্রমিক অ্যাপ ডাউনলোড করতে এই পেজে যান</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Device Platforms Tab: Android vs iPhone vs PC */}
@@ -337,11 +419,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           <button
             onClick={() => setActiveTab('android')}
             className={`flex-1 py-2.5 px-3 text-xs font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'android'
-                ? isWorkerSelected
-                  ? 'bg-white text-teal-800 border-t-2 border-teal-600 shadow-xs'
-                  : 'bg-white text-blue-700 border-t-2 border-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'android' ? targetMeta.accentClass : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Smartphone className="w-4 h-4 text-emerald-600" />
@@ -350,11 +428,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           <button
             onClick={() => setActiveTab('ios')}
             className={`flex-1 py-2.5 px-3 text-xs font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'ios'
-                ? isWorkerSelected
-                  ? 'bg-white text-teal-800 border-t-2 border-teal-600 shadow-xs'
-                  : 'bg-white text-blue-700 border-t-2 border-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'ios' ? targetMeta.accentClass : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Smartphone className="w-4 h-4 text-slate-800" />
@@ -363,11 +437,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           <button
             onClick={() => setActiveTab('computer')}
             className={`flex-1 py-2.5 px-3 text-xs font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'computer'
-                ? isWorkerSelected
-                  ? 'bg-white text-teal-800 border-t-2 border-teal-600 shadow-xs'
-                  : 'bg-white text-blue-700 border-t-2 border-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'computer' ? targetMeta.accentClass : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Laptop className="w-4 h-4 text-teal-700" />
@@ -384,7 +454,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <img src="/logo.png" alt="টেক্স ওয়ার কারখানার লোগো" className="w-full h-full object-contain rounded-xl" />
               </div>
               <span className="absolute -top-1.5 -right-1.5 bg-emerald-500 text-[9px] font-black px-1.5 py-0.2 rounded-full border border-white">
-                {targetShortName}
+                {targetMeta.shortName}
               </span>
             </div>
             <div className="text-xs">
@@ -393,30 +463,33 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <span>মোবাইল স্ক্রিনে কারখানার গোল লোগো থাকবে</span>
               </div>
               <p className="text-[11px] text-slate-200 mt-0.5 leading-relaxed">
-                ইনস্টল করার পর আপনার মোবাইলের হোম স্ক্রিনে <b>{targetShortName}</b> নামে কারখানার এই গোল লোগো বিশিষ্ট অ্যাপ পাবেন। কোনো ব্লু কালার বা ডিফল্ট আইকন আসবে না।
+                ইনস্টল করার পর আপনার মোবাইলের হোম স্ক্রিনে <b>{targetMeta.shortName}</b> নামে কারখানার এই গোল লোগো বিশিষ্ট অ্যাপ পাবেন। কোনো ব্লু কালার বা ডিফল্ট আইকন আসবে না।
               </p>
             </div>
           </div>
 
           {/* Explanation Card */}
           {mode === 'admin' ? (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-950 space-y-1">
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-950 space-y-1.5">
               <div className="font-bold flex items-center gap-1.5 text-xs text-amber-900">
                 <Layers className="w-3.5 h-3.5 text-amber-700" />
-                <span>একই মোবাইলে উভয় অ্যাপ ডাউনলোড করার নিয়ম:</span>
+                <span>একই ফোনে Admin, Worker ও User App ব্যবহারের নিয়ম:</span>
               </div>
               <p className="text-[11px] text-amber-900/90 leading-relaxed">
-                উভয় অ্যাপের আইডি (App ID) ও স্কোপ সম্পূর্ণ স্বতন্ত্র ও আলাদা। তাই আপনার মোবাইলের হোম স্ক্রিনে <b>&quot;শ্রমিক অ্যাপ&quot;</b> এবং <b>&quot;টেক্স ওয়ার (Admin)&quot;</b> দুটিই পাশাপাশি স্বতন্ত্রভাবে ইনস্টল থাকবে। একটি অন্যটিকে মুছে ফেলবে না বা ওভাররাইট করবে না।
+                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>/texwareadmin/</b>), শ্রমিক অ্যাপ (<b>/texwareworker/</b>) এবং ইউজার অ্যাপ (<b>/texwareuser/</b>)। তাই একই ফোনে সবগুলো অ্যাপ পাশাপাশি ইনস্টল থাকবে, একটি আরেকটিকে ব্লক করবে না।
+              </p>
+              <p className="text-[10.5px] font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1.5 rounded-xl border border-amber-200">
+                💡 আগে যদি পুরনো অ্যাডমিন অ্যাপ ইনস্টল করা থাকে এবং Worker/User অ্যাপ নামাতে &quot;Open in&quot; দেখায়, তবে ফোনের পুরনো অ্যাডমিন অ্যাপটি একবার আনইনস্টল করে নতুন করে ইনস্টল করলেই আর কোনো বাধা থাকবে না।
               </p>
             </div>
           ) : (
             <div className="p-3 bg-teal-50 border border-teal-200 rounded-2xl text-teal-950 space-y-1">
               <div className="font-bold flex items-center gap-1.5 text-xs text-teal-900">
                 <Smartphone className="w-3.5 h-3.5 text-teal-700" />
-                <span>শ্রমিক অ্যাপ ইনস্টলেশন নির্দেশনা:</span>
+                <span>{targetMeta.shortName} ইনস্টলেশন নির্দেশনা:</span>
               </div>
               <p className="text-[11px] text-teal-900/90 leading-relaxed">
-                অ্যাপটি মোবাইলে ইনস্টল করে নিলে কারখানার গোল লোগোতে স্পর্শ করেই এক ক্লিকে সরাসরি আপনার প্রোফাইল, হাজিরা ও বেতন বিবরণী দেখতে পারবেন। বারবার ব্রাউজারে লিংক খুঁজতে হবে না।
+                অ্যাপটি মোবাইলে ইনস্টল করে নিলে কারখানার গোল লোগোতে স্পর্শ করেই এক ক্লিকে সরাসরি আপনার নির্ধারিত পোর্টালে প্রবেশ করতে পারবেন। বারবার ব্রাউজারে লিংক খুঁজতে হবে না।
               </p>
             </div>
           )}
@@ -475,16 +548,6 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                     <p className="text-[11px] text-emerald-900 mt-1 leading-relaxed">
                       স্ক্রিনে আসা মেনু থেকে সরাসরি <b>&quot;Install&quot; (বা বাংলায় &quot;ইনস্টল&quot;)</b> বাটনে স্পর্শ করুন। সাথে সাথে আপনার ফোনের অ্যাপ ড্রয়ার ও হোম স্ক্রিনে কারখানার গোল লোগো সহ অ্যাপটি ইনস্টল হয়ে যাবে।
                     </p>
-
-                    <div className="mt-2.5 p-2.5 bg-emerald-100/70 border border-emerald-300 rounded-xl text-[11px] text-emerald-950 space-y-1">
-                      <div className="font-black text-emerald-900 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                        <span>💡 সহজ উপায়:</span>
-                      </div>
-                      <p className="text-[10.5px] leading-relaxed text-emerald-950">
-                        মেনুতে <b>&quot;Install&quot;</b> দেখালে তাতে চাপ দিয়ে সরাসরি ইনস্টল করুন। অথবা কোনো কোনো ফোনে <b>&quot;Create shortcut&quot;</b> অপশন সক্রিয় থাকলে সেটিতে চাপ দিলেও সাধারণ মোবাইল অ্যাপের মতো ফুল-স্ক্রিন মোডে হোম স্ক্রিনে <b>&quot;{targetShortName}&quot;</b> পেয়ে যাবেন।
-                      </p>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -551,7 +614,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                       উপরে ডান পাশের &quot;Add&quot; বাটনে চাপুন
                     </h4>
                     <p className="text-[11px] text-emerald-800 mt-0.5">
-                      ডান পাশের উপরে <b>&quot;Add&quot;</b> এ চাপলেই কারখানার গোল লোগো সংবলিত <b>&quot;{targetShortName}&quot;</b> অ্যাপটি আপনার স্ক্রিনে আলাদাভাবে যুক্ত হয়ে যাবে।
+                      ডান পাশের উপরে <b>&quot;Add&quot;</b> এ চাপলেই কারখানার গোল লোগো সংবলিত <b>&quot;{targetMeta.shortName}&quot;</b> অ্যাপটি আপনার স্ক্রিনে আলাদাভাবে যুক্ত হয়ে যাবে।
                     </p>
                   </div>
                 </div>
@@ -603,7 +666,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
               <li>প্লে-স্টোরের কোনো ঝামেলা ছাড়াই সরাসরি গুগল ক্রোম প্রযুক্তির আসল অ্যাপ।</li>
               <li>হোম স্ক্রিনে সরাসরি কারখানার গোল লোগো থাকবে (কোনো ব্লু কালার বা ডিফল্ট আইকন নয়)।</li>
               <li>ব্রাউজারের অ্যাড্রেস বার ছাড়া ফুল-স্ক্রিন অ্যাপ মোডে চলবে।</li>
-              <li>এক ক্লিকেই যেকোনো সময় নিজের হাজিরা, ওটি ও বেতন বিবরণী দেখা যাবে।</li>
+              <li>{isWorkerSelected ? 'এক ক্লিকেই যেকোনো সময় নিজের হাজিরা, ওটি ও বেতন বিবরণী দেখা যাবে।' : 'একই ফোনে প্রতিটি পোর্টাল আলাদা স্বতন্ত্র অ্যাপ হিসেবে চালাতে পারবেন।'}</li>
             </ul>
           </div>
         </div>
@@ -611,7 +674,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
         {/* Modal Footer */}
         <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-500">
-            {mode === 'worker' ? 'শ্রমিক পোর্টাল • টেক্স ওয়ার অ্যাপারেলস' : (isWorkerSelected ? 'আইডি: /texwareworker' : 'আইডি: /?app=admin')}
+            স্কোপ আইডি: {targetMeta.path}
           </span>
           <button
             onClick={onClose}

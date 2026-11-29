@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
 
-    <!-- Dynamic Dual-App PWA Manifest & Service Worker Registration -->
+    <!-- Dynamic Multi-App PWA Manifest (Isolated Scopes) & Service Worker Registration -->
     <script>
       (function() {
         // Global install prompt capture for PWA
@@ -40,26 +40,76 @@
 
         var p = (window.location.pathname || '').toLowerCase();
         var h = (window.location.hash || '').toLowerCase();
-        var s = (window.location.search || '').toLowerCase();
-        var isWorker = p.indexOf('worker') !== -1 || h.indexOf('worker') !== -1 || s.indexOf('worker') !== -1;
-        var isAdmin = p.indexOf('admin') !== -1 || s.indexOf('admin') !== -1 || s.indexOf('mode=admin') !== -1;
+        var s = (window.location.search || '');
+        var sLower = s.toLowerCase();
 
-        if (!isWorker && !isAdmin) {
-          try {
-            var sess = localStorage.getItem('texware_worker_session');
-            if (sess && (p === '/' || p === '') && s === '') {
-              // Only redirect if specifically on empty root and has worker session
-              isWorker = true;
-              window.location.replace('/texwareworker');
-              return;
-            }
-          } catch(e) {}
+        var isInvestor =
+          p.indexOf('texwareinvestment') !== -1 ||
+          h.indexOf('texwareinvestment') !== -1 ||
+          sLower.indexOf('portal=texwareinvestment') !== -1 ||
+          sLower.indexOf('mode=investor') !== -1 ||
+          sLower.indexOf('portal=investor') !== -1;
+
+        var isWorker =
+          !isInvestor &&
+          (p.indexOf('texwareworker') !== -1 ||
+            p === '/worker' ||
+            p === '/worker/' ||
+            h.indexOf('texwareworker') !== -1 ||
+            sLower.indexOf('portal=texwareworker') !== -1 ||
+            sLower.indexOf('mode=worker') !== -1 ||
+            sLower.indexOf('tab=worker') !== -1 ||
+            sLower.indexOf('portal=worker') !== -1);
+
+        var isUser =
+          !isInvestor &&
+          !isWorker &&
+          (p.indexOf('texwareuser') !== -1 ||
+            p === '/user' ||
+            p === '/user/' ||
+            h.indexOf('texwareuser') !== -1 ||
+            sLower.indexOf('portal=texwareuser') !== -1 ||
+            sLower.indexOf('mode=user') !== -1 ||
+            sLower.indexOf('portal=user') !== -1);
+
+        var isApply =
+          !isInvestor &&
+          !isWorker &&
+          !isUser &&
+          (p.indexOf('/apply') !== -1 || sLower.indexOf('mode=apply') !== -1 || sLower.indexOf('tab=apply') !== -1);
+
+        var targetBase = '/texwareadmin/';
+        var manifestHref = '/admin-manifest.webmanifest';
+        var pageTitle = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
+        var themeColor = '#08142E';
+        var appTitle = 'টেক্স এডমিন';
+
+        if (isInvestor) {
+          targetBase = '/texwareinvestment/';
+          manifestHref = '/investor-manifest.webmanifest';
+          pageTitle = 'টেক্স ওয়ার ইনভেস্টর অ্যাপ';
+          themeColor = '#08142E';
+          appTitle = 'ইনভেস্টর';
+        } else if (isWorker) {
+          targetBase = '/texwareworker/';
+          manifestHref = '/worker-manifest.webmanifest';
+          pageTitle = 'টেক্স ওয়ার শ্রমিক অ্যাপ';
+          themeColor = '#0f766e';
+          appTitle = 'শ্রমিক অ্যাপ';
+        } else if (isUser) {
+          targetBase = '/texwareuser/';
+          manifestHref = '/user-manifest.webmanifest';
+          pageTitle = 'টেক্স ওয়ার ইউজার অ্যাপ - বেতন ক্যালকুলেটর';
+          themeColor = '#1D63DC';
+          appTitle = 'বেতন অ্যাপ';
         }
 
-        var manifestHref = isWorker ? '/worker-manifest.json' : '/manifest.json';
-        var pageTitle = isWorker ? 'টেক্স ওয়ার শ্রমিক অ্যাপ' : 'টেক্স ওয়ার অ্যাপারেলস - কারখানা ব্যবস্থাপনা';
-        var themeColor = '#0f766e';
-        var appTitle = isWorker ? 'শ্রমিক অ্যাপ' : 'টেক্স ওয়ার';
+        // Normalize document URL BEFORE inserting <link rel="manifest"> so Chrome strictly matches each app's isolated scope
+        if (!isApply && window.location.pathname !== targetBase) {
+          try {
+            window.history.replaceState(null, '', targetBase + s + (window.location.hash || ''));
+          } catch(e) {}
+        }
 
         document.title = pageTitle;
 

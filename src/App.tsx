@@ -38,17 +38,21 @@ export default function App() {
   const [suspensionNoticeEmp, setSuspensionNoticeEmp] = useState<Employee | null>(null);
   const [terminationNoticeEmp, setTerminationNoticeEmp] = useState<Employee | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [isStandaloneUserApp, setIsStandaloneUserApp] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const syncBrowserHistoryUrl = (tab: AppMode) => {
+  const syncBrowserHistoryUrl = (tab: AppMode, standaloneUserOverride?: boolean) => {
     if (typeof window !== 'undefined') {
       try {
+        const useStandaloneUser = standaloneUserOverride ?? isStandaloneUserApp;
         if (tab === 'worker') {
-          window.history.replaceState(null, '', '/texwareworker');
+          window.history.replaceState(null, '', '/texwareworker/');
         } else if (tab === 'investor') {
-          window.history.replaceState(null, '', '/texwareinvestment');
-        } else if (tab === 'dashboard' || tab === 'user') {
-          window.history.replaceState(null, '', '/');
+          window.history.replaceState(null, '', '/texwareinvestment/');
+        } else if (tab === 'user' && useStandaloneUser) {
+          window.history.replaceState(null, '', '/texwareuser/');
+        } else if (tab !== 'apply') {
+          window.history.replaceState(null, '', '/texwareadmin/');
         }
       } catch {
         // Ignore iframe history errors if any
@@ -80,16 +84,24 @@ export default function App() {
     }
   };
 
-  // Dynamically update PWA Manifest and Document Title for Worker App vs Factory/Admin App
+  // Dynamically update PWA Manifest and Document Title per isolated app scope
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const isWorker = currentTab === 'worker';
+    const isInvestor = currentTab === 'investor';
+    const isUser = currentTab === 'user' && isStandaloneUserApp;
     const titleEl = document.querySelector('title');
     const manifestEl = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
     const themeColorEl = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     const appleTitleEl = document.querySelector('meta[name="apple-mobile-web-app-title"]') as HTMLMetaElement | null;
 
-    const targetHref = isWorker ? '/worker-manifest.json' : '/manifest.json';
+    const targetHref = isWorker
+      ? '/worker-manifest.webmanifest'
+      : isInvestor
+      ? '/investor-manifest.webmanifest'
+      : isUser
+      ? '/user-manifest.webmanifest'
+      : '/admin-manifest.webmanifest';
     if (manifestEl && manifestEl.getAttribute('href') !== targetHref) {
       manifestEl.setAttribute('href', targetHref);
     }
@@ -98,12 +110,20 @@ export default function App() {
       if (titleEl) titleEl.innerText = 'টেক্স ওয়ার শ্রমিক অ্যাপ';
       if (themeColorEl) themeColorEl.content = '#0f766e';
       if (appleTitleEl) appleTitleEl.content = 'শ্রমিক অ্যাপ';
+    } else if (isInvestor) {
+      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার ইনভেস্টর অ্যাপ';
+      if (themeColorEl) themeColorEl.content = '#08142E';
+      if (appleTitleEl) appleTitleEl.content = 'ইনভেস্টর';
+    } else if (isUser) {
+      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার ইউজার অ্যাপ - বেতন ক্যালকুলেটর';
+      if (themeColorEl) themeColorEl.content = '#1D63DC';
+      if (appleTitleEl) appleTitleEl.content = 'বেতন অ্যাপ';
     } else {
-      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার অ্যাপারেলস - কারখানা ব্যবস্থাপনা';
-      if (themeColorEl) themeColorEl.content = '#0f766e';
-      if (appleTitleEl) appleTitleEl.content = 'টেক্স ওয়ার';
+      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
+      if (themeColorEl) themeColorEl.content = '#08142E';
+      if (appleTitleEl) appleTitleEl.content = 'টেক্স এডমিন';
     }
-  }, [currentTab]);
+  }, [currentTab, isStandaloneUserApp]);
 
   // Subscribe to Firebase RTDB and synchronized local storage & Init Telegram
   useEffect(() => {
@@ -117,13 +137,6 @@ export default function App() {
       const portal = (params.get('portal') || '').toLowerCase();
       const admin = params.get('admin');
 
-      const hasWorkerSession = (() => {
-        try {
-          return Boolean(localStorage.getItem('texware_worker_session'));
-        } catch {
-          return false;
-        }
-      })();
       const hasInvestorSession = (() => {
         try {
           return Boolean(localStorage.getItem('texware_investor_session'));
@@ -131,7 +144,7 @@ export default function App() {
           return false;
         }
       })();
-      const isAdminExplicit = mode === 'admin' || admin === 'true' || admin === '1';
+      const isAdminExplicit = mode === 'admin' || admin === 'true' || admin === '1' || pathname.includes('texwareadmin');
 
       const isInvestorRoute =
         pathname.includes('texwareinvestment') ||
@@ -146,16 +159,26 @@ export default function App() {
       const isWorkerRoute =
         !isInvestorRoute &&
         (pathname.includes('texwareworker') ||
-          pathname.endsWith('/worker') ||
           pathname === '/worker' ||
+          pathname === '/worker/' ||
           hash.includes('texwareworker') ||
-          hash.includes('worker') ||
           portal === 'texwareworker' ||
           portal === 'worker' ||
           mode === 'texwareworker' ||
           mode === 'worker' ||
-          tab === 'worker' ||
-          (hasWorkerSession && !isAdminExplicit && (pathname === '/' || pathname === '')));
+          tab === 'worker');
+
+      const isUserRoute =
+        !isInvestorRoute &&
+        !isWorkerRoute &&
+        (pathname.includes('texwareuser') ||
+          pathname === '/user' ||
+          pathname === '/user/' ||
+          hash.includes('texwareuser') ||
+          portal === 'texwareuser' ||
+          portal === 'user' ||
+          mode === 'texwareuser' ||
+          mode === 'user');
 
       const wid = params.get('workerId') || (!isInvestorRoute ? (params.get('id') || '') : '');
       const invId =
@@ -170,39 +193,57 @@ export default function App() {
       if (mob) setUrlMobile(mob);
       if (tok) setUrlToken(tok);
 
+      if (params.get('install') === '1') {
+        setShowInstallModal(true);
+      }
+
       if (isInvestorRoute) {
         setCurrentTab('investor');
         try {
           const search = window.location.search;
-          window.history.replaceState(null, '', `/texwareinvestment${search}`);
+          window.history.replaceState(null, '', `/texwareinvestment/${search}`);
         } catch { /* noop */ }
       } else if (isWorkerRoute) {
         setCurrentTab('worker');
         try {
           const search = window.location.search;
-          window.history.replaceState(null, '', `/texwareworker${search}`);
+          window.history.replaceState(null, '', `/texwareworker/${search}`);
         } catch { /* noop */ }
-      } else if (mode === 'apply' || tab === 'apply') {
-        setCurrentTab('apply');
-      } else if (mode === 'applications' || tab === 'applications') {
-        setCurrentTab('applications');
-      } else if (mode === 'investment' || tab === 'investment') {
-        setCurrentTab('investment');
-      } else if (mode === 'user' || tab === 'user' || tab === 'calculator') {
+      } else if (isUserRoute) {
+        setIsStandaloneUserApp(true);
         setCurrentTab('user');
-      } else if (
-        tab === 'attendance' ||
-        tab === 'salaries' ||
-        tab === 'form' ||
-        tab === 'details' ||
-        tab === 'password' ||
-        tab === 'telegram' ||
-        tab === 'sms' ||
-        tab === 'factory'
-      ) {
-        setCurrentTab(tab as AppMode);
-      } else if (mode === 'admin' || admin === 'true' || admin === '1') {
-        setCurrentTab('admin');
+        try {
+          const search = window.location.search;
+          window.history.replaceState(null, '', `/texwareuser/${search}`);
+        } catch { /* noop */ }
+      } else if (mode === 'apply' || tab === 'apply' || pathname.includes('/apply')) {
+        setCurrentTab('apply');
+      } else {
+        try {
+          const search = window.location.search;
+          window.history.replaceState(null, '', `/texwareadmin/${search}`);
+        } catch { /* noop */ }
+
+        if (mode === 'applications' || tab === 'applications') {
+          setCurrentTab('applications');
+        } else if (mode === 'investment' || tab === 'investment') {
+          setCurrentTab('investment');
+        } else if (tab === 'user' || tab === 'calculator') {
+          setCurrentTab('user');
+        } else if (
+          tab === 'attendance' ||
+          tab === 'salaries' ||
+          tab === 'form' ||
+          tab === 'details' ||
+          tab === 'password' ||
+          tab === 'telegram' ||
+          tab === 'sms' ||
+          tab === 'factory'
+        ) {
+          setCurrentTab(tab as AppMode);
+        } else if (mode === 'admin' || admin === 'true' || admin === '1') {
+          setCurrentTab('admin');
+        }
       }
     }
     const unsubscribeEmps = subscribeEmployees((data) => {
@@ -225,15 +266,21 @@ export default function App() {
         hasInvSession = Boolean(localStorage.getItem('texware_investor_session'));
       } catch {}
       if (pathname.includes('texwareinvestment') || hash.includes('texwareinvestment') || hasInvSession) {
+        setIsStandaloneUserApp(false);
         setCurrentTab('investor');
         if (hasInvSession && !pathname.includes('texwareinvestment')) {
           try {
-            window.history.replaceState(null, '', '/texwareinvestment');
+            window.history.replaceState(null, '', '/texwareinvestment/');
           } catch {}
         }
       } else if (pathname.includes('texwareworker') || hash.includes('texwareworker')) {
+        setIsStandaloneUserApp(false);
         setCurrentTab('worker');
-      } else if (pathname === '/' || pathname === '') {
+      } else if (pathname.includes('texwareuser') || hash.includes('texwareuser')) {
+        setIsStandaloneUserApp(true);
+        setCurrentTab('user');
+      } else if (pathname.includes('texwareadmin') || pathname === '/' || pathname === '') {
+        setIsStandaloneUserApp(false);
         setCurrentTab('dashboard');
       }
     };
@@ -260,7 +307,10 @@ export default function App() {
   const terminatedEmployees = cleanEmployees.filter((e) => e.status === 'terminated');
 
   const isStandalonePortal =
-    currentTab === 'apply' || currentTab === 'investor' || currentTab === 'worker';
+    currentTab === 'apply' ||
+    currentTab === 'investor' ||
+    currentTab === 'worker' ||
+    (currentTab === 'user' && isStandaloneUserApp);
 
   const renderMainView = () => {
     if (currentTab === 'investor') {
@@ -369,6 +419,24 @@ export default function App() {
           <main className="w-full min-h-screen">{renderMainView()}</main>
         ) : (
           <div className="w-full max-w-5xl mx-auto p-3 sm:p-5 pb-12">
+            {currentTab === 'user' && isStandaloneUserApp && (
+              <div className="mb-4 rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-3.5 sm:p-4 text-white shadow-lg flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <img src="/logo.png" alt="Texware Logo" className="w-10 h-10 rounded-xl bg-white p-1 object-contain border border-amber-300" />
+                  <div>
+                    <h1 className="text-sm sm:text-base font-black leading-tight">টেক্স ওয়ার ইউজার অ্যাপ</h1>
+                    <p className="text-[11px] text-blue-100">বেতন ক্যালকুলেটর, পে-স্লিপ ও হাজিরা রিপোর্ট</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowInstallModal(true)}
+                  className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition active:scale-95 cursor-pointer"
+                >
+                  📱 ফোনে ইউজার অ্যাপ ইনস্টল করুন
+                </button>
+              </div>
+            )}
             <main>{renderMainView()}</main>
           </div>
         )
@@ -464,7 +532,7 @@ export default function App() {
       <InstallAppModal
         isOpen={showInstallModal}
         onClose={() => setShowInstallModal(false)}
-        mode={currentTab === 'worker' ? 'worker' : 'admin'}
+        mode={currentTab === 'worker' ? 'worker' : isStandaloneUserApp ? 'user' : 'admin'}
       />
 
       {/* Global Toast */}

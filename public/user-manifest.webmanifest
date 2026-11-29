@@ -1,0 +1,38 @@
+{
+  "id": "/texwareuser/",
+  "name": "টেক্স ওয়ার ইউজার অ্যাপ",
+  "short_name": "বেতন অ্যাপ",
+  "description": "কর্মচারীদের বেতন হিসাব ক্যালকুলেটর ও পে-স্লিপ মোবাইল অ্যাপ",
+  "start_url": "/texwareuser/",
+  "scope": "/texwareuser/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1D63DC",
+  "background_color": "#08142E",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
