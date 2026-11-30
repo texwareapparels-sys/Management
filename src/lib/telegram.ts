@@ -587,7 +587,7 @@ export async function sendInvestmentWithdrawalTelegramNotification(params: {
   }
 }
 
-export type WorkerLoginTelegramEvent = 'first_bind' | 'login_verified' | 'blocked_ip_mismatch';
+export type WorkerLoginTelegramEvent = 'first_bind' | 'login_verified' | 'blocked_ip_mismatch' | 'logout';
 
 export async function sendWorkerLoginTelegramNotification(params: {
   employee: Employee;
@@ -616,13 +616,24 @@ export async function sendWorkerLoginTelegramNotification(params: {
     const titleLine =
       event === 'blocked_ip_mismatch'
         ? '🚨 <b>শ্রমিক পোর্টালে অন্য IP/ফোন থেকে লগইন চেষ্টা (ব্লক)</b>'
+        : event === 'logout'
+        ? '🚪 <b>শ্রমিক ওয়ার্কার অ্যাপ লগআউট নোটিফিকেশন</b>'
         : event === 'first_bind'
         ? '🔐 <b>শ্রমিক ওয়ার্কার অ্যাপ লগইন ও ফোনের IP সেট</b>'
-        : '📱 <b>শ্রমিক ওয়ার্কার অ্যাপ লগইন নোটিফিকেশন</b>';
+        : '🟢 <b>শ্রমিক ওয়ার্কার অ্যাপ লগইন নোটিফিকেশন</b>';
+
+    const actionBadge =
+      event === 'logout'
+        ? '🚪 লগআউট (Logout)'
+        : event === 'blocked_ip_mismatch'
+        ? '⛔ অননুমোদিত লগইন চেষ্টা'
+        : '🔑 লগইন (Login)';
 
     const statusLine =
       event === 'blocked_ip_mismatch'
         ? `⛔ <b>অবস্থা:</b> অন্য IP থেকে লগইন ব্লক করা হয়েছে`
+        : event === 'logout'
+        ? `👋 <b>অবস্থা:</b> শ্রমিক ওয়ার্কার অ্যাপ থেকে সফলভাবে লগআউট করেছেন`
         : event === 'first_bind'
         ? `🔒 <b>অবস্থা:</b> সফল লগইন (এই ফোনের IP স্থায়ীভাবে সেট/লক করা হয়েছে)`
         : `✅ <b>অবস্থা:</b> অনুমোদিত IP যাচাই করে সফল লগইন`;
@@ -630,26 +641,40 @@ export async function sendWorkerLoginTelegramNotification(params: {
     const lines: string[] = [
       titleLine,
       `🏭 <b>প্রতিষ্ঠান:</b> ${escapeTelegramHtml(factoryName)}`,
+      `📌 <b>কার্যক্রম:</b> <b>${escapeTelegramHtml(actionBadge)}</b>`,
       ``,
       `👷 <b>শ্রমিকের নাম:</b> ${escapeTelegramHtml(employee.name || 'অজানা')}`,
       `🆔 <b>আইডি:</b> <code>${escapeTelegramHtml(employee.workerId || employee.id || '-')}</code>${employee.designation ? ` | <b>পদবি:</b> ${escapeTelegramHtml(employee.designation)}` : ''}`,
-      `📞 <b>মোবাইল:</b> ${escapeTelegramHtml(employee.mobile || '-')}`,
-      `🌐 <b>বর্তমান ফোনের IP:</b> <code>${escapeTelegramHtml(ip || 'অজানা')}</code>`,
     ];
+
+    if (employee.department && employee.department.trim()) {
+      lines.push(`🏢 <b>সেকশন/বিভাগ:</b> ${escapeTelegramHtml(employee.department.trim())}`);
+    }
+
+    lines.push(
+      `📞 <b>মোবাইল:</b> ${escapeTelegramHtml(employee.mobile || '-')}`,
+      `🌐 <b>বর্তমান ফোনের IP:</b> <code>${escapeTelegramHtml(ip || 'অজানা')}</code>`
+    );
 
     if (event === 'blocked_ip_mismatch' && employee.lockedLoginIp) {
       lines.push(`🔒 <b>অনুমোদিত লক করা IP:</b> <code>${escapeTelegramHtml(employee.lockedLoginIp)}</code>`);
     } else if (employee.lockedLoginIp || ip) {
-      lines.push(`🔒 <b>সেটকৃত লগইন IP:</b> <code>${escapeTelegramHtml(employee.lockedLoginIp || ip)}</code>`);
+      lines.push(`🔒 <b>সেটকৃত/অনুমোদিত IP:</b> <code>${escapeTelegramHtml(employee.lockedLoginIp || ip)}</code>`);
     }
 
     if (device && device.trim()) {
       lines.push(`📱 <b>ডিভাইস:</b> ${escapeTelegramHtml(device.trim())}`);
     }
 
+    if (event === 'logout' && employee.lastLoginAt) {
+      lines.push(
+        `🕐 <b>পূর্বের লগইন সময়:</b> ${escapeTelegramHtml(new Date(employee.lastLoginAt).toLocaleString('bn-BD'))}`
+      );
+    }
+
     lines.push(
       statusLine,
-      `🕒 <b>সময়:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`
+      `🕒 <b>${event === 'logout' ? 'লগআউটের সময়' : 'সময়'}:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`
     );
 
     const text = lines.join('\n');

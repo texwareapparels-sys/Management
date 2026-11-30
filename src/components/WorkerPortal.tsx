@@ -631,17 +631,48 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
     }
   };
 
-  // Handle Logout
+  // Handle Logout (Notify Admin on Telegram with IP & worker details)
   const handleLogout = () => {
+    const workerSnapshot = loggedInWorker;
+    let storedBoundIp = '';
     try {
+      const raw = localStorage.getItem('texware_worker_session');
+      if (raw) storedBoundIp = JSON.parse(raw)?.boundIp || '';
       localStorage.removeItem('texware_worker_session');
     } catch {}
-    if (loggedInWorker?.id) {
-      ipCapturedForSessionRef.current.delete(loggedInWorker.id);
+    if (workerSnapshot?.id) {
+      ipCapturedForSessionRef.current.delete(workerSnapshot.id);
     }
     setLoggedInWorker(null);
     setLoginPassword('');
     showToast('সফলভাবে লগআউট করা হয়েছে');
+
+    if (workerSnapshot) {
+      const fallbackIp =
+        workerSnapshot.lastLoginIp || workerSnapshot.lockedLoginIp || storedBoundIp || '';
+      const device = detectDeviceLabel();
+      const factoryName = factory?.name;
+
+      void (async () => {
+        try {
+          const [liveIp, tgSettings] = await Promise.all([
+            fetchClientPublicIp().catch(() => ''),
+            loadTelegramSettings().catch(() => null),
+          ]);
+          const logoutIp = liveIp || fallbackIp || 'অজানা';
+          await sendWorkerLoginTelegramNotification({
+            employee: workerSnapshot,
+            ip: logoutIp,
+            device,
+            event: 'logout',
+            settings: tgSettings,
+            factoryName,
+          });
+        } catch {
+          // Never block logout UX if notification request fails
+        }
+      })();
+    }
   };
 
   // Filter attendance records for this worker in selected month & year (Strictly starting from October 1st, 2026)

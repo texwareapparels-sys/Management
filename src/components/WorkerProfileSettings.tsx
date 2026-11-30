@@ -349,8 +349,11 @@ export const WorkerProfileSettings: React.FC<WorkerProfileSettingsProps> = ({
         ...updates,
       };
 
-      // Update session in localStorage
+      // Update session in localStorage while preserving boundIp
       try {
+        let existingBoundIp = '';
+        const prevRaw = localStorage.getItem('texware_worker_session');
+        if (prevRaw) existingBoundIp = JSON.parse(prevRaw)?.boundIp || '';
         localStorage.setItem(
           'texware_worker_session',
           JSON.stringify({
@@ -358,6 +361,7 @@ export const WorkerProfileSettings: React.FC<WorkerProfileSettingsProps> = ({
             workerId: updatedEmployee.workerId,
             mobile: updatedEmployee.mobile,
             name: updatedEmployee.name,
+            boundIp: existingBoundIp || updatedEmployee.lockedLoginIp || '',
           })
         );
       } catch {}
