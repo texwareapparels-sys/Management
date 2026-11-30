@@ -93,10 +93,21 @@ export interface Employee {
   // Worker Self Profile Updates (Once per month)
   lastProfileUpdateMonth?: string; // e.g. "2026-10", প্রতি মাসে একবার পরিবর্তন নীতি
   lastProfileUpdatedAt?: number; // শেষ পরিবর্তনের সময়
+  // Worker Device & IP Tracking (recorded on Worker App login)
+  lastLoginIp?: string;
+  lastLoginAt?: number;
+  lastLoginDevice?: string;
+  loginIpHistory?: WorkerLoginIpEntry[];
   // General status change audit
   statusChangedAt?: number;
   createdAt?: number;
   updatedAt?: number;
+}
+
+export interface WorkerLoginIpEntry {
+  ip: string;
+  loggedInAt: number;
+  device?: string;
 }
 
 export interface SalaryCalculation {

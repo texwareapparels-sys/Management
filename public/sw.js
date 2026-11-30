@@ -1,4 +1,4 @@
-const CACHE_NAME = 'texware-pwa-v6';
+const CACHE_NAME = 'texware-pwa-v7';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -56,6 +56,7 @@ self.addEventListener('fetch', (event) => {
 
   if (req.method !== 'GET') return;
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (url.origin !== self.location.origin) return;
   if (url.hostname.includes('firebaseio.com') || url.hostname.includes('googleapis.com')) return;
 
   // Navigation requests: Network-first with route-aware cache fallback

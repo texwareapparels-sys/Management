@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Employee } from './types';
-import { subscribeEmployees, subscribeJobApplications, purgeAllDemoData, isDemoEmployee } from './lib/firebase';
+import { subscribeEmployees, getLocalEmployees, subscribeJobApplications, purgeAllDemoData, isDemoEmployee } from './lib/firebase';
 import { initTelegramWebApp } from './lib/telegram';
 import { Header, AppMode } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -27,7 +27,7 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<AppMode>('dashboard');
   const [tabHistory, setTabHistory] = useState<AppMode[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>(() => getLocalEmployees());
   const [pendingApplicationsCount, setPendingApplicationsCount] = useState<number>(0);
   const [urlWorkerId, setUrlWorkerId] = useState<string>('');
   const [urlInvestorId, setUrlInvestorId] = useState<string>('');

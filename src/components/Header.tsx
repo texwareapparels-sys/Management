@@ -19,6 +19,7 @@ import {
 import { Employee } from '../types';
 import { isTelegramWebApp, openInExternalBrowser } from '../lib/telegram';
 import { formatDateBn, toBengaliNumber } from '../lib/utils';
+import { useAdminSessionActive } from '../lib/adminSession';
 
 export type AppMode =
   | 'dashboard'
@@ -125,8 +126,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const meta = VIEW_TITLES[currentTab] || VIEW_TITLES.dashboard;
-  const isAdminSessionActive =
-    typeof window !== 'undefined' && sessionStorage.getItem('texware_admin_session') === 'true';
+  const isAdminSessionActive = useAdminSessionActive();
 
   const todayIso = new Date().toISOString().split('T')[0];
 

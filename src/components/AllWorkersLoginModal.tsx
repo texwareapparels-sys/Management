@@ -13,11 +13,13 @@ import {
   User,
   Share2,
   FileSpreadsheet,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Globe
 } from 'lucide-react';
 
 import { isDemoEmployee } from '../lib/firebase';
 import { getWorkerLoginUrl, getWorkerCredentialsMessage, getWorkerDefaultPassword } from '../lib/userAuthLinks';
+import { formatLoginDateTimeBn } from '../lib/deviceIp';
 
 interface AllWorkersLoginModalProps {
   employees: Employee[];
@@ -56,6 +58,7 @@ export const AllWorkersLoginModal: React.FC<AllWorkersLoginModalProps> = ({
       emp.name.toLowerCase().includes(q) ||
       emp.workerId.toLowerCase().includes(q) ||
       (emp.mobile && emp.mobile.includes(q)) ||
+      (emp.lastLoginIp && emp.lastLoginIp.toLowerCase().includes(q)) ||
       emp.designation.toLowerCase().includes(q)
     );
   });
@@ -219,7 +222,18 @@ export const AllWorkersLoginModal: React.FC<AllWorkersLoginModalProps> = ({
                           </span>
                         </td>
                         <td className="py-2.5 px-3 font-mono font-bold text-slate-800">
-                          {emp.mobile || <span className="text-rose-500 font-normal">নেই</span>}
+                          <div>{emp.mobile || <span className="text-rose-500 font-normal">নেই</span>}</div>
+                          {emp.lastLoginIp ? (
+                            <div
+                              className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-900 border border-cyan-200 text-[10px] font-bold"
+                              title={`${emp.lastLoginDevice || ''} · ${formatLoginDateTimeBn(emp.lastLoginAt)}`}
+                            >
+                              <Globe className="w-2.5 h-2.5 text-cyan-700" />
+                              <span>IP: {emp.lastLoginIp}</span>
+                            </div>
+                          ) : (
+                            <div className="mt-0.5 text-[10px] font-sans font-normal text-slate-400">IP: এখনো লগইন হয়নি</div>
+                          )}
                         </td>
                         <td className="py-2.5 px-3">
                           <span className="font-mono font-black text-slate-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-xs">

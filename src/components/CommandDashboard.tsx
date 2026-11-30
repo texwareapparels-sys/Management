@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useAdminSessionActive } from '../lib/adminSession';
 import {
   Users,
   Calculator,
@@ -166,8 +167,7 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
     };
   }, []);
 
-  const isAdminSessionActive =
-    typeof window !== 'undefined' && sessionStorage.getItem('texware_admin_session') === 'true';
+  const isAdminSessionActive = useAdminSessionActive();
 
   const now = new Date();
   const currentMonthName = BENGALI_MONTHS[now.getMonth()];

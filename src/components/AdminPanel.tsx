@@ -37,6 +37,8 @@ import { calculateEmployeeAttendanceStats, getNewJoinerSalaryPolicy, calculateCo
 import { generateUniqueWorkerId, isWorkerIdUnique, getConflictingWorker } from '../lib/workerIdUtils';
 import { printElement } from '../lib/printer';
 import { openInExternalBrowser, isTelegramWebApp, sendSalaryStatusTelegramNotification } from '../lib/telegram';
+import { isAdminSessionStored, persistAdminSession, clearAdminSession } from '../lib/adminSession';
+import { formatLoginDateTimeBn } from '../lib/deviceIp';
 import { AttendanceHub } from './AttendanceHub';
 import { EmployeeAttendanceProfileView } from './EmployeeAttendanceProfileView';
 import { ContractLetterModal } from './ContractLetterModal';
@@ -95,7 +97,8 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowLeft,
-  RefreshCw
+  RefreshCw,
+  Globe
 } from 'lucide-react';
 
 export type AdminTab = 'list' | 'attendance' | 'salaries' | 'resignation' | 'form' | 'details' | 'telegram' | 'sms' | 'password' | 'factory' | 'applications';
@@ -131,7 +134,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Auth & Cloud Security state
   const [adminSecurity, setAdminSecurity] = useState<AdminSecuritySettings>(() => getLocalAdminSecurity());
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    return sessionStorage.getItem('texware_admin_session') === 'true';
+    return isAdminSessionStored();
   });
   const [hasPasswordSet, setHasPasswordSet] = useState<boolean>(() => {
     const sec = getLocalAdminSecurity();
@@ -551,7 +554,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
     try {
       await saveAdminSecurity(firstPass.trim(), false);
-      sessionStorage.setItem('texware_admin_session', 'true');
+      persistAdminSession();
       setHasPasswordSet(true);
       setIsLoggedIn(true);
       setFirstPass('');
@@ -565,11 +568,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleQuickSetupDefault = async () => {
     try {
       await saveAdminSecurity('123456', true);
-      sessionStorage.setItem('texware_admin_session', 'true');
+      persistAdminSession();
       setHasPasswordSet(true);
       setIsLoggedIn(true);
       showToast('ডিফল্ট পাসওয়ার্ড (123456) সেট করে লগইন করা হয়েছে');
     } catch {
+      persistAdminSession();
       setIsLoggedIn(true);
     }
   };
@@ -584,7 +588,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       // Admin has set a custom password in cloud database!
       // STRICT SECURITY: 123456, admin, admin123 MUST NEVER be accepted!
       if (cleanInput === activePass) {
-        sessionStorage.setItem('texware_admin_session', 'true');
+        persistAdminSession();
         setIsLoggedIn(true);
         const freshAtt = getLocalAttendanceRecords();
         if (freshAtt && freshAtt.length > 0) {
@@ -606,7 +610,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     } else {
       // First-time before any password was customized
       if (cleanInput === activePass || cleanInput === '123456') {
-        sessionStorage.setItem('texware_admin_session', 'true');
+        persistAdminSession();
         setIsLoggedIn(true);
         const freshAtt = getLocalAttendanceRecords();
         if (freshAtt && freshAtt.length > 0) {
@@ -625,7 +629,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem('texware_admin_session');
+    clearAdminSession();
     setIsLoggedIn(false);
     showToast('Admin Logout সম্পন্ন হয়েছে');
   };
@@ -2172,6 +2176,7 @@ NID: ${emp.nid || '—'}
       emp.name.toLowerCase().includes(q) ||
       emp.workerId.toLowerCase().includes(q) ||
       (emp.mobile && emp.mobile.includes(q)) ||
+      (emp.lastLoginIp && emp.lastLoginIp.toLowerCase().includes(q)) ||
       emp.designation.toLowerCase().includes(q) ||
       (emp.department && emp.department.toLowerCase().includes(q))
     );
@@ -2787,6 +2792,37 @@ NID: ${emp.nid || '—'}
                           <span aria-hidden="true">·</span>
                           <span className="font-mono tabular-nums">{emp.mobile || 'নেই'}</span>
                         </div>
+
+                        {/* WORKER PHONE LOGIN IP BADGE */}
+                        {emp.lastLoginIp && (
+                          <div className="mt-1.5 flex items-center gap-2 flex-wrap text-[10.5px]">
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-900 border border-cyan-200 font-mono font-bold"
+                              title={`ফোন/ডিভাইস: ${emp.lastLoginDevice || 'অজানা'} | সময়: ${formatLoginDateTimeBn(emp.lastLoginAt)}`}
+                            >
+                              <Globe className="w-3 h-3 text-cyan-700 shrink-0" />
+                              <span>ফোন IP: {emp.lastLoginIp}</span>
+                            </span>
+                            {emp.lastLoginDevice && (
+                              <span className="text-slate-500 font-medium">{emp.lastLoginDevice}</span>
+                            )}
+                            {emp.lastLoginAt ? (
+                              <span className="text-slate-400">· {formatLoginDateTimeBn(emp.lastLoginAt)}</span>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== 'undefined' && navigator.clipboard && emp.lastLoginIp) {
+                                  navigator.clipboard.writeText(emp.lastLoginIp).catch(() => {});
+                                  showToast(`✓ ${emp.name} এর ফোন IP (${emp.lastLoginIp}) কপি হয়েছে`);
+                                }
+                              }}
+                              className="text-cyan-700 hover:text-cyan-900 font-semibold underline cursor-pointer"
+                            >
+                              IP কপি
+                            </button>
+                          </div>
+                        )}
 
                         {/* RESIGNED SPECIFIC METADATA */}
                         {emp.status === 'resigned' && (
@@ -4635,6 +4671,60 @@ NID: ${emp.nid || '—'}
                 <div className="flex p-3">
                   <div className="w-1/3 font-bold text-slate-600">ঠিকানা</div>
                   <div className="w-2/3 text-slate-800">{selectedDetailEmp.address || '—'}</div>
+                </div>
+
+                <div className="flex p-3 bg-cyan-50/50 border-t border-cyan-100">
+                  <div className="w-1/3 font-bold text-cyan-900 flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+                    <span>ফোনের IP নম্বর (Worker App)</span>
+                  </div>
+                  <div className="w-2/3 space-y-1.5">
+                    {selectedDetailEmp.lastLoginIp ? (
+                      <>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-black text-cyan-950 bg-white px-2.5 py-0.5 rounded border border-cyan-300 text-xs select-all">
+                            {selectedDetailEmp.lastLoginIp}
+                          </span>
+                          {selectedDetailEmp.lastLoginDevice && (
+                            <span className="text-[11px] font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
+                              {selectedDetailEmp.lastLoginDevice}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (typeof navigator !== 'undefined' && navigator.clipboard && selectedDetailEmp.lastLoginIp) {
+                                navigator.clipboard.writeText(selectedDetailEmp.lastLoginIp).catch(() => {});
+                                showToast(`✓ ফোন IP (${selectedDetailEmp.lastLoginIp}) কপি হয়েছে`);
+                              }
+                            }}
+                            className="text-[11px] text-cyan-800 hover:text-cyan-950 font-bold underline cursor-pointer no-print"
+                          >
+                            কপি করুন
+                          </button>
+                        </div>
+                        {selectedDetailEmp.lastLoginAt ? (
+                          <div className="text-[11px] text-slate-500">
+                            সর্বশেষ লগইন সময়: <b className="text-slate-700">{formatLoginDateTimeBn(selectedDetailEmp.lastLoginAt)}</b>
+                          </div>
+                        ) : null}
+                        {selectedDetailEmp.loginIpHistory && selectedDetailEmp.loginIpHistory.length > 1 && (
+                          <div className="pt-1 text-[10.5px] text-slate-600 space-y-0.5">
+                            <div className="font-bold text-slate-700">সাম্প্রতিক লগইন IP ইতিহাস:</div>
+                            {selectedDetailEmp.loginIpHistory.slice(0, 5).map((entry, idx) => (
+                              <div key={`${entry.ip}_${entry.loggedInAt}_${idx}`} className="flex items-center gap-2 font-mono">
+                                <span className="text-cyan-900 font-bold">{entry.ip}</span>
+                                {entry.device && <span className="font-sans text-slate-500">({entry.device})</span>}
+                                <span className="font-sans text-slate-400">· {formatLoginDateTimeBn(entry.loggedInAt)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-slate-400 italic">এখনো ওয়ার্কার অ্যাপে লগইন করেনি</span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex p-3 bg-indigo-50/50 items-center justify-between flex-wrap gap-2 border-t border-indigo-100">

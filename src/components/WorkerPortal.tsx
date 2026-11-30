@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Employee, AttendanceRecord, SalaryDisbursementRecord, FactorySettings, WorkerNotice, SalaryProgressStatus, NoticeCategory, NoticePriority } from '../types';
 import {
   subscribeAttendanceRecords,
@@ -10,8 +10,10 @@ import {
   DEFAULT_FACTORY_SETTINGS,
   subscribeWorkerNotices,
   markWorkerNoticeAsRead,
-  confirmWorkerNotice
+  confirmWorkerNotice,
+  recordWorkerLoginDeviceInfo
 } from '../lib/firebase';
+import { fetchClientPublicIp, detectDeviceLabel } from '../lib/deviceIp';
 import { calculateEmployeeAttendanceStats, isFriday, getBengaliDayName, getFridayBreakInfo, calculateFridayOtHours, getNewJoinerSalaryPolicy, formatTime12h, calculateCombinedPenaltyDays } from '../lib/attendanceUtils';
 import { formatMoney, formatDateBn, toBengaliNumber, getStatusBadge, toEnglishNumber } from '../lib/utils';
 import { printElement } from '../lib/printer';
@@ -183,21 +185,28 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
     return null;
   }, [employees, initialWorkerId, initialMobile, loginPhone]);
 
-  // Logged-in Worker Session State
+  // Logged-in Worker Session State (persists across reloads until explicit Logout)
   const [loggedInWorker, setLoggedInWorker] = useState<Employee | null>(() => {
     try {
       const stored = localStorage.getItem('texware_worker_session');
-      if (stored) {
+      if (stored && employees.length > 0) {
         const parsed = JSON.parse(stored);
         // If initialWorkerId is provided in URL and differs from stored, require login as targeted worker
         if (initialWorkerId && parsed.workerId && parsed.workerId.toLowerCase() !== initialWorkerId.toLowerCase()) {
           return null;
         }
-        const match = employees.find(
-          (e) => e.id === parsed.id || e.workerId === parsed.workerId || (parsed.mobile && e.mobile === parsed.mobile)
-        );
+        const parsedMob = toEnglishNumber(parsed.mobile || '').replace(/[^0-9]/g, '');
+        const match = employees.find((e) => {
+          if (e.id === parsed.id) return true;
+          if (parsed.workerId && e.workerId && e.workerId.toLowerCase() === String(parsed.workerId).toLowerCase()) return true;
+          const empMob = toEnglishNumber(e.mobile || '').replace(/[^0-9]/g, '');
+          return Boolean(parsedMob && empMob && (empMob === parsedMob || empMob.endsWith(parsedMob.slice(-10))));
+        });
         // Only active, unblocked workers with enabled portal links can restore session
         if (match && match.status === 'active' && !match.isBlocked && match.portalLinkEnabled !== false) {
+          if (initialToken && match.portalToken && initialToken !== match.portalToken) {
+            return null;
+          }
           return match;
         } else if (match) {
           localStorage.removeItem('texware_worker_session');
@@ -206,6 +215,24 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
     } catch {}
     return null;
   });
+
+  const ipCapturedForSessionRef = useRef<Set<string>>(new Set());
+
+  const captureAndSyncWorkerPhoneIp = async (emp: Employee, forceRecord = false) => {
+    try {
+      const [ip, device] = await Promise.all([
+        fetchClientPublicIp(),
+        Promise.resolve(detectDeviceLabel()),
+      ]);
+      if (!ip) return;
+      const elapsed = Date.now() - (emp.lastLoginAt || 0);
+      if (forceRecord || !emp.lastLoginIp || emp.lastLoginIp !== ip || elapsed > 10 * 60 * 1000) {
+        await recordWorkerLoginDeviceInfo(emp.id, ip, device);
+      }
+    } catch {
+      // Never block worker portal usage if IP lookup fails
+    }
+  };
 
   // Data states
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
@@ -263,34 +290,87 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
     };
   }, []);
 
-  // Update loggedInWorker when employees list updates
+  // Restore persisted worker session as soon as employees finish loading, and sync live updates
   useEffect(() => {
-    if (loggedInWorker) {
-      const updated = employees.find((e) => e.id === loggedInWorker.id);
-      if (updated) {
-        if (updated.status !== 'active' || updated.isBlocked || updated.portalLinkEnabled === false) {
-          // Admin blocked worker, changed status, or revoked/disabled portal link in real-time
-          setLoggedInWorker(null);
-          localStorage.removeItem('texware_worker_session');
-          if (updated.isBlocked) {
-            setLoginError(
-              `⛔ আপনার প্রোফাইল অ্যাডমিন কর্তৃক ব্লক করা হয়েছে!\n\nকারণ: ${
-                updated.blockReason || 'প্রশাসনিক প্রয়োজনে অ্যাকাউন্ট সাময়িকভাবে বন্ধ রাখা হয়েছে।'
-              }\n\nবিস্তারিত জানতে কারখানা কর্তৃপক্ষের সাথে যোগাযোগ করুন।`
-            );
-          } else if (updated.portalLinkEnabled === false) {
-            setLoginError('⛔ আপনার প্রোফাইল লিংকটি কারখানা প্রশাসন কর্তৃক বন্ধ রাখা হয়েছে।');
-          } else {
-            setLoginError(
-              '⚠️ আপনি বর্তমানে কারখানায় কর্মরত না থাকায় প্রোফাইল অ্যাক্সেস স্থায়ীভাবে বাতিল করা হয়েছে।'
-            );
-          }
-        } else {
-          setLoggedInWorker(updated);
+    if (!loggedInWorker) {
+      if (employees.length === 0) return;
+      try {
+        const stored = localStorage.getItem('texware_worker_session');
+        if (!stored) return;
+        const parsed = JSON.parse(stored);
+        if (initialWorkerId && parsed.workerId && parsed.workerId.toLowerCase() !== initialWorkerId.toLowerCase()) {
+          return;
         }
+        const parsedMob = toEnglishNumber(parsed.mobile || '').replace(/[^0-9]/g, '');
+        const match = employees.find((e) => {
+          if (e.id === parsed.id) return true;
+          if (parsed.workerId && e.workerId && e.workerId.toLowerCase() === String(parsed.workerId).toLowerCase()) return true;
+          const empMob = toEnglishNumber(e.mobile || '').replace(/[^0-9]/g, '');
+          return Boolean(parsedMob && empMob && (empMob === parsedMob || empMob.endsWith(parsedMob.slice(-10))));
+        });
+        if (match) {
+          if (initialToken && match.portalToken && initialToken !== match.portalToken) {
+            localStorage.removeItem('texware_worker_session');
+            setLoginError(
+              '⛔ এই অ্যাকাউন্ট লিংকটি অ্যাডমিন কর্তৃক পরিবর্তন করা হয়েছে অথবা মেয়াদ শেষ হয়েছে! অনুগ্রহ করে কারখানা কর্তৃপক্ষ থেকে নতুন সক্রিয় লিংক গ্রহণ করুন।'
+            );
+            return;
+          }
+          if (match.status === 'active' && !match.isBlocked && match.portalLinkEnabled !== false) {
+            setLoggedInWorker(match);
+          } else {
+            localStorage.removeItem('texware_worker_session');
+            if (match.isBlocked) {
+              setLoginError(
+                `⛔ আপনার প্রোফাইল অ্যাডমিন কর্তৃক ব্লক করা হয়েছে!\n\nকারণ: ${
+                  match.blockReason || 'প্রশাসনিক প্রয়োজনে অ্যাকাউন্ট সাময়িকভাবে বন্ধ রাখা হয়েছে।'
+                }\n\nবিস্তারিত জানতে কারখানা কর্তৃপক্ষের সাথে যোগাযোগ করুন।`
+              );
+            } else if (match.portalLinkEnabled === false) {
+              setLoginError('⛔ আপনার প্রোফাইল লিংকটি কারখানা প্রশাসন কর্তৃক বন্ধ রাখা হয়েছে।');
+            } else {
+              setLoginError(
+                '⚠️ আপনি বর্তমানে কারখানায় কর্মরত না থাকায় প্রোফাইল অ্যাক্সেস স্থায়ীভাবে বাতিল করা হয়েছে।'
+              );
+            }
+          }
+        }
+      } catch {}
+      return;
+    }
+
+    const updated = employees.find((e) => e.id === loggedInWorker.id);
+    if (updated) {
+      if (updated.status !== 'active' || updated.isBlocked || updated.portalLinkEnabled === false) {
+        // Admin blocked worker, changed status, or revoked/disabled portal link in real-time
+        setLoggedInWorker(null);
+        localStorage.removeItem('texware_worker_session');
+        if (updated.isBlocked) {
+          setLoginError(
+            `⛔ আপনার প্রোফাইল অ্যাডমিন কর্তৃক ব্লক করা হয়েছে!\n\nকারণ: ${
+              updated.blockReason || 'প্রশাসনিক প্রয়োজনে অ্যাকাউন্ট সাময়িকভাবে বন্ধ রাখা হয়েছে।'
+            }\n\nবিস্তারিত জানতে কারখানা কর্তৃপক্ষের সাথে যোগাযোগ করুন।`
+          );
+        } else if (updated.portalLinkEnabled === false) {
+          setLoginError('⛔ আপনার প্রোফাইল লিংকটি কারখানা প্রশাসন কর্তৃক বন্ধ রাখা হয়েছে।');
+        } else {
+          setLoginError(
+            '⚠️ আপনি বর্তমানে কারখানায় কর্মরত না থাকায় প্রোফাইল অ্যাক্সেস স্থায়ীভাবে বাতিল করা হয়েছে।'
+          );
+        }
+      } else if (updated.updatedAt !== loggedInWorker.updatedAt || updated.lastLoginIp !== loggedInWorker.lastLoginIp) {
+        setLoggedInWorker(updated);
       }
     }
-  }, [employees, loggedInWorker]);
+  }, [employees, loggedInWorker, initialWorkerId, initialToken]);
+
+  // Capture phone IP once per active session open/restore so Admin always sees the phone's IP
+  useEffect(() => {
+    if (!loggedInWorker?.id) return;
+    if (ipCapturedForSessionRef.current.has(loggedInWorker.id)) return;
+    ipCapturedForSessionRef.current.add(loggedInWorker.id);
+    captureAndSyncWorkerPhoneIp(loggedInWorker, false);
+  }, [loggedInWorker?.id]);
 
   // Set initial login phone if provided from query params or targeted worker ID
   useEffect(() => {
@@ -426,6 +506,8 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
 
     setLoggedInWorker(matchedEmp);
     setLoginPassword('');
+    ipCapturedForSessionRef.current.add(matchedEmp.id);
+    captureAndSyncWorkerPhoneIp(matchedEmp, true);
     showToast(`স্বাগতম, ${matchedEmp.name}! আপনার প্রোফাইলে লগইন হয়েছে।`);
   };
 
@@ -434,6 +516,9 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
     try {
       localStorage.removeItem('texware_worker_session');
     } catch {}
+    if (loggedInWorker?.id) {
+      ipCapturedForSessionRef.current.delete(loggedInWorker.id);
+    }
     setLoggedInWorker(null);
     setLoginPassword('');
     showToast('সফলভাবে লগআউট করা হয়েছে');

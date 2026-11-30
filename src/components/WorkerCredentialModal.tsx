@@ -9,6 +9,7 @@ import {
 } from '../lib/firebase';
 import { formatMoney, formatDateBn } from '../lib/utils';
 import { getWorkerLoginUrl, getWorkerCredentialsMessage } from '../lib/userAuthLinks';
+import { formatLoginDateTimeBn } from '../lib/deviceIp';
 import {
   X,
   Key,
@@ -35,7 +36,8 @@ import {
   KeyRound,
   ShieldOff,
   Power,
-  AlertTriangle
+  AlertTriangle,
+  Globe
 } from 'lucide-react';
 
 interface WorkerCredentialModalProps {
@@ -252,6 +254,10 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
         portalToken: portalToken || employee.portalToken,
         portalLinkEnabled: portalLinkEnabled,
         portalLinkChangedAt: employee.portalLinkChangedAt,
+        lastLoginIp: employee.lastLoginIp,
+        lastLoginAt: employee.lastLoginAt,
+        lastLoginDevice: employee.lastLoginDevice,
+        loginIpHistory: employee.loginIpHistory,
       };
 
       await saveOrUpdateEmployee(payload, employee.id);
@@ -347,6 +353,43 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
 
         {/* Form Body */}
         <div className="p-5 space-y-5 text-xs max-h-[75vh] overflow-y-auto">
+          {/* Worker Phone IP Status Card */}
+          <div className="p-3.5 rounded-2xl bg-cyan-50/80 border border-cyan-200 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-black text-cyan-950 flex items-center gap-1.5">
+                <Globe className="w-4 h-4 text-cyan-700" />
+                <span>শ্রমিকের লগইনকৃত ফোনের IP নম্বর</span>
+              </span>
+              {employee.lastLoginIp ? (
+                <span className="font-mono font-black text-xs px-2.5 py-0.5 rounded-lg bg-white text-cyan-950 border border-cyan-300 select-all">
+                  {employee.lastLoginIp}
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-500 italic">এখনো লগইন করেনি</span>
+              )}
+            </div>
+            {employee.lastLoginIp && (
+              <div className="text-[11px] text-cyan-900 flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <span>
+                  ডিভাইস: <b>{employee.lastLoginDevice || 'অজানা'}</b>
+                  {employee.lastLoginAt ? ` • সময়: ${formatLoginDateTimeBn(employee.lastLoginAt)}` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard && employee.lastLoginIp) {
+                      navigator.clipboard.writeText(employee.lastLoginIp).catch(() => {});
+                      showToast(`✓ ফোনের IP (${employee.lastLoginIp}) কপি হয়েছে`);
+                    }
+                  }}
+                  className="font-bold text-cyan-800 hover:text-cyan-950 underline cursor-pointer"
+                >
+                  IP কপি করুন
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* SECTION 0: WORKER PROFILE BLOCK / UNBLOCK CONTROL */}
           <div className={`p-4 rounded-2xl border transition-all ${
             isBlocked

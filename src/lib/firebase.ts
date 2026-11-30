@@ -12,6 +12,7 @@ import {
 } from 'firebase/database';
 import {
   Employee,
+  WorkerLoginIpEntry,
   TelegramSettings,
   SMSSettings,
   FactorySettings,
@@ -508,6 +509,10 @@ export function subscribeEmployees(callback: (employees: Employee[]) => void): (
             portalLinkChangedAt: item.portalLinkChangedAt || 0,
             lastProfileUpdateMonth: item.lastProfileUpdateMonth || '',
             lastProfileUpdatedAt: item.lastProfileUpdatedAt || 0,
+            lastLoginIp: item.lastLoginIp || '',
+            lastLoginAt: item.lastLoginAt || 0,
+            lastLoginDevice: item.lastLoginDevice || '',
+            loginIpHistory: Array.isArray(item.loginIpHistory) ? item.loginIpHistory : [],
             statusChangedAt: item.statusChangedAt || 0,
             createdAt: item.createdAt || Date.now(),
             updatedAt: item.updatedAt || Date.now(),
@@ -652,6 +657,61 @@ export async function updateWorkerSelfProfile(
       );
     } catch (err) {
       console.warn("Firebase updateWorkerSelfProfile error:", err);
+    }
+  }
+}
+
+/**
+ * শ্রমিক ওয়ার্কার অ্যাপে লগইন করলে তার ফোনের IP নম্বর ও ডিভাইসের তথ্য সংরক্ষণ করে
+ * যাতে অ্যাডমিন অ্যাপ থেকে প্রতিটি শ্রমিকের লগইনকৃত ফোনের IP নম্বর দেখা যায়
+ */
+export async function recordWorkerLoginDeviceInfo(
+  id: string,
+  ip: string,
+  device?: string
+): Promise<void> {
+  if (!id || !ip) return;
+  const currentList = getLocalEmployees();
+  const existing = currentList.find((e) => e.id === id);
+  const now = Date.now();
+  const prevHistory: WorkerLoginIpEntry[] = Array.isArray(existing?.loginIpHistory)
+    ? existing.loginIpHistory
+    : [];
+
+  let nextHistory: WorkerLoginIpEntry[];
+  const top = prevHistory[0];
+  if (
+    top &&
+    top.ip === ip &&
+    (top.device || '') === (device || '') &&
+    now - (top.loggedInAt || 0) < 2 * 60 * 1000
+  ) {
+    nextHistory = [{ ip, loggedInAt: now, device: device || '' }, ...prevHistory.slice(1)].slice(0, 10);
+  } else {
+    nextHistory = [{ ip, loggedInAt: now, device: device || '' }, ...prevHistory].slice(0, 10);
+  }
+
+  const patchData: Partial<Employee> = {
+    lastLoginIp: ip,
+    lastLoginAt: now,
+    lastLoginDevice: device || '',
+    loginIpHistory: nextHistory,
+  };
+
+  const updatedList = currentList.map((e) =>
+    e.id === id ? { ...e, ...patchData, updatedAt: now } : e
+  );
+  setLocalEmployees(updatedList);
+
+  if (db) {
+    try {
+      const cleanData = cleanForFirebase({
+        ...patchData,
+        updatedAt: now,
+      });
+      await safeFirebaseAction(update(ref(db, `employees/${id}`), cleanData));
+    } catch (err) {
+      console.warn("Firebase recordWorkerLoginDeviceInfo error:", err);
     }
   }
 }

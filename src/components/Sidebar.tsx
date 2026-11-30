@@ -23,6 +23,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { AppMode } from './Header';
+import { useAdminSessionActive } from '../lib/adminSession';
 import { toBengaliNumber } from '../lib/utils';
 
 interface SidebarProps {
@@ -58,8 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
 }) => {
-  const isAdminSessionActive =
-    typeof window !== 'undefined' && sessionStorage.getItem('texware_admin_session') === 'true';
+  const isAdminSessionActive = useAdminSessionActive();
 
   const groups: NavGroup[] = [
     {
