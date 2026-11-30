@@ -87,6 +87,12 @@ export async function fetchClientPublicIp(): Promise<string | null> {
     return ipwho.ip.trim();
   }
 
+  // Provider 4: seeip fallback
+  const seeip = await fetchJsonWithTimeout('https://api.seeip.org/jsonip', 3500);
+  if (seeip && isValidIpAddress(seeip.ip)) {
+    return seeip.ip.trim();
+  }
+
   return null;
 }
 

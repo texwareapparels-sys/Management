@@ -11,8 +11,10 @@ import {
   subscribeWorkerNotices,
   markWorkerNoticeAsRead,
   confirmWorkerNotice,
-  recordWorkerLoginDeviceInfo
+  recordWorkerLoginDeviceInfo,
+  loadTelegramSettings
 } from '../lib/firebase';
+import { sendWorkerLoginTelegramNotification } from '../lib/telegram';
 import { fetchClientPublicIp, detectDeviceLabel } from '../lib/deviceIp';
 import { calculateEmployeeAttendanceStats, isFriday, getBengaliDayName, getFridayBreakInfo, calculateFridayOtHours, getNewJoinerSalaryPolicy, formatTime12h, calculateCombinedPenaltyDays } from '../lib/attendanceUtils';
 import { formatMoney, formatDateBn, toBengaliNumber, getStatusBadge, toEnglishNumber } from '../lib/utils';
@@ -164,6 +166,7 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
 
   // Target worker identified from personal link query params or entered phone number
@@ -225,12 +228,35 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
         Promise.resolve(detectDeviceLabel()),
       ]);
       if (!ip) return;
+
+      // যদি অ্যাকাউন্টটি অন্য IP তে লক করা থাকে, তবে বর্তমান ডিভাইস লগআউট হবে
+      if (emp.lockedLoginIp && emp.lockedLoginIp !== ip) {
+        try {
+          localStorage.removeItem('texware_worker_session');
+        } catch {}
+        ipCapturedForSessionRef.current.delete(emp.id);
+        setLoggedInWorker(null);
+        setLoginError(
+          `⛔ নিরাপত্তা সতর্কতা: এই অ্যাকাউন্টটি অন্য অনুমোদিত IP (${emp.lockedLoginIp}) এর সাথে লক করা আছে। বর্তমান IP (${ip}) থেকে অ্যাক্সেস করা যাবে না।`
+        );
+        const tgSettings = await loadTelegramSettings().catch(() => null);
+        sendWorkerLoginTelegramNotification({
+          employee: emp,
+          ip,
+          device,
+          event: 'blocked_ip_mismatch',
+          settings: tgSettings,
+          factoryName: factory?.name,
+        }).catch(() => {});
+        return;
+      }
+
       const elapsed = Date.now() - (emp.lastLoginAt || 0);
       if (forceRecord || !emp.lastLoginIp || emp.lastLoginIp !== ip || elapsed > 10 * 60 * 1000) {
         await recordWorkerLoginDeviceInfo(emp.id, ip, device);
       }
     } catch {
-      // Never block worker portal usage if IP lookup fails
+      // Never block worker portal usage if IP lookup fails unexpectedly
     }
   };
 
@@ -341,6 +367,12 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
 
     const updated = employees.find((e) => e.id === loggedInWorker.id);
     if (updated) {
+      let storedBoundIp = '';
+      try {
+        const raw = localStorage.getItem('texware_worker_session');
+        if (raw) storedBoundIp = JSON.parse(raw)?.boundIp || '';
+      } catch {}
+
       if (updated.status !== 'active' || updated.isBlocked || updated.portalLinkEnabled === false) {
         // Admin blocked worker, changed status, or revoked/disabled portal link in real-time
         setLoggedInWorker(null);
@@ -358,7 +390,31 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
             '⚠️ আপনি বর্তমানে কারখানায় কর্মরত না থাকায় প্রোফাইল অ্যাক্সেস স্থায়ীভাবে বাতিল করা হয়েছে।'
           );
         }
-      } else if (updated.updatedAt !== loggedInWorker.updatedAt || updated.lastLoginIp !== loggedInWorker.lastLoginIp) {
+      } else if (storedBoundIp && !updated.lockedLoginIp) {
+        // Admin removed the worker's locked IP -> force fresh login so a new device/IP can bind cleanly
+        setLoggedInWorker(null);
+        ipCapturedForSessionRef.current.delete(updated.id);
+        try {
+          localStorage.removeItem('texware_worker_session');
+        } catch {}
+        setLoginError(
+          '🔓 অ্যাডমিন আপনার পূর্বের লগইন IP রিমুভ করেছেন। নতুন ডিভাইস বা IP দিয়ে পুনরায় লগইন করুন।'
+        );
+      } else if (storedBoundIp && updated.lockedLoginIp && updated.lockedLoginIp !== storedBoundIp) {
+        // Account's locked IP was bound to a different phone/IP
+        setLoggedInWorker(null);
+        ipCapturedForSessionRef.current.delete(updated.id);
+        try {
+          localStorage.removeItem('texware_worker_session');
+        } catch {}
+        setLoginError(
+          `⛔ এই অ্যাকাউন্টটি অন্য একটি অনুমোদিত IP (${updated.lockedLoginIp}) এর সাথে যুক্ত হয়েছে। এই ডিভাইস থেকে লগইন অনুমোদিত নয়।`
+        );
+      } else if (
+        updated.updatedAt !== loggedInWorker.updatedAt ||
+        updated.lastLoginIp !== loggedInWorker.lastLoginIp ||
+        updated.lockedLoginIp !== loggedInWorker.lockedLoginIp
+      ) {
         setLoggedInWorker(updated);
       }
     }
@@ -388,9 +444,10 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
     }
   }, [initialMobile, initialWorkerId, loggedInWorker, employees]);
 
-  // Handle Login - STRICTLY Phone Number & Password Only
-  const handleLogin = (e: React.FormEvent) => {
+  // Handle Login - STRICTLY Phone Number, Password & Bound IP Verification Only
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoggingIn) return;
     setLoginError('');
 
     const rawInput = toEnglishNumber(loginPhone || '').trim();
@@ -491,24 +548,87 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
       return;
     }
 
-    // Save session
+    // 3. Strict Phone IP Lock Verification & Telegram Notification
+    setIsLoggingIn(true);
     try {
-      localStorage.setItem(
-        'texware_worker_session',
-        JSON.stringify({
-          id: matchedEmp.id,
-          workerId: matchedEmp.workerId,
-          mobile: matchedEmp.mobile,
-          name: matchedEmp.name,
-        })
-      );
-    } catch {}
+      const [currentIp, currentDevice, tgSettings] = await Promise.all([
+        fetchClientPublicIp(),
+        Promise.resolve(detectDeviceLabel()),
+        loadTelegramSettings().catch(() => null),
+      ]);
 
-    setLoggedInWorker(matchedEmp);
-    setLoginPassword('');
-    ipCapturedForSessionRef.current.add(matchedEmp.id);
-    captureAndSyncWorkerPhoneIp(matchedEmp, true);
-    showToast(`স্বাগতম, ${matchedEmp.name}! আপনার প্রোফাইলে লগইন হয়েছে।`);
+      if (!currentIp) {
+        setLoginError(
+          '⚠️ আপনার ফোনের IP ঠিকানা যাচাই করা যায়নি। অনুগ্রহ করে ইন্টারনেট সংযোগ চালু রেখে পুনরায় চেষ্টা করুন।'
+        );
+        return;
+      }
+
+      const existingLockedIp = (matchedEmp.lockedLoginIp || '').trim();
+      if (existingLockedIp && existingLockedIp !== currentIp) {
+        setLoginError(
+          `⛔ অন্য IP বা নতুন ফোন থেকে লগইন অনুমোদিত নয়!\n\nএই অ্যাকাউন্টটি ইতিমধ্যে অনুমোদিত IP (${existingLockedIp}) এর সাথে লক করা আছে। আপনার বর্তমান IP: ${currentIp}।\n\nনতুন ফোন বা IP দিয়ে লগইন করতে চাইলে অ্যাডমিন অ্যাপ থেকে পূর্বের IP রিমুভ করিয়ে নিন।`
+        );
+        sendWorkerLoginTelegramNotification({
+          employee: matchedEmp,
+          ip: currentIp,
+          device: currentDevice,
+          event: 'blocked_ip_mismatch',
+          settings: tgSettings,
+          factoryName: factory?.name,
+        }).catch(() => {});
+        return;
+      }
+
+      const wasUnbound = !existingLockedIp;
+      const now = Date.now();
+      const updatedEmp: Employee = {
+        ...matchedEmp,
+        lastLoginIp: currentIp,
+        lastLoginAt: now,
+        lastLoginDevice: currentDevice,
+        lockedLoginIp: existingLockedIp || currentIp,
+        lockedIpSetAt: matchedEmp.lockedIpSetAt || now,
+        lockedIpDevice: matchedEmp.lockedIpDevice || currentDevice,
+      };
+
+      // Save session with boundIp
+      try {
+        localStorage.setItem(
+          'texware_worker_session',
+          JSON.stringify({
+            id: matchedEmp.id,
+            workerId: matchedEmp.workerId,
+            mobile: matchedEmp.mobile,
+            name: matchedEmp.name,
+            boundIp: updatedEmp.lockedLoginIp,
+          })
+        );
+      } catch {}
+
+      ipCapturedForSessionRef.current.add(matchedEmp.id);
+      setLoggedInWorker(updatedEmp);
+      setLoginPassword('');
+
+      await recordWorkerLoginDeviceInfo(matchedEmp.id, currentIp, currentDevice);
+
+      sendWorkerLoginTelegramNotification({
+        employee: updatedEmp,
+        ip: currentIp,
+        device: currentDevice,
+        event: wasUnbound ? 'first_bind' : 'login_verified',
+        settings: tgSettings,
+        factoryName: factory?.name,
+      }).catch(() => {});
+
+      showToast(
+        wasUnbound
+          ? `স্বাগতম, ${matchedEmp.name}! আপনার ফোনের IP (${currentIp}) স্থায়ীভাবে সেট হয়েছে।`
+          : `স্বাগতম, ${matchedEmp.name}! আপনার প্রোফাইলে লগইন হয়েছে।`
+      );
+    } finally {
+      setIsLoggingIn(false);
+    }
   };
 
   // Handle Logout
@@ -945,10 +1065,11 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1D63DC] to-[#2563EB] hover:from-blue-600 hover:to-blue-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer transition active:scale-95"
+              disabled={isLoggingIn}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1D63DC] to-[#2563EB] hover:from-blue-600 hover:to-blue-700 disabled:opacity-60 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer transition active:scale-95"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>প্রোফাইলে লগইন করুন</span>
+              <span>{isLoggingIn ? 'IP ও ডিভাইস যাচাই হচ্ছে...' : 'প্রোফাইলে লগইন করুন'}</span>
             </button>
 
             {/* Mobile PWA Download & Install Guide Button */}

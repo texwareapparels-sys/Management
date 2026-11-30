@@ -5,11 +5,13 @@ import {
   blockEmployeeProfile,
   unblockEmployeeProfile,
   regenerateWorkerPortalLink,
-  toggleWorkerPortalLink
+  toggleWorkerPortalLink,
+  removeWorkerLockedIp,
+  setWorkerLockedIp
 } from '../lib/firebase';
 import { formatMoney, formatDateBn } from '../lib/utils';
 import { getWorkerLoginUrl, getWorkerCredentialsMessage } from '../lib/userAuthLinks';
-import { formatLoginDateTimeBn } from '../lib/deviceIp';
+import { formatLoginDateTimeBn, isValidIpAddress } from '../lib/deviceIp';
 import {
   X,
   Key,
@@ -74,6 +76,10 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
   const [isRegeneratingLink, setIsRegeneratingLink] = useState(false);
   const [isTogglingLink, setIsTogglingLink] = useState(false);
 
+  const [lockedIp, setLockedIp] = useState(employee.lockedLoginIp || '');
+  const [manualIpInput, setManualIpInput] = useState(employee.lockedLoginIp || '');
+  const [isUpdatingIp, setIsUpdatingIp] = useState(false);
+
   useEffect(() => {
     if (employee) {
       setMobile(employee.mobile || '');
@@ -85,8 +91,42 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
       setBlockReason(employee.blockReason || '');
       setPortalToken(employee.portalToken || '');
       setPortalLinkEnabled(employee.portalLinkEnabled !== false);
+      setLockedIp(employee.lockedLoginIp || '');
+      setManualIpInput(employee.lockedLoginIp || '');
     }
   }, [employee]);
+
+  const handleRemoveLockedIp = async () => {
+    setIsUpdatingIp(true);
+    try {
+      await removeWorkerLockedIp(employee.id);
+      setLockedIp('');
+      setManualIpInput('');
+      showToast(`🔓 "${employee.name}" এর লক করা IP রিমুভ করা হয়েছে! এখন শ্রমিক নতুন ফোন/IP থেকে লগইন করলে সেটি সেট হবে।`);
+    } catch {
+      showToast('IP রিমুভ করা সম্ভব হয়নি');
+    } finally {
+      setIsUpdatingIp(false);
+    }
+  };
+
+  const handleManualSetIp = async () => {
+    const clean = manualIpInput.trim();
+    if (!isValidIpAddress(clean)) {
+      showToast('অনুগ্রহ করে একটি সঠিক IPv4 বা IPv6 অ্যাড্রেস লিখুন (যেমন: 103.145.22.10)');
+      return;
+    }
+    setIsUpdatingIp(true);
+    try {
+      await setWorkerLockedIp(employee.id, clean, employee.lockedIpDevice || employee.lastLoginDevice || 'Admin Manual Set');
+      setLockedIp(clean);
+      showToast(`🔒 "${employee.name}" এর জন্য শুধুমাত্র IP (${clean}) অনুমোদিত ও লক করা হয়েছে`);
+    } catch {
+      showToast('IP সেট করা সম্ভব হয়নি');
+    } finally {
+      setIsUpdatingIp(false);
+    }
+  };
 
   // Handle Block Worker Profile
   const handleBlockWorker = async () => {
@@ -258,6 +298,9 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
         lastLoginAt: employee.lastLoginAt,
         lastLoginDevice: employee.lastLoginDevice,
         loginIpHistory: employee.loginIpHistory,
+        lockedLoginIp: lockedIp || employee.lockedLoginIp || '',
+        lockedIpSetAt: employee.lockedIpSetAt,
+        lockedIpDevice: employee.lockedIpDevice,
       };
 
       await saveOrUpdateEmployee(payload, employee.id);
@@ -353,39 +396,106 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
 
         {/* Form Body */}
         <div className="p-5 space-y-5 text-xs max-h-[75vh] overflow-y-auto">
-          {/* Worker Phone IP Status Card */}
-          <div className="p-3.5 rounded-2xl bg-cyan-50/80 border border-cyan-200 space-y-1.5">
+          {/* Worker Phone IP Lock & Device Control Card */}
+          <div className={`p-3.5 rounded-2xl border space-y-2.5 ${
+            lockedIp
+              ? 'bg-cyan-50/90 border-cyan-300'
+              : 'bg-emerald-50/70 border-emerald-200'
+          }`}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-black text-cyan-950 flex items-center gap-1.5">
-                <Globe className="w-4 h-4 text-cyan-700" />
-                <span>শ্রমিকের লগইনকৃত ফোনের IP নম্বর</span>
+              <span className="font-black text-slate-900 flex items-center gap-1.5">
+                <Globe className={`w-4 h-4 ${lockedIp ? 'text-cyan-700' : 'text-emerald-700'}`} />
+                <span>শ্রমিকের অনুমোদিত ফোন IP ও ডিভাইস লক</span>
               </span>
-              {employee.lastLoginIp ? (
-                <span className="font-mono font-black text-xs px-2.5 py-0.5 rounded-lg bg-white text-cyan-950 border border-cyan-300 select-all">
-                  {employee.lastLoginIp}
+              {lockedIp ? (
+                <span className="inline-flex items-center gap-1 font-mono font-black text-xs px-2.5 py-0.5 rounded-lg bg-white text-cyan-950 border border-cyan-300 select-all">
+                  <Lock className="w-3 h-3 text-cyan-700 shrink-0" />
+                  <span>{lockedIp}</span>
                 </span>
               ) : (
-                <span className="text-[11px] text-slate-500 italic">এখনো লগইন করেনি</span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  <Unlock className="w-3 h-3" />
+                  <span>IP মুক্ত (পরবর্তী লগইনে নতুন IP লক হবে)</span>
+                </span>
               )}
             </div>
-            {employee.lastLoginIp && (
-              <div className="text-[11px] text-cyan-900 flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <span>
-                  ডিভাইস: <b>{employee.lastLoginDevice || 'অজানা'}</b>
-                  {employee.lastLoginAt ? ` • সময়: ${formatLoginDateTimeBn(employee.lastLoginAt)}` : ''}
-                </span>
+
+            {lockedIp ? (
+              <div className="space-y-2">
+                <div className="text-[11px] text-cyan-950 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    ডিভাইস: <b>{employee.lockedIpDevice || employee.lastLoginDevice || 'অজানা'}</b>
+                    {(employee.lockedIpSetAt || employee.lastLoginAt)
+                      ? ` • সময়: ${formatLoginDateTimeBn(employee.lockedIpSetAt || employee.lastLoginAt)}`
+                      : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof navigator !== 'undefined' && navigator.clipboard && lockedIp) {
+                        navigator.clipboard.writeText(lockedIp).catch(() => {});
+                        showToast(`✓ ফোনের IP (${lockedIp}) কপি হয়েছে`);
+                      }
+                    }}
+                    className="font-bold text-cyan-800 hover:text-cyan-950 underline cursor-pointer"
+                  >
+                    IP কপি করুন
+                  </button>
+                </div>
+
+                <p className="text-[10.5px] text-cyan-900 bg-white/75 rounded-xl px-2.5 py-1.5 border border-cyan-200">
+                  এই অ্যাকাউন্টটি শুধুমাত্র <b>{lockedIp}</b> IP থেকে লগইন করা যাবে। অন্য কোনো ফোন বা IP থেকে লগইন করলে তা বন্ধ থাকবে।
+                </p>
+
                 <button
                   type="button"
-                  onClick={() => {
-                    if (typeof navigator !== 'undefined' && navigator.clipboard && employee.lastLoginIp) {
-                      navigator.clipboard.writeText(employee.lastLoginIp).catch(() => {});
-                      showToast(`✓ ফোনের IP (${employee.lastLoginIp}) কপি হয়েছে`);
-                    }
-                  }}
-                  className="font-bold text-cyan-800 hover:text-cyan-950 underline cursor-pointer"
+                  onClick={handleRemoveLockedIp}
+                  disabled={isUpdatingIp}
+                  className="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer disabled:opacity-50"
                 >
-                  IP কপি করুন
+                  {isUpdatingIp ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Unlock className="w-3.5 h-3.5" />
+                  )}
+                  <span>🔓 এই IP রিমুভ করুন (নতুন ডিভাইস / ফোন অনুমোদন)</span>
                 </button>
+              </div>
+            ) : (
+              <p className="text-[10.5px] text-emerald-900">
+                বর্তমানে কোনো IP লক নেই। শ্রমিক যে ফোন থেকে পরবর্তী লগইন করবেন, সেই ফোনের IP নম্বর স্বয়ংক্রিয়ভাবে সেট ও লক হয়ে যাবে এবং Telegram-এ নোটিফিকেশন আসবে।
+              </p>
+            )}
+
+            {/* Optional manual IP bind */}
+            <div className="pt-1 border-t border-slate-200/70 flex items-center gap-2">
+              <input
+                type="text"
+                value={manualIpInput}
+                onChange={(e) => setManualIpInput(e.target.value)}
+                placeholder="ম্যানুয়াল IP লিখুন (যেমন: 103.145.22.10)"
+                className="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-[11px] text-slate-900 focus:ring-2 focus:ring-cyan-500 outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleManualSetIp}
+                disabled={isUpdatingIp || !manualIpInput.trim()}
+                className="px-3 py-1.5 rounded-lg bg-cyan-700 hover:bg-cyan-800 text-white font-bold text-[11px] transition active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                IP সেট/লক করুন
+              </button>
+            </div>
+
+            {employee.loginIpHistory && employee.loginIpHistory.length > 0 && (
+              <div className="pt-1 border-t border-slate-200/60 text-[10px] text-slate-600 space-y-0.5">
+                <div className="font-bold text-slate-700">সাম্প্রতিক লগইন IP ইতিহাস:</div>
+                {employee.loginIpHistory.slice(0, 4).map((entry, idx) => (
+                  <div key={`${entry.ip}_${entry.loggedInAt}_${idx}`} className="flex items-center gap-2 font-mono">
+                    <span className="text-cyan-900 font-bold">{entry.ip}</span>
+                    {entry.device && <span className="font-sans text-slate-500">({entry.device})</span>}
+                    <span className="font-sans text-slate-400">· {formatLoginDateTimeBn(entry.loggedInAt)}</span>
+                  </div>
+                ))}
               </div>
             )}
           </div>

@@ -30,7 +30,8 @@ import {
   purgeAllDemoData,
   getLocalAdminSecurity,
   subscribeAdminSecurity,
-  saveAdminSecurity
+  saveAdminSecurity,
+  removeWorkerLockedIp
 } from '../lib/firebase';
 import { formatMoney, formatDateBn, getStatusBadge, toBengaliNumber } from '../lib/utils';
 import { calculateEmployeeAttendanceStats, getNewJoinerSalaryPolicy, calculateCombinedPenaltyDays } from '../lib/attendanceUtils';
@@ -98,7 +99,9 @@ import {
   ArrowDown,
   ArrowLeft,
   RefreshCw,
-  Globe
+  Globe,
+  Unlock,
+  ShieldCheck
 } from 'lucide-react';
 
 export type AdminTab = 'list' | 'attendance' | 'salaries' | 'resignation' | 'form' | 'details' | 'telegram' | 'sms' | 'password' | 'factory' | 'applications';
@@ -2164,6 +2167,15 @@ NID: ${emp.nid || '—'}
     }
   };
 
+  const handleRemoveWorkerIp = async (emp: Employee) => {
+    try {
+      await removeWorkerLockedIp(emp.id);
+      showToast(`🔓 "${emp.name}" এর লক করা IP রিমুভ করা হয়েছে — এখন নতুন ডিভাইস/ফোন থেকে লগইন করতে পারবেন`);
+    } catch {
+      showToast('IP রিমুভ করা সম্ভব হয়নি');
+    }
+  };
+
   /* ================= FILTERED EMPLOYEES ================= */
   const filteredEmployees = employees.filter((emp) => {
     if (statusFilter === 'active' && emp.status !== 'active') return false;
@@ -2176,6 +2188,7 @@ NID: ${emp.nid || '—'}
       emp.name.toLowerCase().includes(q) ||
       emp.workerId.toLowerCase().includes(q) ||
       (emp.mobile && emp.mobile.includes(q)) ||
+      (emp.lockedLoginIp && emp.lockedLoginIp.toLowerCase().includes(q)) ||
       (emp.lastLoginIp && emp.lastLoginIp.toLowerCase().includes(q)) ||
       emp.designation.toLowerCase().includes(q) ||
       (emp.department && emp.department.toLowerCase().includes(q))
@@ -2793,36 +2806,73 @@ NID: ${emp.nid || '—'}
                           <span className="font-mono tabular-nums">{emp.mobile || 'নেই'}</span>
                         </div>
 
-                        {/* WORKER PHONE LOGIN IP BADGE */}
-                        {emp.lastLoginIp && (
-                          <div className="mt-1.5 flex items-center gap-2 flex-wrap text-[10.5px]">
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-900 border border-cyan-200 font-mono font-bold"
-                              title={`ফোন/ডিভাইস: ${emp.lastLoginDevice || 'অজানা'} | সময়: ${formatLoginDateTimeBn(emp.lastLoginAt)}`}
-                            >
-                              <Globe className="w-3 h-3 text-cyan-700 shrink-0" />
-                              <span>ফোন IP: {emp.lastLoginIp}</span>
-                            </span>
-                            {emp.lastLoginDevice && (
-                              <span className="text-slate-500 font-medium">{emp.lastLoginDevice}</span>
-                            )}
-                            {emp.lastLoginAt ? (
-                              <span className="text-slate-400">· {formatLoginDateTimeBn(emp.lastLoginAt)}</span>
-                            ) : null}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (typeof navigator !== 'undefined' && navigator.clipboard && emp.lastLoginIp) {
-                                  navigator.clipboard.writeText(emp.lastLoginIp).catch(() => {});
-                                  showToast(`✓ ${emp.name} এর ফোন IP (${emp.lastLoginIp}) কপি হয়েছে`);
-                                }
-                              }}
-                              className="text-cyan-700 hover:text-cyan-900 font-semibold underline cursor-pointer"
-                            >
-                              IP কপি
-                            </button>
-                          </div>
-                        )}
+                        {/* WORKER PHONE LOGIN & LOCKED IP BADGE */}
+                        {(() => {
+                          const activeIp = emp.lockedLoginIp || emp.lastLoginIp || '';
+                          const activeDevice = emp.lockedIpDevice || emp.lastLoginDevice || '';
+                          const activeAt = emp.lockedIpSetAt || emp.lastLoginAt || 0;
+                          if (activeIp) {
+                            return (
+                              <div className="mt-1.5 flex items-center gap-2 flex-wrap text-[10.5px]">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono font-bold ${
+                                    emp.lockedLoginIp
+                                      ? 'bg-cyan-50 text-cyan-950 border-cyan-300'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}
+                                  title={`ডিভাইস: ${activeDevice || 'অজানা'} | সময়: ${formatLoginDateTimeBn(activeAt)}`}
+                                >
+                                  {emp.lockedLoginIp ? (
+                                    <Lock className="w-3 h-3 text-cyan-700 shrink-0" />
+                                  ) : (
+                                    <Globe className="w-3 h-3 text-slate-600 shrink-0" />
+                                  )}
+                                  <span>{emp.lockedLoginIp ? 'সেট IP:' : 'ফোন IP:'} {activeIp}</span>
+                                </span>
+                                {activeDevice && (
+                                  <span className="text-slate-500 font-medium">{activeDevice}</span>
+                                )}
+                                {activeAt ? (
+                                  <span className="text-slate-400">· {formatLoginDateTimeBn(activeAt)}</span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (typeof navigator !== 'undefined' && navigator.clipboard && activeIp) {
+                                      navigator.clipboard.writeText(activeIp).catch(() => {});
+                                      showToast(`✓ ${emp.name} এর ফোন IP (${activeIp}) কপি হয়েছে`);
+                                    }
+                                  }}
+                                  className="text-cyan-700 hover:text-cyan-900 font-semibold underline cursor-pointer"
+                                >
+                                  IP কপি
+                                </button>
+                                {emp.lockedLoginIp && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveWorkerIp(emp)}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] transition cursor-pointer"
+                                    title="এই IP লক রিমুভ করলে শ্রমিক নতুন ফোন/IP থেকে লগইন করতে পারবেন"
+                                  >
+                                    <Unlock className="w-2.5 h-2.5" />
+                                    <span>IP রিমুভ</span>
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          }
+                          if (emp.loginIpHistory && emp.loginIpHistory.length > 0) {
+                            return (
+                              <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px]">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                                  <Unlock className="w-3 h-3 text-emerald-600 shrink-0" />
+                                  <span>IP মুক্ত (পরবর্তী লগইনে নতুন ডিভাইস সেট হবে)</span>
+                                </span>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
 
                         {/* RESIGNED SPECIFIC METADATA */}
                         {emp.status === 'resigned' && (
@@ -4676,53 +4726,87 @@ NID: ${emp.nid || '—'}
                 <div className="flex p-3 bg-cyan-50/50 border-t border-cyan-100">
                   <div className="w-1/3 font-bold text-cyan-900 flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
-                    <span>ফোনের IP নম্বর (Worker App)</span>
+                    <span>ফোনের অনুমোদিত IP (Worker App)</span>
                   </div>
-                  <div className="w-2/3 space-y-1.5">
-                    {selectedDetailEmp.lastLoginIp ? (
-                      <>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-black text-cyan-950 bg-white px-2.5 py-0.5 rounded border border-cyan-300 text-xs select-all">
-                            {selectedDetailEmp.lastLoginIp}
-                          </span>
-                          {selectedDetailEmp.lastLoginDevice && (
-                            <span className="text-[11px] font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
-                              {selectedDetailEmp.lastLoginDevice}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (typeof navigator !== 'undefined' && navigator.clipboard && selectedDetailEmp.lastLoginIp) {
-                                navigator.clipboard.writeText(selectedDetailEmp.lastLoginIp).catch(() => {});
-                                showToast(`✓ ফোন IP (${selectedDetailEmp.lastLoginIp}) কপি হয়েছে`);
-                              }
-                            }}
-                            className="text-[11px] text-cyan-800 hover:text-cyan-950 font-bold underline cursor-pointer no-print"
-                          >
-                            কপি করুন
-                          </button>
-                        </div>
-                        {selectedDetailEmp.lastLoginAt ? (
-                          <div className="text-[11px] text-slate-500">
-                            সর্বশেষ লগইন সময়: <b className="text-slate-700">{formatLoginDateTimeBn(selectedDetailEmp.lastLoginAt)}</b>
-                          </div>
-                        ) : null}
-                        {selectedDetailEmp.loginIpHistory && selectedDetailEmp.loginIpHistory.length > 1 && (
-                          <div className="pt-1 text-[10.5px] text-slate-600 space-y-0.5">
-                            <div className="font-bold text-slate-700">সাম্প্রতিক লগইন IP ইতিহাস:</div>
-                            {selectedDetailEmp.loginIpHistory.slice(0, 5).map((entry, idx) => (
-                              <div key={`${entry.ip}_${entry.loggedInAt}_${idx}`} className="flex items-center gap-2 font-mono">
-                                <span className="text-cyan-900 font-bold">{entry.ip}</span>
-                                {entry.device && <span className="font-sans text-slate-500">({entry.device})</span>}
-                                <span className="font-sans text-slate-400">· {formatLoginDateTimeBn(entry.loggedInAt)}</span>
+                  <div className="w-2/3 space-y-2">
+                    {(() => {
+                      const detailIp = selectedDetailEmp.lockedLoginIp || selectedDetailEmp.lastLoginIp || '';
+                      const detailDevice = selectedDetailEmp.lockedIpDevice || selectedDetailEmp.lastLoginDevice || '';
+                      const detailAt = selectedDetailEmp.lockedIpSetAt || selectedDetailEmp.lastLoginAt || 0;
+                      if (detailIp) {
+                        return (
+                          <>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-black text-cyan-950 bg-white px-2.5 py-0.5 rounded border border-cyan-300 text-xs select-all">
+                                {detailIp}
+                              </span>
+                              {selectedDetailEmp.lockedLoginIp ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold">
+                                  <ShieldCheck className="w-3 h-3" />
+                                  <span>শুধুমাত্র এই IP লক করা</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                                  <Unlock className="w-3 h-3" />
+                                  <span>IP মুক্ত</span>
+                                </span>
+                              )}
+                              {detailDevice && (
+                                <span className="text-[11px] font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
+                                  {detailDevice}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (typeof navigator !== 'undefined' && navigator.clipboard && detailIp) {
+                                    navigator.clipboard.writeText(detailIp).catch(() => {});
+                                    showToast(`✓ ফোন IP (${detailIp}) কপি হয়েছে`);
+                                  }
+                                }}
+                                className="text-[11px] text-cyan-800 hover:text-cyan-950 font-bold underline cursor-pointer no-print"
+                              >
+                                কপি করুন
+                              </button>
+                              {selectedDetailEmp.lockedLoginIp && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveWorkerIp(selectedDetailEmp)}
+                                  className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition active:scale-95 cursor-pointer no-print"
+                                >
+                                  <Unlock className="w-3 h-3" />
+                                  <span>IP রিমুভ করুন (নতুন ডিভাইস অনুমোদন)</span>
+                                </button>
+                              )}
+                            </div>
+                            {detailAt ? (
+                              <div className="text-[11px] text-slate-500">
+                                IP সেট / সর্বশেষ লগইন সময়: <b className="text-slate-700">{formatLoginDateTimeBn(detailAt)}</b>
                               </div>
-                            ))}
+                            ) : null}
+                          </>
+                        );
+                      }
+                      return (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10.5px] font-bold">
+                            <Unlock className="w-3 h-3" />
+                            <span>IP মুক্ত — পরবর্তী লগইনে শ্রমিকের নতুন ফোনের IP স্বয়ংক্রিয়ভাবে সেট হবে</span>
+                          </span>
+                        </div>
+                      );
+                    })()}
+                    {selectedDetailEmp.loginIpHistory && selectedDetailEmp.loginIpHistory.length > 0 && (
+                      <div className="pt-1 text-[10.5px] text-slate-600 space-y-0.5">
+                        <div className="font-bold text-slate-700">সাম্প্রতিক লগইন IP ইতিহাস:</div>
+                        {selectedDetailEmp.loginIpHistory.slice(0, 5).map((entry, idx) => (
+                          <div key={`${entry.ip}_${entry.loggedInAt}_${idx}`} className="flex items-center gap-2 font-mono">
+                            <span className="text-cyan-900 font-bold">{entry.ip}</span>
+                            {entry.device && <span className="font-sans text-slate-500">({entry.device})</span>}
+                            <span className="font-sans text-slate-400">· {formatLoginDateTimeBn(entry.loggedInAt)}</span>
                           </div>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-slate-400 italic">এখনো ওয়ার্কার অ্যাপে লগইন করেনি</span>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -6961,7 +7045,7 @@ NID: ${emp.nid || '—'}
       {/* Worker Portal Login & Password Control Modal */}
       {credentialModalEmp && (
         <WorkerCredentialModal
-          employee={credentialModalEmp}
+          employee={employees.find((e) => e.id === credentialModalEmp.id) || credentialModalEmp}
           isOpen={Boolean(credentialModalEmp)}
           onClose={() => setCredentialModalEmp(null)}
           showToast={showToast}

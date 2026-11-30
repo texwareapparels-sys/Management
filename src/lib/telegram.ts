@@ -1,4 +1,5 @@
 import {
+  Employee,
   InvestmentRecord,
   InvestmentStatus,
   InvestmentWithdrawalRecord,
@@ -586,4 +587,98 @@ export async function sendInvestmentWithdrawalTelegramNotification(params: {
   }
 }
 
+export type WorkerLoginTelegramEvent = 'first_bind' | 'login_verified' | 'blocked_ip_mismatch';
 
+export async function sendWorkerLoginTelegramNotification(params: {
+  employee: Employee;
+  ip: string;
+  device?: string;
+  event: WorkerLoginTelegramEvent;
+  settings?: TelegramSettings | null;
+  factoryName?: string;
+}): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  try {
+    const fallbackSettings = getCachedTelegramSettings();
+    const effectiveSettings: TelegramSettings =
+      params.settings && (params.settings.botToken || params.settings.chatId)
+        ? params.settings
+        : fallbackSettings;
+
+    const botToken = (effectiveSettings.botToken || '').trim();
+    const chatId = (effectiveSettings.chatId || '').trim();
+    if (!botToken || !chatId) {
+      return { ok: false, skipped: true };
+    }
+
+    const { employee, ip, device, event } = params;
+    const factoryName = (params.factoryName || '').trim() || getCachedFactoryName();
+
+    const titleLine =
+      event === 'blocked_ip_mismatch'
+        ? '🚨 <b>শ্রমিক পোর্টালে অন্য IP/ফোন থেকে লগইন চেষ্টা (ব্লক)</b>'
+        : event === 'first_bind'
+        ? '🔐 <b>শ্রমিক ওয়ার্কার অ্যাপ লগইন ও ফোনের IP সেট</b>'
+        : '📱 <b>শ্রমিক ওয়ার্কার অ্যাপ লগইন নোটিফিকেশন</b>';
+
+    const statusLine =
+      event === 'blocked_ip_mismatch'
+        ? `⛔ <b>অবস্থা:</b> অন্য IP থেকে লগইন ব্লক করা হয়েছে`
+        : event === 'first_bind'
+        ? `🔒 <b>অবস্থা:</b> সফল লগইন (এই ফোনের IP স্থায়ীভাবে সেট/লক করা হয়েছে)`
+        : `✅ <b>অবস্থা:</b> অনুমোদিত IP যাচাই করে সফল লগইন`;
+
+    const lines: string[] = [
+      titleLine,
+      `🏭 <b>প্রতিষ্ঠান:</b> ${escapeTelegramHtml(factoryName)}`,
+      ``,
+      `👷 <b>শ্রমিকের নাম:</b> ${escapeTelegramHtml(employee.name || 'অজানা')}`,
+      `🆔 <b>আইডি:</b> <code>${escapeTelegramHtml(employee.workerId || employee.id || '-')}</code>${employee.designation ? ` | <b>পদবি:</b> ${escapeTelegramHtml(employee.designation)}` : ''}`,
+      `📞 <b>মোবাইল:</b> ${escapeTelegramHtml(employee.mobile || '-')}`,
+      `🌐 <b>বর্তমান ফোনের IP:</b> <code>${escapeTelegramHtml(ip || 'অজানা')}</code>`,
+    ];
+
+    if (event === 'blocked_ip_mismatch' && employee.lockedLoginIp) {
+      lines.push(`🔒 <b>অনুমোদিত লক করা IP:</b> <code>${escapeTelegramHtml(employee.lockedLoginIp)}</code>`);
+    } else if (employee.lockedLoginIp || ip) {
+      lines.push(`🔒 <b>সেটকৃত লগইন IP:</b> <code>${escapeTelegramHtml(employee.lockedLoginIp || ip)}</code>`);
+    }
+
+    if (device && device.trim()) {
+      lines.push(`📱 <b>ডিভাইস:</b> ${escapeTelegramHtml(device.trim())}`);
+    }
+
+    lines.push(
+      statusLine,
+      `🕒 <b>সময়:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`
+    );
+
+    const text = lines.join('\n');
+    const url = `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`;
+
+    return await enqueueTelegramSend(async () => {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          console.warn('Telegram worker login notification error:', data.description);
+          return { ok: false, error: data.description || 'Telegram API error' };
+        }
+        return { ok: true };
+      } catch (err: any) {
+        console.warn('Telegram worker login notification network error:', err);
+        return { ok: false, error: err?.message || 'Network error' };
+      }
+    });
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unknown error' };
+  }
+}

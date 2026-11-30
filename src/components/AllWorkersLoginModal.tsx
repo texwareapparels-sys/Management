@@ -14,10 +14,11 @@ import {
   Share2,
   FileSpreadsheet,
   Link as LinkIcon,
-  Globe
+  Globe,
+  Unlock
 } from 'lucide-react';
 
-import { isDemoEmployee } from '../lib/firebase';
+import { isDemoEmployee, removeWorkerLockedIp } from '../lib/firebase';
 import { getWorkerLoginUrl, getWorkerCredentialsMessage, getWorkerDefaultPassword } from '../lib/userAuthLinks';
 import { formatLoginDateTimeBn } from '../lib/deviceIp';
 
@@ -58,10 +59,20 @@ export const AllWorkersLoginModal: React.FC<AllWorkersLoginModalProps> = ({
       emp.name.toLowerCase().includes(q) ||
       emp.workerId.toLowerCase().includes(q) ||
       (emp.mobile && emp.mobile.includes(q)) ||
+      (emp.lockedLoginIp && emp.lockedLoginIp.toLowerCase().includes(q)) ||
       (emp.lastLoginIp && emp.lastLoginIp.toLowerCase().includes(q)) ||
       emp.designation.toLowerCase().includes(q)
     );
   });
+
+  const handleRemoveIp = async (emp: Employee) => {
+    try {
+      await removeWorkerLockedIp(emp.id);
+      showToast(`🔓 "${emp.name}" এর লক করা IP রিমুভ করা হয়েছে — নতুন ডিভাইস থেকে লগইন করতে পারবেন`);
+    } catch {
+      showToast('IP রিমুভ করা সম্ভব হয়নি');
+    }
+  };
 
   const handleCopyLink = (emp: Employee) => {
     try {
@@ -223,16 +234,38 @@ export const AllWorkersLoginModal: React.FC<AllWorkersLoginModalProps> = ({
                         </td>
                         <td className="py-2.5 px-3 font-mono font-bold text-slate-800">
                           <div>{emp.mobile || <span className="text-rose-500 font-normal">নেই</span>}</div>
-                          {emp.lastLoginIp ? (
+                          {emp.lockedLoginIp ? (
+                            <div className="mt-1 flex items-center gap-1 flex-wrap">
+                              <div
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-950 border border-cyan-300 text-[10px] font-bold"
+                                title={`${emp.lockedIpDevice || emp.lastLoginDevice || ''} · ${formatLoginDateTimeBn(emp.lockedIpSetAt || emp.lastLoginAt)}`}
+                              >
+                                <Lock className="w-2.5 h-2.5 text-cyan-700" />
+                                <span>{emp.lockedLoginIp}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveIp(emp)}
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-sans font-bold text-[9.5px] cursor-pointer transition"
+                                title="লক করা IP রিমুভ করে নতুন ফোন অনুমোদন করুন"
+                              >
+                                <Unlock className="w-2.5 h-2.5" />
+                                <span>রিমুভ</span>
+                              </button>
+                            </div>
+                          ) : emp.lastLoginIp ? (
                             <div
-                              className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-900 border border-cyan-200 text-[10px] font-bold"
+                              className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold"
                               title={`${emp.lastLoginDevice || ''} · ${formatLoginDateTimeBn(emp.lastLoginAt)}`}
                             >
-                              <Globe className="w-2.5 h-2.5 text-cyan-700" />
+                              <Globe className="w-2.5 h-2.5 text-slate-600" />
                               <span>IP: {emp.lastLoginIp}</span>
                             </div>
                           ) : (
-                            <div className="mt-0.5 text-[10px] font-sans font-normal text-slate-400">IP: এখনো লগইন হয়নি</div>
+                            <div className="mt-0.5 text-[10px] font-sans font-normal text-emerald-700 flex items-center gap-1">
+                              <Unlock className="w-2.5 h-2.5" />
+                              <span>IP মুক্ত (পরবর্তী লগইনে সেট হবে)</span>
+                            </div>
                           )}
                         </td>
                         <td className="py-2.5 px-3">

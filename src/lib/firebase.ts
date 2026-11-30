@@ -512,6 +512,9 @@ export function subscribeEmployees(callback: (employees: Employee[]) => void): (
             lastLoginIp: item.lastLoginIp || '',
             lastLoginAt: item.lastLoginAt || 0,
             lastLoginDevice: item.lastLoginDevice || '',
+            lockedLoginIp: item.lockedLoginIp || '',
+            lockedIpSetAt: item.lockedIpSetAt || 0,
+            lockedIpDevice: item.lockedIpDevice || '',
             loginIpHistory: Array.isArray(item.loginIpHistory) ? item.loginIpHistory : [],
             statusChangedAt: item.statusChangedAt || 0,
             createdAt: item.createdAt || Date.now(),
@@ -698,6 +701,13 @@ export async function recordWorkerLoginDeviceInfo(
     loginIpHistory: nextHistory,
   };
 
+  // যদি আগে কোনো অনুমোদিত IP সেট না থাকে, তাহলে প্রথম লগইনের এই IP স্থায়ীভাবে সেট/লক হবে
+  if (!existing?.lockedLoginIp) {
+    patchData.lockedLoginIp = ip;
+    patchData.lockedIpSetAt = now;
+    patchData.lockedIpDevice = device || '';
+  }
+
   const updatedList = currentList.map((e) =>
     e.id === id ? { ...e, ...patchData, updatedAt: now } : e
   );
@@ -712,6 +722,71 @@ export async function recordWorkerLoginDeviceInfo(
       await safeFirebaseAction(update(ref(db, `employees/${id}`), cleanData));
     } catch (err) {
       console.warn("Firebase recordWorkerLoginDeviceInfo error:", err);
+    }
+  }
+}
+
+/**
+ * অ্যাডমিন অ্যাপ থেকে শ্রমিকের লক/সেট করা IP রিমুভ করে দেয় যাতে নতুন ফোন/IP দিয়ে লগইন করা যায়
+ */
+export async function removeWorkerLockedIp(id: string): Promise<void> {
+  if (!id) return;
+  const currentList = getLocalEmployees();
+  const now = Date.now();
+  const patchData: Partial<Employee> = {
+    lockedLoginIp: '',
+    lockedIpSetAt: 0,
+    lockedIpDevice: '',
+    lastLoginIp: '',
+  };
+
+  const updatedList = currentList.map((e) =>
+    e.id === id ? { ...e, ...patchData, updatedAt: now } : e
+  );
+  setLocalEmployees(updatedList);
+
+  if (db) {
+    try {
+      const cleanData = cleanForFirebase({
+        ...patchData,
+        updatedAt: now,
+      });
+      await safeFirebaseAction(update(ref(db, `employees/${id}`), cleanData));
+    } catch (err) {
+      console.warn("Firebase removeWorkerLockedIp error:", err);
+    }
+  }
+}
+
+/**
+ * অ্যাডমিন অ্যাপ থেকে সরাসরি শ্রমিকের অনুমোদিত IP নির্ধারণ/আপডেট করে
+ */
+export async function setWorkerLockedIp(id: string, ip: string, device?: string): Promise<void> {
+  if (!id || !ip.trim()) return;
+  const cleanIp = ip.trim();
+  const currentList = getLocalEmployees();
+  const now = Date.now();
+  const patchData: Partial<Employee> = {
+    lockedLoginIp: cleanIp,
+    lockedIpSetAt: now,
+    lockedIpDevice: device || 'Admin Manual Set',
+    lastLoginIp: cleanIp,
+  };
+
+  const updatedList = currentList.map((e) =>
+    e.id === id ? { ...e, ...patchData, updatedAt: now } : e
+  );
+  setLocalEmployees(updatedList);
+
+  if (db) {
+    try {
+      const cleanData = cleanForFirebase({
+        ...patchData,
+        updatedAt: now,
+      });
+      await safeFirebaseAction(update(ref(db, `employees/${id}`), cleanData));
+    } catch (err) {
+      console.warn("Firebase setWorkerLockedIp error:", err);
     }
   }
 }
