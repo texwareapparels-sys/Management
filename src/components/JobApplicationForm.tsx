@@ -1,33 +1,20 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { JobApplication, FactorySettings } from '../types';
 import { submitJobApplication, DEFAULT_FACTORY_SETTINGS, loadFactorySettings } from '../lib/firebase';
 import { compressImageFile, compressSignatureImage } from '../lib/imageUtils';
 import { JobApplicationPrintModal } from './JobApplicationPrintModal';
-import { BlankJobApplicationModal } from './BlankJobApplicationModal';
 import {
-  Shirt,
   User,
-  Users,
   Camera,
   Upload,
   FileText,
   CheckCircle,
   Copy,
-  ExternalLink,
   RotateCcw,
   Sparkles,
-  Phone,
-  CreditCard,
-  MapPin,
-  Calendar,
-  Building2,
-  Briefcase,
-  AlertCircle,
-  Share2,
   ArrowLeft,
-  Eye,
   Printer,
-  Download
+  Loader2
 } from 'lucide-react';
 
 interface JobApplicationFormProps {
@@ -115,58 +102,18 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
 
   // Status & Success state
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isUploadingSignature, setIsUploadingSignature] = useState(false);
+  const [isUploadingGuardianPhoto, setIsUploadingGuardianPhoto] = useState(false);
   const [submittedApp, setSubmittedApp] = useState<JobApplication | null>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const [previewDraftApp, setPreviewDraftApp] = useState<JobApplication | null>(null);
-  const [isBlankModalOpen, setIsBlankModalOpen] = useState(false);
 
-  const handlePreviewClick = () => {
-    const finalDesignation =
-      appliedDesignation === 'অন্যান্য পদ' && customDesignation.trim()
-        ? customDesignation.trim()
-        : appliedDesignation;
-
-    const draft: JobApplication = {
-      id: 'draft_preview_temp',
-      applicationNo: 'TW-APP-PREVIEW',
-      status: 'pending',
-      name: name.trim() || 'আবেদনকারীর নাম (নমুনা)',
-      nameEn: nameEn.trim() || undefined,
-      fatherName: fatherName.trim() || 'পিতার নাম',
-      motherName: motherName.trim() || 'মাতার নাম',
-      nid: nid.trim() || 'প্রদান করা হয়নি',
-      birthDate: birthDate || new Date().toISOString().split('T')[0],
-      age: age ? Number(age) : undefined,
-      gender: gender,
-      maritalStatus: maritalStatus,
-      bloodGroup: bloodGroup.trim() || undefined,
-      mobile: mobile.trim() || '০১XXXXXXXXX',
-      altMobile: altMobile.trim() || undefined,
-      presentAddress: presentAddress.trim() || 'বর্তমান ঠিকানা',
-      permanentAddress: (sameAsPresent ? presentAddress : permanentAddress).trim() || 'স্থায়ী ঠিকানা',
-      appliedDesignation: finalDesignation,
-      department: department,
-      experience: experience.trim() || 'কাজের অভিজ্ঞতা উল্লেখ করা হয়নি',
-      education: education.trim() || 'মাধ্যমিক',
-      photoUrl: photoUrl || '',
-      signatureUrl: signatureUrl || '',
-      guardianName: guardianName.trim() || 'অভিভাবকের নাম',
-      guardianRelation: guardianRelation.trim() || 'অভিভাবক',
-      guardianNid: guardianNid.trim() || undefined,
-      guardianMobile: guardianMobile.trim() || '০১XXXXXXXXX',
-      guardianAddress: guardianAddress.trim() || presentAddress.trim() || 'অভিভাবকের ঠিকানা',
-      guardianPhotoUrl: guardianPhotoUrl || '',
-      bankName: bankName.trim() || undefined,
-      accountNumber: accountNumber.trim() || undefined,
-      createdAt: Date.now(),
-    };
-    setPreviewDraftApp(draft);
-  };
-
-  // Refs
-  const photoInputRef = useRef<HTMLInputElement>(null);
-  const signatureInputRef = useRef<HTMLInputElement>(null);
-  const guardianPhotoInputRef = useRef<HTMLInputElement>(null);
+  // Unique input IDs for native label->input triggers (works reliably on mobile & WebViews)
+  const formUid = useId();
+  const workerPhotoGalleryId = `${formUid}-worker-photo-gallery`;
+  const workerPhotoCameraId = `${formUid}-worker-photo-camera`;
+  const workerSignatureId = `${formUid}-worker-signature`;
+  const guardianPhotoId = `${formUid}-guardian-photo`;
 
   // Load Factory Settings
   useEffect(() => {
@@ -201,39 +148,51 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
   // Photo upload handler
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setIsUploadingPhoto(true);
     try {
       const compressed = await compressImageFile(file, 480, 480, 0.82);
       setPhotoUrl(compressed);
       showToast('শ্রমিকের ছবি সফলভাবে আপলোড হয়েছে');
     } catch {
-      showToast('ছবি প্রসেস করতে ব্যর্থ হয়েছে');
+      showToast('ছবি প্রসেস করতে ব্যর্থ হয়েছে, অন্য ছবি দিয়ে চেষ্টা করুন');
+    } finally {
+      setIsUploadingPhoto(false);
     }
   };
 
   // Guardian Photo upload handler
   const handleGuardianPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setIsUploadingGuardianPhoto(true);
     try {
       const compressed = await compressImageFile(file, 480, 480, 0.82);
       setGuardianPhotoUrl(compressed);
       showToast('অভিভাবকের ছবি সফলভাবে আপলোড হয়েছে');
     } catch {
-      showToast('ছবি প্রসেস করতে ব্যর্থ হয়েছে');
+      showToast('ছবি প্রসেস করতে ব্যর্থ হয়েছে, অন্য ছবি দিয়ে চেষ্টা করুন');
+    } finally {
+      setIsUploadingGuardianPhoto(false);
     }
   };
 
   // Signature image file upload handler
   const handleSignatureFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setIsUploadingSignature(true);
     try {
       const compressed = await compressSignatureImage(file, 400, 150);
       setSignatureUrl(compressed);
       showToast('স্বাক্ষরের ছবি সফলভাবে আপলোড হয়েছে');
     } catch {
-      showToast('স্বাক্ষর প্রসেস করতে ব্যর্থ হয়েছে');
+      showToast('স্বাক্ষর প্রসেস করতে ব্যর্থ হয়েছে, অন্য ছবি দিয়ে চেষ্টা করুন');
+    } finally {
+      setIsUploadingSignature(false);
     }
   };
 
@@ -404,18 +363,8 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
             </div>
           </div>
 
-          {/* Quick Actions: Blank Form, Copy Permanent Link & Back to App */}
+          {/* Quick Actions: Copy Permanent Link & Back to App */}
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setIsBlankModalOpen(true)}
-              title="হাতে পূরণের ফাঁকা আবেদন ফরম দেখুন, প্রিন্ট ও PDF ডাউনলোড করুন"
-              className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>হাতে পূরণের ফাঁকা ফরম (প্রিন্ট / PDF)</span>
-            </button>
-
             <button
               type="button"
               onClick={handleCopyLink}
@@ -513,15 +462,6 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
             >
               <Printer className="w-4 h-4" />
               <span>আবেদন ফরম প্রিন্ট ও PDF ডাউনলোড</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsBlankModalOpen(true)}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition active:scale-95"
-            >
-              <FileText className="w-4 h-4" />
-              <span>হাতে পূরণের ফাঁকা ফরম</span>
             </button>
 
             <button
@@ -902,35 +842,54 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                   </div>
 
                   <input
-                    ref={photoInputRef}
+                    id={workerPhotoGalleryId}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={handlePhotoUpload}
+                  />
+                  <input
+                    id={workerPhotoCameraId}
                     type="file"
                     accept="image/*"
                     capture="user"
-                    className="hidden"
+                    className="sr-only"
                     onChange={handlePhotoUpload}
                   />
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => photoInputRef.current?.click()}
-                      className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <label
+                      htmlFor={workerPhotoGalleryId}
+                      className={`px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer select-none ${isUploadingPhoto ? 'opacity-60 pointer-events-none' : ''}`}
+                    >
+                      {isUploadingPhoto ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploadingPhoto ? 'আপলোড হচ্ছে...' : photoUrl ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড (গ্যালারি/ফাইল)'}</span>
+                    </label>
+
+                    <label
+                      htmlFor={workerPhotoCameraId}
+                      className={`px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer select-none ${isUploadingPhoto ? 'opacity-60 pointer-events-none' : ''}`}
                     >
                       <Camera className="w-3.5 h-3.5" />
-                      <span>{photoUrl ? 'ছবি পরিবর্তন' : 'ছবি আপলোড করুন'}</span>
-                    </button>
+                      <span>ক্যামেরা</span>
+                    </label>
+
                     {photoUrl && (
                       <button
                         type="button"
                         onClick={() => setPhotoUrl('')}
-                        className="px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                        className="px-2.5 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
                       >
                         মুছুন
                       </button>
                     )}
                   </div>
                   <span className="text-[10px] text-rose-600 font-semibold mt-1.5">
-                    মোবাইল ক্যামেরা বা গ্যালারি থেকে ছবি আপলোড করা বাধ্যতামূলক
+                    গ্যালারি/ফাইল থেকে অথবা ক্যামেরায় তুলে ছবি আপলোড করা বাধ্যতামূলক
                   </span>
                 </div>
 
@@ -952,27 +911,30 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                   </div>
 
                   <input
-                    ref={signatureInputRef}
+                    id={workerSignatureId}
                     type="file"
                     accept="image/*"
-                    className="hidden"
+                    className="sr-only"
                     onChange={handleSignatureFileUpload}
                   />
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => signatureInputRef.current?.click()}
-                      className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition active:scale-95"
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <label
+                      htmlFor={workerSignatureId}
+                      className={`px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition active:scale-95 select-none ${isUploadingSignature ? 'opacity-60 pointer-events-none' : ''}`}
                     >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{signatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষরের ছবি আপলোড'}</span>
-                    </button>
+                      {isUploadingSignature ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploadingSignature ? 'আপলোড হচ্ছে...' : signatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষরের ছবি আপলোড'}</span>
+                    </label>
                     {signatureUrl && (
                       <button
                         type="button"
                         onClick={() => setSignatureUrl('')}
-                        className="px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                        className="px-2.5 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
                       >
                         মুছুন
                       </button>
@@ -1092,27 +1054,30 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                   </div>
 
                   <input
-                    ref={guardianPhotoInputRef}
+                    id={guardianPhotoId}
                     type="file"
                     accept="image/*"
-                    className="hidden"
+                    className="sr-only"
                     onChange={handleGuardianPhotoUpload}
                   />
 
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => guardianPhotoInputRef.current?.click()}
-                      className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
+                    <label
+                      htmlFor={guardianPhotoId}
+                      className={`px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95 select-none ${isUploadingGuardianPhoto ? 'opacity-60 pointer-events-none' : ''}`}
                     >
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>{guardianPhotoUrl ? 'ছবি পরিবর্তন' : 'অভিভাবকের ছবি আপলোড'}</span>
-                    </button>
+                      {isUploadingGuardianPhoto ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploadingGuardianPhoto ? 'আপলোড হচ্ছে...' : guardianPhotoUrl ? 'ছবি পরিবর্তন' : 'অভিভাবকের ছবি আপলোড'}</span>
+                    </label>
                     {guardianPhotoUrl && (
                       <button
                         type="button"
                         onClick={() => setGuardianPhotoUrl('')}
-                        className="px-2 py-1 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50"
+                        className="px-2 py-1 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer"
                       >
                         মুছুন
                       </button>
@@ -1175,41 +1140,16 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
               </label>
             </div>
 
-            {/* ACTION BUTTONS: PREVIEW & SUBMIT */}
-            <div className="pt-2 space-y-2">
-              <div className="flex flex-col sm:flex-row items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={handlePreviewClick}
-                  className="w-full sm:w-auto px-4 py-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.99] cursor-pointer"
-                  title="আবেদন ফরমের প্রিভিউ দেখুন ও A4 সাইজে প্রিন্ট/PDF করুন"
-                >
-                  <Eye className="w-4 h-4 text-indigo-600" />
-                  <span>আবেদন প্রিভিউ ও A4 প্রিন্ট / PDF</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsBlankModalOpen(true)}
-                  className="w-full sm:w-auto px-4 py-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.99] cursor-pointer"
-                  title="হাতে কলমে পূরণের জন্য ফাঁকা ফরম প্রিন্ট বা PDF ডাউনলোড করুন"
-                >
-                  <FileText className="w-4 h-4 text-amber-600" />
-                  <span>ফাঁকা ফরম (হাতে পূরণের জন্য)</span>
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition active:scale-[0.99] cursor-pointer disabled:opacity-60"
-                >
-                  <CheckCircle className="w-5 h-5" />
-                  <span>{isSubmitting ? 'আবেদন জমা হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...' : 'চাকরির আবেদন জমা দিন (Submit Application)'}</span>
-                </button>
-              </div>
-              <p className="text-[11px] text-center text-slate-500">
-                আবেদন জমা দেওয়ার পূর্বে "প্রিভিউ" বাটনে ক্লিক করে পুরো A4 ফরমটি দেখে নিতে ও প্রিন্ট করতে পারবেন।
-              </p>
+            {/* ACTION BUTTON: SUBMIT */}
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition active:scale-[0.99] cursor-pointer disabled:opacity-60"
+              >
+                <CheckCircle className="w-5 h-5" />
+                <span>{isSubmitting ? 'আবেদন জমা হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...' : 'চাকরির আবেদন জমা দিন (Submit Application)'}</span>
+              </button>
             </div>
           </div>
         </form>
@@ -1221,30 +1161,6 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
           application={submittedApp}
           isOpen={isPrintModalOpen}
           onClose={() => setIsPrintModalOpen(false)}
-          factory={factory}
-          showToast={showToast}
-          onOpenBlankForm={() => setIsBlankModalOpen(true)}
-        />
-      )}
-
-      {/* Draft Preview Modal (Before submission) */}
-      {previewDraftApp && (
-        <JobApplicationPrintModal
-          application={previewDraftApp}
-          isOpen={Boolean(previewDraftApp)}
-          onClose={() => setPreviewDraftApp(null)}
-          factory={factory}
-          showToast={showToast}
-          isDraftPreview={true}
-          onOpenBlankForm={() => setIsBlankModalOpen(true)}
-        />
-      )}
-
-      {/* Blank Hand-filling Application Form Modal */}
-      {isBlankModalOpen && (
-        <BlankJobApplicationModal
-          isOpen={isBlankModalOpen}
-          onClose={() => setIsBlankModalOpen(false)}
           factory={factory}
           showToast={showToast}
         />
