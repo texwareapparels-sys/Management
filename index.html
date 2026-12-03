@@ -43,14 +43,24 @@
         var s = (window.location.search || '');
         var sLower = s.toLowerCase();
 
+        var isApply =
+          p.indexOf('/apply') !== -1 ||
+          sLower.indexOf('mode=apply') !== -1 ||
+          sLower.indexOf('tab=apply') !== -1 ||
+          sLower.indexOf('portal=apply') !== -1 ||
+          h === '#apply' ||
+          h === '#/apply';
+
         var isInvestor =
-          p.indexOf('texwareinvestment') !== -1 ||
-          h.indexOf('texwareinvestment') !== -1 ||
-          sLower.indexOf('portal=texwareinvestment') !== -1 ||
-          sLower.indexOf('mode=investor') !== -1 ||
-          sLower.indexOf('portal=investor') !== -1;
+          !isApply &&
+          (p.indexOf('texwareinvestment') !== -1 ||
+            h.indexOf('texwareinvestment') !== -1 ||
+            sLower.indexOf('portal=texwareinvestment') !== -1 ||
+            sLower.indexOf('mode=investor') !== -1 ||
+            sLower.indexOf('portal=investor') !== -1);
 
         var isWorker =
+          !isApply &&
           !isInvestor &&
           (p.indexOf('texwareworker') !== -1 ||
             p === '/worker' ||
@@ -62,6 +72,7 @@
             sLower.indexOf('portal=worker') !== -1);
 
         var isUser =
+          !isApply &&
           !isInvestor &&
           !isWorker &&
           (p.indexOf('texwareuser') !== -1 ||
@@ -72,19 +83,19 @@
             sLower.indexOf('mode=user') !== -1 ||
             sLower.indexOf('portal=user') !== -1);
 
-        var isApply =
-          !isInvestor &&
-          !isWorker &&
-          !isUser &&
-          (p.indexOf('/apply') !== -1 || sLower.indexOf('mode=apply') !== -1 || sLower.indexOf('tab=apply') !== -1);
-
         var targetBase = '/texwareadmin/';
         var manifestHref = '/admin-manifest.webmanifest';
         var pageTitle = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
         var themeColor = '#08142E';
         var appTitle = 'টেক্স এডমিন';
 
-        if (isInvestor) {
+        if (isApply) {
+          targetBase = '/';
+          manifestHref = '/admin-manifest.webmanifest';
+          pageTitle = 'টেক্স ওয়ার অ্যাপারেলস - অনলাইন চাকরির আবেদন ফরম';
+          themeColor = '#08142E';
+          appTitle = 'চাকরির আবেদন';
+        } else if (isInvestor) {
           targetBase = '/texwareinvestment/';
           manifestHref = '/investor-manifest.webmanifest';
           pageTitle = 'টেক্স ওয়ার ইনভেস্টর অ্যাপ';
@@ -105,7 +116,13 @@
         }
 
         // Normalize document URL BEFORE inserting <link rel="manifest"> so Chrome strictly matches each app's isolated scope
-        if (!isApply && window.location.pathname !== targetBase) {
+        if (isApply) {
+          if (p.indexOf('texwareadmin') !== -1) {
+            try {
+              window.history.replaceState(null, '', '/' + (s || '?mode=apply'));
+            } catch(e) {}
+          }
+        } else if (window.location.pathname !== targetBase) {
           try {
             window.history.replaceState(null, '', targetBase + s + (window.location.hash || ''));
           } catch(e) {}
