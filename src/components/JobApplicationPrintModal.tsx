@@ -434,7 +434,7 @@ export const JobApplicationPrintModal: React.FC<JobApplicationPrintModalProps> =
                       জাতীয় পরিচয়পত্র (NID) নং:
                     </td>
                     <td className="p-1.5 font-mono font-bold text-slate-900 border-r border-slate-300">
-                      {application.nid}
+                      {application.nid || 'প্রদান করা হয়নি'}
                     </td>
                     <td className="bg-slate-50 p-1.5 font-bold text-slate-700 border-r border-slate-300">
                       জন্ম তারিখ ও বয়স:

@@ -468,7 +468,7 @@ export const JobApplicationsAdminTab: React.FC<JobApplicationsAdminTabProps> = (
                           <b className="font-mono">{app.mobile}</b>
                         </span>
                         <span>•</span>
-                        <span>NID: <b className="font-mono">{app.nid}</b></span>
+                        <span>NID: <b className="font-mono">{app.nid || 'নেই'}</b></span>
                       </div>
 
                       <div className="text-slate-500 text-[11px] line-clamp-1 pt-0.5">

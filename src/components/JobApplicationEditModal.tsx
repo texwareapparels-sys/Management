@@ -288,10 +288,6 @@ export const JobApplicationEditModal: React.FC<JobApplicationEditModalProps> = (
       showToast('পিতা ও মাতার নাম আবশ্যক');
       return;
     }
-    if (!nid.trim()) {
-      showToast('জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন নম্বর দিন');
-      return;
-    }
     if (!birthDate) {
       showToast('জন্ম তারিখ প্রদান করুন');
       return;
@@ -481,13 +477,13 @@ export const JobApplicationEditModal: React.FC<JobApplicationEditModalProps> = (
 
               <div>
                 <label className="block font-bold text-slate-800 mb-1">
-                  জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন নং <span className="text-rose-500">*</span>
+                  জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন নং <span className="text-slate-500 font-normal">(ঐচ্ছিক)</span>
                 </label>
                 <input
                   type="text"
-                  required
                   value={nid}
                   onChange={(e) => setNid(e.target.value)}
+                  placeholder="NID নম্বর থাকলে লিখুন (না দিলেও হবে)"
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
