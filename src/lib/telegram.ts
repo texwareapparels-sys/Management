@@ -3,6 +3,7 @@ import {
   InvestmentRecord,
   InvestmentStatus,
   InvestmentWithdrawalRecord,
+  JobApplication,
   SalaryDisbursementRecord,
   SalaryProgressStatus,
   TelegramSettings,
@@ -700,6 +701,94 @@ export async function sendWorkerLoginTelegramNotification(params: {
         return { ok: true };
       } catch (err: any) {
         console.warn('Telegram worker login notification network error:', err);
+        return { ok: false, error: err?.message || 'Network error' };
+      }
+    });
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unknown error' };
+  }
+}
+
+export async function sendJobApplicationTelegramNotification(params: {
+  application: JobApplication;
+  settings?: TelegramSettings | null;
+  factoryName?: string;
+}): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  try {
+    const fallbackSettings = getCachedTelegramSettings();
+    const effectiveSettings: TelegramSettings =
+      params.settings && (params.settings.botToken || params.settings.chatId)
+        ? params.settings
+        : fallbackSettings;
+
+    if (effectiveSettings.notifyOnJobApplication === false) {
+      return { ok: false, skipped: true };
+    }
+
+    const botToken = (effectiveSettings.botToken || '').trim();
+    const chatId = (effectiveSettings.chatId || '').trim();
+    if (!botToken || !chatId) {
+      return { ok: false, skipped: true };
+    }
+
+    const { application } = params;
+    const factoryName = (params.factoryName || '').trim() || getCachedFactoryName();
+
+    const lines: string[] = [
+      `📝 <b>নতুন অনলাইন চাকরির আবেদন (Job Application)</b>`,
+      `🏭 <b>প্রতিষ্ঠান:</b> ${escapeTelegramHtml(factoryName)}`,
+      ``,
+      `🔖 <b>আবেদন নং:</b> <code>${escapeTelegramHtml(application.applicationNo || application.id)}</code>`,
+      `👤 <b>আবেদনকারীর নাম:</b> ${escapeTelegramHtml(application.name || 'অজানা')}`,
+      `👨‍👩‍👦 <b>পিতা/মাতা:</b> ${escapeTelegramHtml(application.fatherName || '-')} / ${escapeTelegramHtml(application.motherName || '-')}`,
+      `💼 <b>আবেদনকৃত পদ:</b> <b>${escapeTelegramHtml(application.appliedDesignation || '-')}</b>`,
+    ];
+
+    if (application.department && application.department.trim()) {
+      lines.push(`🏢 <b>সেকশন:</b> ${escapeTelegramHtml(application.department.trim())}`);
+    }
+
+    lines.push(
+      `📞 <b>মোবাইল:</b> <code>${escapeTelegramHtml(application.mobile || '-')}</code>${application.altMobile ? ` (বিকল্প: ${escapeTelegramHtml(application.altMobile)})` : ''}`,
+      `🪪 <b>NID নম্বর:</b> ${escapeTelegramHtml(application.nid?.trim() || 'প্রদান করা হয়নি')}`,
+      `🎂 <b>জন্ম তারিখ ও বয়স:</b> ${escapeTelegramHtml(application.birthDate || '-')}${application.age ? ` (${escapeTelegramHtml(toBengaliNumber(application.age))} বছর)` : ''}`,
+      `📍 <b>বর্তমান ঠিকানা:</b> ${escapeTelegramHtml(application.presentAddress || '-')}`,
+      `👪 <b>অভিভাবক:</b> ${escapeTelegramHtml(application.guardianName || '-')} (${escapeTelegramHtml(application.guardianRelation || '-')}) • ${escapeTelegramHtml(application.guardianMobile || '-')}`
+    );
+
+    if (application.experience && application.experience.trim()) {
+      lines.push(`🛠️ <b>অভিজ্ঞতা:</b> ${escapeTelegramHtml(application.experience.trim())}`);
+    }
+
+    lines.push(
+      `📎 <b>ছবি ও স্বাক্ষর:</b> ছবি (${application.photoUrl ? '✓ আছে' : 'নেই'}) | স্বাক্ষর (${application.signatureUrl ? '✓ আছে' : 'নেই'})`,
+      `⏳ <b>অবস্থা:</b> অপেক্ষমাণ (অ্যাডমিন যাচাইয়ের জন্য)`,
+      `🕒 <b>আবেদনের সময়:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`
+    );
+
+    const text = lines.join('\n');
+    const url = `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`;
+
+    return await enqueueTelegramSend(async () => {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          console.warn('Telegram job application notification error:', data.description);
+          return { ok: false, error: data.description || 'Telegram API error' };
+        }
+        return { ok: true };
+      } catch (err: any) {
+        console.warn('Telegram job application notification network error:', err);
         return { ok: false, error: err?.message || 'Network error' };
       }
     });

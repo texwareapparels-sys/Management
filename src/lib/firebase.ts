@@ -38,6 +38,7 @@ import {
   sendSalaryStatusTelegramNotification,
   sendInvestmentTelegramNotification,
   sendInvestmentWithdrawalTelegramNotification,
+  sendJobApplicationTelegramNotification,
 } from './telegram';
 
 const firebaseConfig = {
@@ -2016,6 +2017,23 @@ export async function submitJobApplication(
       console.warn("Firebase submitJobApplication error, saved locally:", e);
     }
   }
+
+  // টেলিগ্রাম বটে তাৎক্ষণিক নতুন আবেদনের নোটিফিকেশন প্রেরণ (ব্যাকগ্রাউন্ডে)
+  void (async () => {
+    try {
+      const [tgCfg, facCfg] = await Promise.all([
+        loadTelegramSettings(),
+        loadFactorySettings(),
+      ]);
+      await sendJobApplicationTelegramNotification({
+        application: newApp,
+        settings: tgCfg,
+        factoryName: facCfg?.name,
+      });
+    } catch {
+      // Never block application submission if Telegram notification fails
+    }
+  })();
 
   return { id: newId, applicationNo };
 }

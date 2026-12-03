@@ -279,6 +279,14 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
       showToast('বর্তমান ঠিকানা আবশ্যক');
       return;
     }
+    if (!photoUrl) {
+      showToast('অনুগ্রহ করে শ্রমিকের পাসপোর্ট সাইজ ছবি আপলোড করুন');
+      return;
+    }
+    if (!signatureUrl) {
+      showToast('অনুগ্রহ করে আবেদনকারীর স্বাক্ষরের ছবি আপলোড করুন');
+      return;
+    }
     if (!guardianName.trim() || !guardianMobile.trim()) {
       showToast('অভিভাবকের নাম ও মোবাইল নম্বর আবশ্যক');
       return;
@@ -871,7 +879,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
               <div className="flex items-center gap-2 pb-2 mb-3 border-b border-slate-200">
                 <span className="w-6 h-6 rounded-lg bg-purple-600 text-white font-bold text-xs flex items-center justify-center">৩</span>
                 <h3 className="font-bold text-sm text-slate-900">
-                  শ্রমিকের ছবি ও স্বাক্ষর আপলোড (ঐচ্ছিক)
+                  শ্রমিকের ছবি ও স্বাক্ষর আপলোড <span className="text-rose-500">*</span> <span className="text-xs font-semibold text-rose-600">(বাধ্যতামূলক)</span>
                 </h3>
               </div>
 
@@ -879,16 +887,16 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                 {/* 1. Worker Photo Upload */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
                   <span className="font-bold text-slate-800 mb-2 block">
-                    শ্রমিকের পাসপোর্ট সাইজ ছবি
+                    শ্রমিকের পাসপোর্ট সাইজ ছবি <span className="text-rose-500">*</span>
                   </span>
 
-                  <div className="w-32 h-36 rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden flex items-center justify-center mb-3 relative shadow-inner">
+                  <div className={`w-32 h-36 rounded-xl border-2 border-dashed bg-white overflow-hidden flex items-center justify-center mb-3 relative shadow-inner ${photoUrl ? 'border-emerald-400' : 'border-rose-300'}`}>
                     {photoUrl ? (
                       <img src={photoUrl} alt="Applicant" className="w-full h-full object-cover" />
                     ) : (
                       <div className="text-slate-400 p-2 text-center">
                         <Camera className="w-8 h-8 mx-auto mb-1 opacity-60" />
-                        <span className="text-[10px] block">ছবি সিলেক্ট করুন</span>
+                        <span className="text-[10px] block">ছবি সিলেক্ট করুন *</span>
                       </div>
                     )}
                   </div>
@@ -921,24 +929,24 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                       </button>
                     )}
                   </div>
-                  <span className="text-[10px] text-slate-500 mt-1.5">
-                    মোবাইল ক্যামেরা বা গ্যালারি থেকে সিলেক্ট করুন
+                  <span className="text-[10px] text-rose-600 font-semibold mt-1.5">
+                    মোবাইল ক্যামেরা বা গ্যালারি থেকে ছবি আপলোড করা বাধ্যতামূলক
                   </span>
                 </div>
 
                 {/* 2. Worker Signature Image Upload */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
                   <span className="font-bold text-slate-800 mb-2 block">
-                    আবেদনকারীর স্বাক্ষর আপলোড (ঐচ্ছিক)
+                    আবেদনকারীর স্বাক্ষর আপলোড <span className="text-rose-500">*</span>
                   </span>
 
-                  <div className="w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-white flex items-center justify-center p-2 mb-3 shadow-inner">
+                  <div className={`w-full h-36 border-2 border-dashed rounded-xl bg-white flex items-center justify-center p-2 mb-3 shadow-inner ${signatureUrl ? 'border-emerald-400' : 'border-rose-300'}`}>
                     {signatureUrl ? (
                       <img src={signatureUrl} alt="Signature" className="max-h-28 max-w-full object-contain" />
                     ) : (
                       <div className="text-slate-400 p-2 text-center">
                         <Upload className="w-7 h-7 mx-auto mb-1 opacity-60" />
-                        <span className="text-[10px] block">স্বাক্ষরের ছবি নির্বাচন করুন</span>
+                        <span className="text-[10px] block">স্বাক্ষরের ছবি নির্বাচন করুন *</span>
                       </div>
                     )}
                   </div>
@@ -970,8 +978,8 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                       </button>
                     )}
                   </div>
-                  <span className="text-[10px] text-slate-500 mt-1.5">
-                    সাদা কাগজে করা স্বাক্ষরের ছবি আপলোড করুন (না দিলেও হবে)
+                  <span className="text-[10px] text-rose-600 font-semibold mt-1.5">
+                    সাদা কাগজে করা স্বাক্ষরের ছবি আপলোড করা বাধ্যতামূলক
                   </span>
                 </div>
               </div>

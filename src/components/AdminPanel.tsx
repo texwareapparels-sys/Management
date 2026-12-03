@@ -5344,6 +5344,23 @@ NID: ${emp.nid || '—'}
               />
             </label>
 
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 cursor-pointer">
+              <div>
+                <div className="font-bold text-cyan-950 text-xs">
+                  অনলাইন চাকরির আবেদনে অটো Telegram নোটিফিকেশন
+                </div>
+                <div className="text-[11px] text-cyan-800">
+                  অনলাইন আবেদন লিংকে কেউ নতুন আবেদন জমা দিলে সাথে সাথে বটে বিস্তারিত মেসেজ আসবে
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={tgSettings.notifyOnJobApplication !== false}
+                onChange={(e) => setTgSettings({ ...tgSettings, notifyOnJobApplication: e.target.checked })}
+                className="w-4 h-4 accent-cyan-600 rounded cursor-pointer shrink-0"
+              />
+            </label>
+
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button
                 type="button"
