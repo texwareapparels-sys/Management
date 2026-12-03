@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { JobApplication, FactorySettings } from '../types';
 import { submitJobApplication, DEFAULT_FACTORY_SETTINGS, loadFactorySettings } from '../lib/firebase';
-import { compressImageFile } from '../lib/imageUtils';
+import { compressImageFile, compressSignatureImage } from '../lib/imageUtils';
 import { JobApplicationPrintModal } from './JobApplicationPrintModal';
 import { BlankJobApplicationModal } from './BlankJobApplicationModal';
 import {
@@ -9,6 +9,7 @@ import {
   User,
   Users,
   Camera,
+  Upload,
   FileText,
   CheckCircle,
   Copy,
@@ -93,8 +94,9 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
   const [experience, setExperience] = useState('');
   const [education, setEducation] = useState('অষ্টম শ্রেণি / জেএসসি');
 
-  // Worker Photo
+  // Worker Photo & Signature Upload
   const [photoUrl, setPhotoUrl] = useState('');
+  const [signatureUrl, setSignatureUrl] = useState('');
 
   // Guardian Information & Photo
   const [guardianName, setGuardianName] = useState('');
@@ -147,7 +149,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
       experience: experience.trim() || 'কাজের অভিজ্ঞতা উল্লেখ করা হয়নি',
       education: education.trim() || 'মাধ্যমিক',
       photoUrl: photoUrl || '',
-      signatureUrl: '',
+      signatureUrl: signatureUrl || '',
       guardianName: guardianName.trim() || 'অভিভাবকের নাম',
       guardianRelation: guardianRelation.trim() || 'অভিভাবক',
       guardianNid: guardianNid.trim() || undefined,
@@ -163,6 +165,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
 
   // Refs
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const signatureInputRef = useRef<HTMLInputElement>(null);
   const guardianPhotoInputRef = useRef<HTMLInputElement>(null);
 
   // Load Factory Settings
@@ -218,6 +221,19 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
       showToast('অভিভাবকের ছবি সফলভাবে আপলোড হয়েছে');
     } catch {
       showToast('ছবি প্রসেস করতে ব্যর্থ হয়েছে');
+    }
+  };
+
+  // Signature image file upload handler
+  const handleSignatureFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressSignatureImage(file, 400, 150);
+      setSignatureUrl(compressed);
+      showToast('স্বাক্ষরের ছবি সফলভাবে আপলোড হয়েছে');
+    } catch {
+      showToast('স্বাক্ষর প্রসেস করতে ব্যর্থ হয়েছে');
     }
   };
 
@@ -299,7 +315,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
         experience: experience.trim() || 'নতুন আবেদনকারী',
         education: education.trim() || undefined,
         photoUrl: photoUrl || '',
-        signatureUrl: '',
+        signatureUrl: signatureUrl || '',
         guardianName: guardianName.trim(),
         guardianRelation: guardianRelation.trim(),
         guardianNid: guardianNid.trim() || undefined,
@@ -345,6 +361,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
     setPresentAddress('');
     setPermanentAddress('');
     setPhotoUrl('');
+    setSignatureUrl('');
     setGuardianName('');
     setGuardianMobile('');
     setGuardianNid('');
@@ -849,64 +866,113 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
               </div>
             </div>
 
-            {/* SECTION 3: WORKER PHOTO */}
+            {/* SECTION 3: WORKER PHOTO & SIGNATURE UPLOAD */}
             <div>
               <div className="flex items-center gap-2 pb-2 mb-3 border-b border-slate-200">
                 <span className="w-6 h-6 rounded-lg bg-purple-600 text-white font-bold text-xs flex items-center justify-center">৩</span>
                 <h3 className="font-bold text-sm text-slate-900">
-                  শ্রমিকের পাসপোর্ট সাইজ ছবি (ঐচ্ছিক)
+                  শ্রমিকের ছবি ও স্বাক্ষর আপলোড (ঐচ্ছিক)
                 </h3>
               </div>
 
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-                <div className="flex items-center gap-4">
-                  <div className="w-24 h-28 rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden flex items-center justify-center shrink-0 relative shadow-inner">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                {/* 1. Worker Photo Upload */}
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
+                  <span className="font-bold text-slate-800 mb-2 block">
+                    শ্রমিকের পাসপোর্ট সাইজ ছবি
+                  </span>
+
+                  <div className="w-32 h-36 rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden flex items-center justify-center mb-3 relative shadow-inner">
                     {photoUrl ? (
                       <img src={photoUrl} alt="Applicant" className="w-full h-full object-cover" />
                     ) : (
                       <div className="text-slate-400 p-2 text-center">
-                        <Camera className="w-7 h-7 mx-auto mb-1 opacity-60" />
-                        <span className="text-[10px] block">ছবি দিন</span>
+                        <Camera className="w-8 h-8 mx-auto mb-1 opacity-60" />
+                        <span className="text-[10px] block">ছবি সিলেক্ট করুন</span>
                       </div>
                     )}
                   </div>
-                  <div>
-                    <span className="font-bold text-slate-800 block text-sm">
-                      শ্রমিকের পাসপোর্ট সাইজ ছবি
-                    </span>
-                    <span className="text-[11px] text-slate-500 mt-1 block">
-                      মোবাইল ক্যামেরা বা গ্যালারি থেকে সিলেক্ট করুন (না দিলেও আবেদন জমা হবে)
-                    </span>
-                  </div>
-                </div>
 
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="user"
-                  className="hidden"
-                  onChange={handlePhotoUpload}
-                />
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="user"
+                    className="hidden"
+                    onChange={handlePhotoUpload}
+                  />
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => photoInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>{photoUrl ? 'ছবি পরিবর্তন' : 'ছবি আপলোড করুন'}</span>
-                  </button>
-                  {photoUrl && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setPhotoUrl('')}
-                      className="px-2.5 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                      onClick={() => photoInputRef.current?.click()}
+                      className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
                     >
-                      মুছুন
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{photoUrl ? 'ছবি পরিবর্তন' : 'ছবি আপলোড করুন'}</span>
                     </button>
-                  )}
+                    {photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoUrl('')}
+                        className="px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                      >
+                        মুছুন
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-slate-500 mt-1.5">
+                    মোবাইল ক্যামেরা বা গ্যালারি থেকে সিলেক্ট করুন
+                  </span>
+                </div>
+
+                {/* 2. Worker Signature Image Upload */}
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
+                  <span className="font-bold text-slate-800 mb-2 block">
+                    আবেদনকারীর স্বাক্ষর আপলোড (ঐচ্ছিক)
+                  </span>
+
+                  <div className="w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-white flex items-center justify-center p-2 mb-3 shadow-inner">
+                    {signatureUrl ? (
+                      <img src={signatureUrl} alt="Signature" className="max-h-28 max-w-full object-contain" />
+                    ) : (
+                      <div className="text-slate-400 p-2 text-center">
+                        <Upload className="w-7 h-7 mx-auto mb-1 opacity-60" />
+                        <span className="text-[10px] block">স্বাক্ষরের ছবি নির্বাচন করুন</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    ref={signatureInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleSignatureFileUpload}
+                  />
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => signatureInputRef.current?.click()}
+                      className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition active:scale-95"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{signatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষরের ছবি আপলোড'}</span>
+                    </button>
+                    {signatureUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSignatureUrl('')}
+                        className="px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                      >
+                        মুছুন
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-slate-500 mt-1.5">
+                    সাদা কাগজে করা স্বাক্ষরের ছবি আপলোড করুন (না দিলেও হবে)
+                  </span>
                 </div>
               </div>
             </div>
