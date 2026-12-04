@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Employee, AttendanceRecord, FactorySettings } from '../types';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Employee, AttendanceRecord, FactorySettings, SalaryDisbursementRecord } from '../types';
 import {
   calculateEmployeeAttendanceStats,
   getAttendanceStatusBadge,
@@ -7,9 +7,11 @@ import {
   getBengaliDayName,
   isFriday,
   normalizeWorkerId,
+  calculateFactoryAttendanceDeduction,
+  getNewJoinerSalaryPolicy,
 } from '../lib/attendanceUtils';
 import { formatDateBn, toBengaliNumber, formatMoney } from '../lib/utils';
-import { loadFactorySettings, DEFAULT_FACTORY_SETTINGS } from '../lib/firebase';
+import { loadFactorySettings, DEFAULT_FACTORY_SETTINGS, subscribeSalaryRecords } from '../lib/firebase';
 import { printElement } from '../lib/printer';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -84,15 +86,23 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
     initialYear || currentYearNum
   );
 
-  // Factory settings state
+  // Factory settings & salary records state
   const [factory, setFactory] = useState<FactorySettings>(DEFAULT_FACTORY_SETTINGS);
+  const [salaryRecords, setSalaryRecords] = useState<SalaryDisbursementRecord[]>([]);
 
   // Export loading state
   const [isDownloadingPDF, setIsDownloadingPDF] = useState(false);
   const [isDownloadingImage, setIsDownloadingImage] = useState(false);
   const [safePhotoUrl, setSafePhotoUrl] = useState<string | undefined>(employee?.photoUrl);
 
-  // Pre-load factory settings
+  // Pre-load factory settings & subscribe salary records
+  useEffect(() => {
+    const unsub = subscribeSalaryRecords((data) => {
+      setSalaryRecords(data);
+    });
+    return () => unsub();
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
       loadFactorySettings().then((settings) => {
@@ -179,8 +189,102 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
     selectedMonth,
     selectedYear,
     employee.workerId,
-    employee.name
+    employee.name,
+    employee.joinDate
   );
+
+  const matchedSalaryRecord = useMemo(() => {
+    return salaryRecords.find(
+      (r) =>
+        (r.employeeId === employee.id || r.workerId === employee.workerId) &&
+        r.month === selectedMonth &&
+        r.year === selectedYear
+    );
+  }, [salaryRecords, employee.id, employee.workerId, selectedMonth, selectedYear]);
+
+  const payrollSummary = useMemo(() => {
+    const basicSalary = Number(employee.salary || 0);
+    const otRate = Number(employee.otRate || 0);
+    const totalOfficeDays = stats.totalOfficeDays || 26;
+    const joinPolicy = getNewJoinerSalaryPolicy(employee.joinDate, selectedMonth, selectedYear);
+    const isMidMonthJoiner = joinPolicy.isNewJoinerMidMonth;
+
+    const livePresentDays = isMidMonthJoiner
+      ? (stats.totalRecords > 0
+          ? Math.min(totalOfficeDays, stats.presentCount)
+          : Math.max(1, Math.min(totalOfficeDays, totalOfficeDays - joinPolicy.joinDay + 1)))
+      : Math.min(totalOfficeDays, stats.presentCount);
+    const liveAbsentDays = isMidMonthJoiner ? 0 : stats.absentCount;
+    const liveLateDays = isMidMonthJoiner ? 0 : stats.lateCount;
+
+    const livePenalties = calculateFactoryAttendanceDeduction(
+      totalOfficeDays,
+      livePresentDays,
+      liveAbsentDays,
+      liveLateDays,
+      true,
+      isMidMonthJoiner
+    );
+
+    const regularOtHours = stats.regularOtHours || 0;
+    const fridayOtHours = stats.fridayOtHours || 0;
+    const regularOtPay = Math.round(regularOtHours * otRate);
+    const fridayOtPay = Math.round(fridayOtHours * otRate);
+    const liveOtPay = Math.round((stats.totalOtHours || 0) * otRate);
+    const livePresentSalary = Math.round((basicSalary / (totalOfficeDays || 26)) * livePenalties.effectivePresentDays);
+    const liveBonus = isMidMonthJoiner ? 0 : ((liveAbsentDays > 0 || liveLateDays > 0) ? 0 : 500);
+
+    const hasFinalized = Boolean(
+      matchedSalaryRecord &&
+      (matchedSalaryRecord.netPayable > 0 ||
+        matchedSalaryRecord.progressStatus === 'calculated' ||
+        matchedSalaryRecord.progressStatus === 'ready' ||
+        matchedSalaryRecord.progressStatus === 'disbursed')
+    );
+
+    const effectivePresentDays = hasFinalized && matchedSalaryRecord?.effectivePresentDays !== undefined
+      ? matchedSalaryRecord.effectivePresentDays
+      : livePenalties.effectivePresentDays;
+    const presentSalary = hasFinalized && matchedSalaryRecord?.presentSalary !== undefined
+      ? matchedSalaryRecord.presentSalary
+      : livePresentSalary;
+    const totalOtHours = hasFinalized && matchedSalaryRecord?.otHours !== undefined
+      ? matchedSalaryRecord.otHours
+      : (stats.totalOtHours || 0);
+    const otPay = hasFinalized && matchedSalaryRecord?.otPay !== undefined
+      ? matchedSalaryRecord.otPay
+      : liveOtPay;
+    const bonus = hasFinalized && matchedSalaryRecord?.bonus !== undefined
+      ? matchedSalaryRecord.bonus
+      : liveBonus;
+    const advance = Number(matchedSalaryRecord?.advance || 0);
+    const otherDeduction = Number(matchedSalaryRecord?.deduction || 0);
+    const netPayable = hasFinalized && matchedSalaryRecord?.netPayable !== undefined
+      ? matchedSalaryRecord.netPayable
+      : Math.max(0, presentSalary + otPay + bonus - advance - otherDeduction);
+
+    return {
+      basicSalary,
+      otRate,
+      dailyRate: Math.round((basicSalary / (totalOfficeDays || 26)) * 100) / 100,
+      totalOfficeDays,
+      isMidMonthJoiner,
+      totalPenaltyDays: livePenalties.totalPenaltyDays,
+      effectivePresentDays,
+      presentSalary,
+      regularOtHours,
+      fridayOtHours,
+      regularOtPay,
+      fridayOtPay,
+      totalOtHours,
+      otPay,
+      bonus,
+      advance,
+      otherDeduction,
+      netPayable,
+      attendanceCutAmount: isMidMonthJoiner ? 0 : Math.max(0, basicSalary - presentSalary),
+    };
+  }, [employee, stats, matchedSalaryRecord, selectedMonth, selectedYear]);
 
   // Generate full calendar array for every day of the month (1 to daysInMonth)
   const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
@@ -515,6 +619,7 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="bg-slate-900 text-white border border-slate-600 rounded-lg p-1 text-xs font-bold"
               >
+                <option value={2027}>২০২৭</option>
                 <option value={2026}>২০২৬</option>
                 <option value={2025}>২০২৫</option>
                 <option value={2024}>২০২৪</option>
@@ -524,7 +629,7 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
 
           <div className="text-[11px] text-emerald-400 font-bold flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>মোট দিন: {toBengaliNumber(daysInMonth)} | উপস্থিত: {toBengaliNumber(stats.presentCount)} দিন | ওটি: {toBengaliNumber(stats.totalOtHours)} ঘণ্টা</span>
+            <span>মোট দিন: {toBengaliNumber(daysInMonth)} | উপস্থিত: {toBengaliNumber(stats.presentCount)} দিন | ওটি: {toBengaliNumber(payrollSummary.totalOtHours)} ঘণ্টা | প্রদেয়: ৳ {formatMoney(payrollSummary.netPayable)}</span>
           </div>
         </div>
 
@@ -685,8 +790,85 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
                 </div>
                 <div className="p-1.5 border border-indigo-300 bg-indigo-50 rounded">
                   <span className="block text-[9.5px] text-indigo-900 font-black">মোট ওভারটাইম</span>
-                  <span className="font-black text-sm text-indigo-700">{toBengaliNumber(stats.totalOtHours)} ঘণ্টা</span>
+                  <span className="font-black text-sm text-indigo-700">{toBengaliNumber(payrollSummary.totalOtHours)} ঘণ্টা</span>
                 </div>
+              </div>
+
+              {/* ================= 3B. SALARY & OVERTIME BREAKDOWN ================= */}
+              <div className="grid grid-cols-2 gap-2 text-[9.5px]">
+                <table className="w-full border-collapse border border-slate-300">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-900">
+                      <th colSpan={2} className="p-1 border border-slate-300 text-left font-black">
+                        ওভারটাইম ধরন ও হাজিরা সমন্বয় হিসাব
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="p-1 border border-slate-200 font-semibold">সাধারণ দিনের ওটি (Weekday OT)</td>
+                      <td className="p-1 border border-slate-200 text-right font-bold text-indigo-800">
+                        {toBengaliNumber(payrollSummary.regularOtHours)} ঘ. × ৳{formatMoney(payrollSummary.otRate)} = ৳ {formatMoney(payrollSummary.regularOtPay)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="p-1 border border-slate-200 font-semibold">শুক্রবার ছুটির ওটি (Friday OT)</td>
+                      <td className="p-1 border border-slate-200 text-right font-bold text-purple-800">
+                        {toBengaliNumber(payrollSummary.fridayOtHours)} ঘ. × ৳{formatMoney(payrollSummary.otRate)} = ৳ {formatMoney(payrollSummary.fridayOtPay)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="p-1 border border-slate-200 font-semibold">সমন্বিত কর্তন (৩:১) / কার্যকর দিন</td>
+                      <td className="p-1 border border-slate-200 text-right font-bold">
+                        {payrollSummary.isMidMonthJoiner
+                          ? `${toBengaliNumber(payrollSummary.effectivePresentDays)} দিন (খণ্ডিত মাস)`
+                          : `-${toBengaliNumber(payrollSummary.totalPenaltyDays)} দিন → প্রদেয় ${toBengaliNumber(payrollSummary.effectivePresentDays)} দিন`}
+                      </td>
+                    </tr>
+                    <tr className="bg-slate-100 font-black">
+                      <td className="p-1 border border-slate-300">মোট ওভারটাইম ও হাজিরা বোনাস</td>
+                      <td className="p-1 border border-slate-300 text-right text-indigo-900">
+                        ওটি: ৳ {formatMoney(payrollSummary.otPay)} | বোনাস: ৳ {formatMoney(payrollSummary.bonus)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <table className="w-full border-collapse border border-slate-300">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-900">
+                      <th colSpan={2} className="p-1 border border-slate-300 text-left font-black">
+                        মাসিক বেতন হিসাব (Payroll Summary)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="p-1 border border-slate-200 font-semibold">মূল বেতন / অর্জিত বেতন</td>
+                      <td className="p-1 border border-slate-200 text-right font-bold">
+                        মূল: ৳ {formatMoney(payrollSummary.basicSalary)} → অর্জিত: ৳ {formatMoney(payrollSummary.presentSalary)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="p-1 border border-slate-200 font-semibold">মোট ওটি আয় ও হাজিরা বোনাস</td>
+                      <td className="p-1 border border-slate-200 text-right font-bold text-emerald-800">
+                        + ৳ {formatMoney(payrollSummary.otPay + payrollSummary.bonus)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="p-1 border border-slate-200 font-semibold">অনু./লেট কর্তন ও অগ্রিম</td>
+                      <td className="p-1 border border-slate-200 text-right font-bold text-rose-700">
+                        - ৳ {formatMoney(payrollSummary.advance + payrollSummary.otherDeduction)} (হাজিরা কাট: ৳ {formatMoney(payrollSummary.attendanceCutAmount)})
+                      </td>
+                    </tr>
+                    <tr className="bg-emerald-50 font-black">
+                      <td className="p-1 border border-slate-300 text-emerald-950">সর্বমোট নিট প্রদেয় বেতন</td>
+                      <td className="p-1 border border-slate-300 text-right text-emerald-950 text-[11px]">
+                        ৳ {formatMoney(payrollSummary.netPayable)} টাকা
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
 
               {/* ================= 4. FULL CALENDAR DAY-BY-DAY TABLE ================= */}
@@ -734,7 +916,7 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
                           }
 
                           if (rec.otHours && rec.otHours > 0) {
-                            otStr = `${toBengaliNumber(rec.otHours)} ঘ.`;
+                            otStr = `${toBengaliNumber(rec.otHours)} ঘ. (${isFri ? 'শুক্র ওটি' : 'সাধা. ওটি'})`;
                           }
 
                           noteStr = rec.note || (isFri && rec.otHours ? 'শুক্রবার ওটি (১টা-২টা বিরতি বাদ)' : '');
