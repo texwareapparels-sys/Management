@@ -796,3 +796,176 @@ export async function sendJobApplicationTelegramNotification(params: {
     return { ok: false, error: err?.message || 'Unknown error' };
   }
 }
+
+export interface WorkerDetailedPayrollSummary {
+  basicSalary: number;
+  dailyRate: number;
+  otRate: number;
+  totalOfficeDays: number;
+  isAllPeriod?: boolean;
+  isMidMonthJoiner?: boolean;
+  joinPolicy?: { joinDay?: number };
+  presentDays: number;
+  absentDays: number;
+  lateDays: number;
+  totalPenaltyDays: number;
+  absentPenaltyDays?: number;
+  latePenaltyDays?: number;
+  effectivePresentDays: number;
+  presentSalary: number;
+  attendanceCutAmount: number;
+  regularOtHours: number;
+  regularOtDays: number;
+  regularOtPay: number;
+  fridayOtHours: number;
+  fridayOtDays: number;
+  fridayOtPay: number;
+  totalOtHours: number;
+  otPay: number;
+  bonus: number;
+  advance: number;
+  otherDeduction: number;
+  netPayable: number;
+  hasFinalizedRecord?: boolean;
+}
+
+export async function sendWorkerDetailedSalaryTelegram(params: {
+  employee: Employee;
+  periodLabel: string;
+  factoryName?: string;
+  statusLabel: string;
+  statusDate?: string;
+  note?: string;
+  leaveCount?: number;
+  halfDayCount?: number;
+  payrollSummary: WorkerDetailedPayrollSummary;
+  settings?: TelegramSettings | null;
+}): Promise<{ ok: boolean; missingConfig?: boolean; error?: string }> {
+  try {
+    const fallbackSettings = getCachedTelegramSettings();
+    const botToken = (params.settings?.botToken || fallbackSettings.botToken || '').trim();
+    const chatId = (params.settings?.chatId || fallbackSettings.chatId || '').trim();
+
+    if (!botToken || !chatId) {
+      return {
+        ok: false,
+        missingConfig: true,
+        error: 'Telegram Bot Token বা Chat ID সেট করা নেই',
+      };
+    }
+
+    const { employee, periodLabel, statusLabel, statusDate, note, payrollSummary } = params;
+    const factoryName = (params.factoryName || '').trim() || getCachedFactoryName();
+    const leaveCount = Number(params.leaveCount || 0);
+    const halfDayCount = Number(params.halfDayCount || 0);
+
+    const calcTypeLabel = payrollSummary.hasFinalizedRecord
+      ? 'চূড়ান্তকৃত হিসাব (Finalized)'
+      : 'লাইভ হিসাব (Live)';
+
+    const extraLeaveParts: string[] = [];
+    if (leaveCount > 0) extraLeaveParts.push(`ছুটি: <b>${toBengaliNumber(leaveCount)}</b> দিন`);
+    if (halfDayCount > 0) extraLeaveParts.push(`হাফ-ডে: <b>${toBengaliNumber(halfDayCount)}</b> দিন`);
+    const extraLeaveLine = extraLeaveParts.length > 0 ? ` | ${extraLeaveParts.join(' | ')}` : '';
+
+    const lines: string[] = [
+      `🧾 <b>শ্রমিকের বিস্তারিত বেতন ও ওভারটাইম হিসাব</b>`,
+      `🏭 <b>প্রতিষ্ঠান:</b> ${escapeTelegramHtml(factoryName)}`,
+      `📅 <b>সময়কাল:</b> ${escapeTelegramHtml(periodLabel)}`,
+      `📌 <b>অবস্থা:</b> <b>${escapeTelegramHtml(statusLabel)}</b> (${escapeTelegramHtml(calcTypeLabel)})`,
+      ``,
+      `👤 <b>শ্রমিকের নাম:</b> <b>${escapeTelegramHtml(employee.name || 'অজানা')}</b>`,
+      `🆔 <b>আইডি নং:</b> <code>${escapeTelegramHtml(employee.workerId || employee.id)}</code>`,
+      `💼 <b>পদবি ও সেকশন:</b> ${escapeTelegramHtml(employee.designation || '-')} (${escapeTelegramHtml(employee.department || '-')})`,
+    ];
+
+    if (employee.mobile && employee.mobile.trim()) {
+      lines.push(`📞 <b>মোবাইল:</b> <code>${escapeTelegramHtml(employee.mobile.trim())}</code>`);
+    }
+
+    lines.push(
+      ``,
+      `<b>📊 হাজিরা ও কর্তন বিবরণ:</b>`,
+      `• মোট অফিস দিন: <b>${toBengaliNumber(payrollSummary.totalOfficeDays)}</b> দিন`,
+      `• উপস্থিত: <b>${toBengaliNumber(payrollSummary.presentDays)}</b> দিন | অনুপস্থিত: <b>${toBengaliNumber(payrollSummary.absentDays)}</b> দিন`,
+      `• লেট (Late): <b>${toBengaliNumber(payrollSummary.lateDays)}</b> দিন${extraLeaveLine}`,
+      `• ৩:১ কর্তন দিন: <b>${toBengaliNumber(payrollSummary.totalPenaltyDays)}</b> দিন | কার্যকর প্রদেয় দিন: <b>${toBengaliNumber(payrollSummary.effectivePresentDays)}</b> দিন`
+    );
+
+    if (payrollSummary.isMidMonthJoiner && payrollSummary.joinPolicy?.joinDay) {
+      lines.push(
+        `• <i>নতুন যোগদান নীতি (${toBengaliNumber(payrollSummary.joinPolicy.joinDay)} তারিখে যোগদান — অনুপস্থিত/লেট/বোনাস প্রযোজ্য নয়)</i>`
+      );
+    }
+
+    lines.push(
+      ``,
+      `<b>⏱️ ওভারটাইম (OT) ধরন অনুযায়ী হিসাব:</b>`,
+      `• সাধারণ কর্মদিবস ওটি: <b>${toBengaliNumber(payrollSummary.regularOtHours)} ঘ.</b> (${toBengaliNumber(payrollSummary.regularOtDays)} দিন) × ৳${toBengaliNumber(payrollSummary.otRate)} = <b>৳ ${formatMoney(payrollSummary.regularOtPay)}</b>`,
+      `• শুক্রবার / ছুটি ওটি: <b>${toBengaliNumber(payrollSummary.fridayOtHours)} ঘ.</b> (${toBengaliNumber(payrollSummary.fridayOtDays)} দিন) × ৳${toBengaliNumber(payrollSummary.otRate)} = <b>৳ ${formatMoney(payrollSummary.fridayOtPay)}</b>`,
+      `• মোট ওভারটাইম: <b>${toBengaliNumber(payrollSummary.totalOtHours)} ঘণ্টা</b> = <b>৳ ${formatMoney(payrollSummary.otPay)}</b>`,
+      ``,
+      `<b>💰 বেতন হিসাব ও নিট প্রদেয় বিবরণী:</b>`,
+      `• মাসিক মূল বেতন: <b>৳ ${formatMoney(payrollSummary.basicSalary)}</b> (দৈনিক হার: ৳ ${toBengaliNumber(payrollSummary.dailyRate)})`,
+      `• অর্জিত হাজিরা বেতন (${toBengaliNumber(payrollSummary.effectivePresentDays)} দিন): <b>৳ ${formatMoney(payrollSummary.presentSalary)}</b>`
+    );
+
+    if (payrollSummary.attendanceCutAmount > 0) {
+      lines.push(`• অনুপস্থিতি/লেট কর্তন (-): <b>৳ ${formatMoney(payrollSummary.attendanceCutAmount)}</b>`);
+    }
+
+    lines.push(
+      `• মোট ওভারটাইম আয় (+): <b>৳ ${formatMoney(payrollSummary.otPay)}</b>`,
+      `• হাজিরা বোনাস (+): <b>৳ ${formatMoney(payrollSummary.bonus)}</b>`
+    );
+
+    if (payrollSummary.advance > 0) {
+      lines.push(`• অগ্রিম কর্তন (-): <b>৳ ${formatMoney(payrollSummary.advance)}</b>`);
+    }
+    if (payrollSummary.otherDeduction > 0) {
+      lines.push(`• অন্যান্য কর্তন (-): <b>৳ ${formatMoney(payrollSummary.otherDeduction)}</b>`);
+    }
+
+    lines.push(
+      `━━━━━━━━━━━━━━━━━━`,
+      `💵 <b>সর্বমোট নিট প্রদেয় বেতন: ৳ ${formatMoney(payrollSummary.netPayable)}</b>`
+    );
+
+    if (statusDate) {
+      lines.push(`📆 <b>স্ট্যাটাস তারিখ:</b> ${escapeTelegramHtml(statusDate)}`);
+    }
+    if (note && note.trim()) {
+      lines.push(`📝 <b>মন্তব্য:</b> ${escapeTelegramHtml(note.trim())}`);
+    }
+    lines.push(`🕒 <b>প্রেরণের সময়:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`);
+
+    const text = lines.join('\n');
+    const url = `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`;
+
+    return await enqueueTelegramSend(async () => {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          console.warn('Telegram detailed salary send error:', data.description);
+          return { ok: false, error: data.description || 'Telegram API error' };
+        }
+        return { ok: true };
+      } catch (err: any) {
+        console.warn('Telegram detailed salary network error:', err);
+        return { ok: false, error: err?.message || 'Network error' };
+      }
+    });
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unknown error' };
+  }
+}

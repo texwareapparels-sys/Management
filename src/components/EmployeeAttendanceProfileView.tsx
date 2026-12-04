@@ -24,8 +24,10 @@ import {
   subscribeSalaryRecords,
   updateSalaryProgressStatus,
   loadFactorySettings,
+  loadTelegramSettings,
   DEFAULT_FACTORY_SETTINGS
 } from '../lib/firebase';
+import { sendWorkerDetailedSalaryTelegram } from '../lib/telegram';
 import { printElement } from '../lib/printer';
 import { WorkerNoticeModal } from './WorkerNoticeModal';
 import {
@@ -46,7 +48,9 @@ import {
   Bell,
   RefreshCw,
   Send,
-  DollarSign
+  DollarSign,
+  Receipt,
+  Loader2
 } from 'lucide-react';
 
 interface EmployeeAttendanceProfileViewProps {
@@ -69,6 +73,7 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
   allowQuickMark = true,
 }) => {
   const individualPrintRef = useRef<HTMLDivElement>(null);
+  const salaryOnlyPrintRef = useRef<HTMLDivElement>(null);
   const currentMonthIdx = new Date().getMonth();
   const currentYearNum = new Date().getFullYear();
   const [selectedMonth, setSelectedMonth] = useState<string>(BENGALI_MONTHS[currentMonthIdx]);
@@ -125,6 +130,7 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
   const [factory, setFactory] = useState<FactorySettings>(DEFAULT_FACTORY_SETTINGS);
   const [isCalculating, setIsCalculating] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isSendingTelegram, setIsSendingTelegram] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [showStatusPanel, setShowStatusPanel] = useState(false);
 
@@ -362,6 +368,55 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
       );
     } else {
       window.print();
+    }
+  };
+
+  const handlePrintSalaryOnly = () => {
+    if (salaryOnlyPrintRef.current) {
+      const safeName = (employee.name || 'Worker').replace(/\s+/g, '_');
+      printElement(
+        salaryOnlyPrintRef.current,
+        `Salary_Statement_${employee.workerId || 'Worker'}_${selectedMonth === 'all' ? 'All' : selectedMonth}_${selectedYear}_${safeName}`,
+        'sheet'
+      );
+    }
+  };
+
+  const handleSendSalaryToTelegram = async () => {
+    if (isSendingTelegram) return;
+    setIsSendingTelegram(true);
+    try {
+      const tgSettings = await loadTelegramSettings().catch(() => null);
+      const periodLabel =
+        selectedMonth === 'all' || selectedYear === 'all'
+          ? `সর্বমোট (${selectedYear === 'all' ? 'সকল বছর' : toBengaliNumber(selectedYear)})`
+          : `${selectedMonth} ${toBengaliNumber(selectedYear)}`;
+
+      const res = await sendWorkerDetailedSalaryTelegram({
+        employee,
+        periodLabel,
+        factoryName: factory.name,
+        statusLabel: statusBadgeInfo.label,
+        statusDate: formatDateBn(statusDate),
+        note: matchedSalaryRecord?.note || statusNote,
+        leaveCount: stats.leaveCount,
+        halfDayCount: stats.halfDayCount,
+        payrollSummary,
+        settings: tgSettings,
+      });
+
+      if (res.ok) {
+        showToast?.(`✓ ${employee.name}-এর বিস্তারিত বেতন হিসাব টেলিগ্রাম বটে পাঠানো হয়েছে`);
+      } else if (res.missingConfig) {
+        showToast?.('আগে টেলিগ্রাম সেটিংস থেকে Bot Token ও Chat ID সংরক্ষণ করুন');
+      } else {
+        showToast?.(`টেলিগ্রামে পাঠাতে সমস্যা হয়েছে: ${res.error || 'ব্যর্থ হয়েছে'}`);
+      }
+    } catch (err) {
+      console.error('Telegram salary send error:', err);
+      showToast?.('টেলিগ্রাম বটে বেতন হিসাব পাঠাতে ত্রুটি হয়েছে');
+    } finally {
+      setIsSendingTelegram(false);
     }
   };
 
@@ -629,12 +684,39 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
               <span>নোটিশ দিন</span>
             </button>
 
+            {/* Send Detailed Salary to Telegram Bot Button */}
+            <button
+              type="button"
+              onClick={handleSendSalaryToTelegram}
+              disabled={isSendingTelegram}
+              className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-black text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer active:scale-95 disabled:opacity-60"
+              title="এই শ্রমিকের বিস্তারিত বেতন, হাজিরা ও ওভারটাইম হিসাব টেলিগ্রাম বটে পাঠান"
+            >
+              {isSendingTelegram ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+              <span>{isSendingTelegram ? 'পাঠানো হচ্ছে...' : 'টেলিগ্রামে বেতন পাঠান'}</span>
+            </button>
+
+            {/* Salary-Only Statement Print Button */}
+            <button
+              type="button"
+              onClick={handlePrintSalaryOnly}
+              className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-black text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer active:scale-95"
+              title="দৈনিক হাজিরার লগ বাদ দিয়ে শুধু এই শ্রমিকের মাসিক বেতন ও ওভারটাইম হিসাবটুকু প্রিন্ট করুন"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>শুধু বেতন হিসাব প্রিন্ট</span>
+            </button>
+
             {/* Individual A4 Attendance & Salary Print Button */}
             <button
               type="button"
               onClick={handlePrintIndividualAttendance}
               className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-xs transition cursor-pointer active:scale-95"
-              title="এই শ্রমিকের মাসিক হাজিরা, ওভারটাইম ও বেতন হিসাবসহ A4 শিট প্রিন্ট করুন"
+              title="এই শ্রমিকের মাসিক হাজিরা, ওভারটাইম ও বেতন হিসাবসহ পূর্ণাঙ্গ A4 শিট প্রিন্ট করুন"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>A4 হাজিরা ও বেতন প্রিন্ট</span>
@@ -676,7 +758,32 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handleSendSalaryToTelegram}
+              disabled={isSendingTelegram}
+              className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer active:scale-95 disabled:opacity-60"
+              title="এই শ্রমিকের বিস্তারিত বেতন, হাজিরা ও ওভারটাইম হিসাব টেলিগ্রাম বটে পাঠান"
+            >
+              {isSendingTelegram ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+              <span>{isSendingTelegram ? 'পাঠানো হচ্ছে...' : 'টেলিগ্রামে বেতন পাঠান'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrintSalaryOnly}
+              className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer active:scale-95"
+              title="শুধু এই মাসের বেতন ও ওভারটাইমের হিসাব স্লিপ প্রিন্ট করুন"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>শুধু বেতন হিসাব প্রিন্ট</span>
+            </button>
+
             <button
               type="button"
               onClick={handleCalculateSalary}
@@ -1535,6 +1642,287 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
           </div>
           <div className="border-t border-slate-700 pt-1">
             কারখানা কর্তৃপক্ষ / এইচআর
+          </div>
+        </div>
+      </div>
+
+      {/* ======================================================== */}
+      {/* SALARY-ONLY STATEMENT / PAYSLIP A4 PRINT AREA            */}
+      {/* (Kept strictly hidden so full-profile print doesn't duplicate; */}
+      {/*  printed directly via handlePrintSalaryOnly using innerHTML) */}
+      {/* ======================================================== */}
+      <div
+        id="employeeSalaryOnlyPrintArea"
+        ref={salaryOnlyPrintRef}
+        className="hidden bg-white text-slate-900 p-5 font-sans max-w-3xl mx-auto"
+      >
+        {/* 1. Official Factory Letterhead */}
+        <div className="border-b-2 border-slate-900 pb-3 mb-4">
+          <div className="flex items-start justify-between gap-3">
+            {/* Worker Photo */}
+            <div className="shrink-0">
+              <div className="w-[68px] h-[80px] border border-slate-400 bg-slate-50 rounded overflow-hidden flex items-center justify-center">
+                {employee.photoUrl ? (
+                  <img
+                    src={employee.photoUrl}
+                    alt={employee.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[9px] font-bold text-slate-500 text-center px-1">
+                    শ্রমিক ছবি
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Factory Details & Document Title */}
+            <div className="flex-1 text-center">
+              <h1 className="text-xl font-black tracking-tight text-slate-950 uppercase leading-tight">
+                {factory.name || 'টেক্স ওয়ার অ্যাপারেলস'}
+              </h1>
+              {factory.nameEn && (
+                <div className="text-[10px] font-bold text-slate-700 uppercase">
+                  {factory.nameEn}
+                </div>
+              )}
+              <p className="text-[10px] text-slate-700 mt-0.5">
+                {factory.address} • ফোন: {factory.phone}
+              </p>
+              <div className="mt-2 inline-block px-4 py-1 bg-slate-100 rounded border border-slate-400 font-black text-xs text-slate-950">
+                মাসিক বেতন ও ওভারটাইম হিসাব বিবরণী (Salary Statement) — {selectedMonth === 'all' ? 'সর্বমোট' : `${selectedMonth} ${toBengaliNumber(selectedYear)}`}
+              </div>
+            </div>
+
+            {/* Statement Meta Box */}
+            <div className="shrink-0 w-40 text-[10px] border border-slate-300 rounded p-2 bg-slate-50 space-y-1">
+              <div>
+                <span className="text-slate-500 block text-[9px]">বেতন মাস ও বছর:</span>
+                <span className="font-black text-slate-950">
+                  {selectedMonth === 'all' ? 'সকল মাস' : `${selectedMonth} ${toBengaliNumber(selectedYear)}`}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[9px]">প্রিন্ট তারিখ:</span>
+                <span className="font-bold text-slate-800">{formatDateBn(todayStr)}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[9px]">বেতন অবস্থা:</span>
+                <span className="font-black text-emerald-800">{statusBadgeInfo.label}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2. Worker Identity & Wage Structure */}
+        <div className="text-[10.5px] font-black text-slate-900 mb-1">
+          ১. শ্রমিকের পরিচিতি ও বেতন কাঠামো:
+        </div>
+        <table className="w-full text-[10.5px] border-collapse border border-slate-400 mb-4">
+          <tbody>
+            <tr className="bg-slate-50">
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-700 w-[18%]">শ্রমিকের নাম:</td>
+              <td className="border border-slate-300 p-1.5 font-black text-slate-950 w-[32%]">{employee.name}</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-700 w-[18%]">কার্ড / আইডি নং:</td>
+              <td className="border border-slate-300 p-1.5 font-black text-slate-950 w-[32%]">{employee.workerId}</td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-700">পদবি ও সেকশন:</td>
+              <td className="border border-slate-300 p-1.5 font-semibold text-slate-900">
+                {employee.designation} ({employee.department || 'সাধারণ উৎপাদন'})
+              </td>
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-700">যোগদানের তারিখ:</td>
+              <td className="border border-slate-300 p-1.5 font-semibold text-slate-900">
+                {formatDateBn(employee.joinDate)} • মোবা: {employee.mobile || '—'}
+              </td>
+            </tr>
+            <tr className="bg-slate-50">
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-700">মূল মাসিক বেতন:</td>
+              <td className="border border-slate-300 p-1.5 font-black text-slate-950">
+                ৳ {formatMoney(payrollSummary.basicSalary)} টাকা (দৈনিক হার: ৳ {formatMoney(payrollSummary.dailyRate)})
+              </td>
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-700">ওভারটাইম রেট:</td>
+              <td className="border border-slate-300 p-1.5 font-black text-indigo-900">
+                ৳ {formatMoney(payrollSummary.otRate)} টাকা / ঘণ্টা
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* 3. Attendance Summary & Overtime Type Breakdown */}
+        <div className="text-[10.5px] font-black text-slate-900 mb-1">
+          ২. হাজিরা সারসংক্ষেপ ও ওভারটাইম (OT) ধরনভিত্তিক বিবরণ:
+        </div>
+        <table className="w-full text-[10.5px] border-collapse border border-slate-400 mb-4">
+          <thead>
+            <tr className="bg-slate-100 text-slate-900">
+              <th className="border border-slate-400 p-1.5 text-center">কার্যদিবস</th>
+              <th className="border border-slate-400 p-1.5 text-center">মোট উপস্থিতি</th>
+              <th className="border border-slate-400 p-1.5 text-center">অনুপস্থিতি</th>
+              <th className="border border-slate-400 p-1.5 text-center">বিলম্ব / লেট</th>
+              <th className="border border-slate-400 p-1.5 text-center">৩:১ কর্তন দিন</th>
+              <th className="border border-slate-400 p-1.5 text-center">কার্যকর প্রদেয় দিন</th>
+              <th className="border border-slate-400 p-1.5 text-center">ছুটি / হাফ-ডে</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="text-center font-black">
+              <td className="border border-slate-300 p-1.5">{toBengaliNumber(payrollSummary.totalOfficeDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-emerald-800">{toBengaliNumber(payrollSummary.presentDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-rose-700">{toBengaliNumber(payrollSummary.absentDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-amber-800">{toBengaliNumber(payrollSummary.lateDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-rose-800">
+                {payrollSummary.isMidMonthJoiner ? '০ দিন (নতুন)' : `-${toBengaliNumber(payrollSummary.totalPenaltyDays)} দিন`}
+              </td>
+              <td className="border border-slate-300 p-1.5 text-slate-950 bg-emerald-50">{toBengaliNumber(payrollSummary.effectivePresentDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-blue-800">{toBengaliNumber(stats.leaveCount + stats.halfDayCount)} দিন</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Overtime Breakdown Sub-Table */}
+        <table className="w-full text-[10.5px] border-collapse border border-slate-400 mb-4">
+          <thead>
+            <tr className="bg-slate-100 text-slate-900">
+              <th className="border border-slate-400 p-1.5 text-left">ওভারটাইমের ধরন (OT Type)</th>
+              <th className="border border-slate-400 p-1.5 text-center">মোট দিন</th>
+              <th className="border border-slate-400 p-1.5 text-center">মোট ঘণ্টা</th>
+              <th className="border border-slate-400 p-1.5 text-right">ঘণ্টা হার</th>
+              <th className="border border-slate-400 p-1.5 text-right">মোট ওটি টাকা</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="border border-slate-300 p-1.5 font-bold text-indigo-950">ক) সাধারণ কর্মদিবসের ওভারটাইম (Regular Weekday OT)</td>
+              <td className="border border-slate-300 p-1.5 text-center font-semibold">{toBengaliNumber(payrollSummary.regularOtDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-center font-black">{toBengaliNumber(payrollSummary.regularOtHours)} ঘণ্টা</td>
+              <td className="border border-slate-300 p-1.5 text-right">৳ {formatMoney(payrollSummary.otRate)}</td>
+              <td className="border border-slate-300 p-1.5 text-right font-black text-indigo-900">৳ {formatMoney(payrollSummary.regularOtPay)}</td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 font-bold text-purple-950">খ) শুক্রবার / সাপ্তাহিক ছুটির ওভারটাইম (Friday OT — ১টা-২টা বিরতি বাদ)</td>
+              <td className="border border-slate-300 p-1.5 text-center font-semibold">{toBengaliNumber(payrollSummary.fridayOtDays)} দিন</td>
+              <td className="border border-slate-300 p-1.5 text-center font-black">{toBengaliNumber(payrollSummary.fridayOtHours)} ঘণ্টা</td>
+              <td className="border border-slate-300 p-1.5 text-right">৳ {formatMoney(payrollSummary.otRate)}</td>
+              <td className="border border-slate-300 p-1.5 text-right font-black text-purple-900">৳ {formatMoney(payrollSummary.fridayOtPay)}</td>
+            </tr>
+            <tr className="bg-slate-100 font-black">
+              <td className="border border-slate-400 p-1.5 text-slate-950">সর্বমোট ওভারটাইম (Total Overtime)</td>
+              <td className="border border-slate-400 p-1.5 text-center">{toBengaliNumber(payrollSummary.regularOtDays + payrollSummary.fridayOtDays)} দিন</td>
+              <td className="border border-slate-400 p-1.5 text-center text-indigo-950">{toBengaliNumber(payrollSummary.totalOtHours)} ঘণ্টা</td>
+              <td className="border border-slate-400 p-1.5 text-right">৳ {formatMoney(payrollSummary.otRate)}</td>
+              <td className="border border-slate-400 p-1.5 text-right text-indigo-950">৳ {formatMoney(payrollSummary.otPay)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* 4. Detailed Salary & Net Payable Ledger */}
+        <div className="text-[10.5px] font-black text-slate-900 mb-1">
+          ৩. বিস্তারিত বেতন, বোনাস ও কর্তন হিসাব (Final Salary Calculation):
+        </div>
+        <table className="w-full text-[11px] border-collapse border border-slate-400 mb-4">
+          <thead>
+            <tr className="bg-slate-100 text-slate-900">
+              <th className="border border-slate-400 p-1.5 text-center w-10">ক্র.</th>
+              <th className="border border-slate-400 p-1.5 text-left">বিবরণ (Particulars)</th>
+              <th className="border border-slate-400 p-1.5 text-left">হিসাবের ব্যাখ্যা</th>
+              <th className="border border-slate-400 p-1.5 text-right w-36">টাকার পরিমাণ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="border border-slate-300 p-1.5 text-center font-bold">১</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-800">মূল মাসিক বেতন (Basic Salary)</td>
+              <td className="border border-slate-300 p-1.5 text-slate-600 text-[10px]">
+                মাসিক স্ট্যান্ডার্ড {toBengaliNumber(payrollSummary.totalOfficeDays)} কর্মদিবস (দৈনিক ৳ {formatMoney(payrollSummary.dailyRate)})
+              </td>
+              <td className="border border-slate-300 p-1.5 text-right font-bold text-slate-800">৳ {formatMoney(payrollSummary.basicSalary)}</td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 text-center font-bold">২</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-slate-900">কার্যকর হাজিরার অর্জিত বেতন</td>
+              <td className="border border-slate-300 p-1.5 text-slate-700 text-[10px]">
+                {toBengaliNumber(payrollSummary.effectivePresentDays)} দিন × ৳ {formatMoney(payrollSummary.dailyRate)}
+                {payrollSummary.attendanceCutAmount > 0 ? ` (অনুপস্থিতি/লেট বাবদ কর্তন: -৳ ${formatMoney(payrollSummary.attendanceCutAmount)})` : ' (পূর্ণ উপস্থিত)'}
+              </td>
+              <td className="border border-slate-300 p-1.5 text-right font-black text-slate-950">৳ {formatMoney(payrollSummary.presentSalary)}</td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 text-center font-bold">৩</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-indigo-950">সাধারণ ওভারটাইম আয়</td>
+              <td className="border border-slate-300 p-1.5 text-slate-700 text-[10px]">
+                {toBengaliNumber(payrollSummary.regularOtHours)} ঘণ্টা × ৳ {formatMoney(payrollSummary.otRate)}
+              </td>
+              <td className="border border-slate-300 p-1.5 text-right font-bold text-indigo-900">+ ৳ {formatMoney(payrollSummary.regularOtPay)}</td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 text-center font-bold">৪</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-purple-950">শুক্রবার ওভারটাইম আয়</td>
+              <td className="border border-slate-300 p-1.5 text-slate-700 text-[10px]">
+                {toBengaliNumber(payrollSummary.fridayOtHours)} ঘণ্টা × ৳ {formatMoney(payrollSummary.otRate)}
+              </td>
+              <td className="border border-slate-300 p-1.5 text-right font-bold text-purple-900">+ ৳ {formatMoney(payrollSummary.fridayOtPay)}</td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 text-center font-bold">৫</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-emerald-900">হাজিরা বোনাস (Attendance Bonus)</td>
+              <td className="border border-slate-300 p-1.5 text-slate-700 text-[10px]">
+                {payrollSummary.bonus > 0
+                  ? 'মাসে কোনো অনুপস্থিতি বা লেট না থাকায় বোনাস প্রাপ্য'
+                  : payrollSummary.isMidMonthJoiner
+                  ? 'খণ্ডিত মাসে যোগদানের কারণে বোনাস প্রযোজ্য নয়'
+                  : 'অনুপস্থিতি / লেট থাকায় বোনাস প্রযোজ্য নয়'}
+              </td>
+              <td className={`border border-slate-300 p-1.5 text-right font-bold ${payrollSummary.bonus > 0 ? 'text-emerald-800' : 'text-slate-500'}`}>
+                + ৳ {formatMoney(payrollSummary.bonus)}
+              </td>
+            </tr>
+            <tr>
+              <td className="border border-slate-300 p-1.5 text-center font-bold">৬</td>
+              <td className="border border-slate-300 p-1.5 font-bold text-rose-800">অগ্রিম ও অন্যান্য কর্তন (Advance / Deduction)</td>
+              <td className="border border-slate-300 p-1.5 text-slate-700 text-[10px]">
+                অগ্রিম: ৳ {formatMoney(payrollSummary.advance)} | অন্যান্য কর্তন: ৳ {formatMoney(payrollSummary.otherDeduction)}
+              </td>
+              <td className="border border-slate-300 p-1.5 text-right font-bold text-rose-700">
+                - ৳ {formatMoney(payrollSummary.advance + payrollSummary.otherDeduction)}
+              </td>
+            </tr>
+            <tr className="bg-emerald-50">
+              <td colSpan={3} className="border border-slate-400 p-2 font-black text-emerald-950 text-xs text-right">
+                সর্বমোট নিট প্রদেয় বেতন (Total Net Payable Salary):
+              </td>
+              <td className="border border-slate-400 p-2 text-right font-black text-emerald-950 text-sm">
+                ৳ {formatMoney(payrollSummary.netPayable)} টাকা
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Footnote & Policy Summary */}
+        <div className="p-2 bg-slate-50 border border-slate-300 rounded text-[9.5px] text-slate-700 mb-6 space-y-0.5">
+          <div>
+            <b>হিসাবের ধরন:</b> {payrollSummary.hasFinalizedRecord ? 'হিসাব চূড়ান্তকৃত (পে-রোল রেকর্ড অনুযায়ী)' : 'লাইভ হাজিরা ও ওভারটাইম অনুযায়ী হিসাব'} • <b>বেতন স্ট্যাটাস:</b> {statusBadgeInfo.label} (আপডেট তারিখ: {formatDateBn(statusDate)})
+          </div>
+          {payrollSummary.joinPolicy.policyNote && (
+            <div>
+              <b>বিশেষ নীতি:</b> {payrollSummary.joinPolicy.policyNote}
+            </div>
+          )}
+          <div>
+            <b>কারখানা নিয়ম:</b> প্রতি ৩ দিন লেট বা অনুপস্থিতিতে ১ দিন হাজিরা কর্তন এবং শুক্রবারে ১ ঘণ্টা বিরতি বাদে সম্পূর্ণ কর্মঘণ্টা ওভারটাইম হিসেবে গণ্য।
+          </div>
+        </div>
+
+        {/* 5. Official Signatures */}
+        <div className="grid grid-cols-3 gap-8 pt-10 text-center text-[10.5px] font-bold text-slate-800">
+          <div className="border-t border-slate-700 pt-1.5">
+            শ্রমিকের স্বাক্ষর ও প্রাপ্তি স্বীকার
+          </div>
+          <div className="border-t border-slate-700 pt-1.5">
+            হিসাব ও পে-রোল শাখা
+          </div>
+          <div className="border-t border-slate-700 pt-1.5">
+            কারখানা প্রধান / অনুমোদিত স্বাক্ষর
           </div>
         </div>
       </div>
