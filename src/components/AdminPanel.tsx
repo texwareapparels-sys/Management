@@ -51,6 +51,7 @@ import { JobApplicationForm } from './JobApplicationForm';
 import { WorkerCredentialModal } from './WorkerCredentialModal';
 import { AllWorkersLoginModal } from './AllWorkersLoginModal';
 import { WorkerNoticeModal } from './WorkerNoticeModal';
+import { A4FourUpPayslipModal } from './A4FourUpPayslipModal';
 import {
   UserPlus,
   Users,
@@ -350,6 +351,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [masterTotalDays, setMasterTotalDays] = useState<number>(26);
   const [masterDefaultBonus, setMasterDefaultBonus] = useState<number>(500);
   const [masterA4IncludeDraft, setMasterA4IncludeDraft] = useState<boolean>(false);
+
+  // 1-Click A4 4-Up Payslip Generator Modal State
+  const [showFourUpPayslipModal, setShowFourUpPayslipModal] = useState<boolean>(false);
+  const [fourUpAutoPrint, setFourUpAutoPrint] = useState<boolean>(false);
+
+  const openFourUpPayslipGenerator = (autoPrint: boolean = false) => {
+    setFourUpAutoPrint(autoPrint);
+    setShowFourUpPayslipModal(true);
+  };
 
   // Details Tab
   const [detailSelectedId, setDetailSelectedId] = useState<string>(() => {
@@ -2533,6 +2543,16 @@ NID: ${emp.nid || '—'}
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
+                  onClick={() => openFourUpPayslipGenerator(false)}
+                  className="py-1.5 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-xs"
+                  title="এক ক্লিকে সকল শ্রমিকের মাসিক পে-স্লিপ তৈরি করুন (প্রতি A4 পেপারে ৪ জনের পে-স্লিপ)"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>১-ক্লিক পে স্লিপ (A4 - ৪ জন)</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setShowAllWorkersLoginModal(true)}
                   className="py-1.5 px-3 bg-gradient-to-r from-[#1D63DC] to-[#2563EB] hover:from-blue-600 hover:to-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-xs"
                   title="সকল শ্রমিকের ব্যক্তিগত প্রোফাইল লিংক ও পাসওয়ার্ড তালিকা দেখুন"
@@ -3201,6 +3221,16 @@ NID: ${emp.nid || '—'}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={() => openFourUpPayslipGenerator(false)}
+                className="py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-xs"
+                title="এক ক্লিকে শ্রমিকদের পে স্লিপ তৈরি করুন — প্রতিটি A4 পেপারে ৪ জনের পে স্লিপ"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>১-ক্লিক পে স্লিপ (A4 - ৪ জন)</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   if (salaryMonthFilter !== 'all') {
                     setMasterA4Month(salaryMonthFilter);
@@ -3238,17 +3268,26 @@ NID: ${emp.nid || '—'}
               </div>
               <div>
                 <div className="font-extrabold text-xs sm:text-sm text-white flex items-center gap-2">
-                  <span>সকল শ্রমিকের A4 বেতন ও হাজিরা মাস্টার শিট</span>
+                  <span>সকল শ্রমিকের A4 বেতন শিট ও ৪-আপ পে স্লিপ</span>
                   <span className="text-[10.5px] font-bold text-cyan-300">
                     · ১-ক্লিক প্রিন্ট রেডি
                   </span>
                 </div>
                 <p className="text-[11px] text-blue-200/80 mt-0.5">
-                  এক ক্লিকে সকল শ্রমিকের উপস্থিতি, অনুপস্থিতি, মোট ওভারটাইম ঘণ্টা ও টাকা, হাজিরা বোনাস, নিট বেতন ও স্বাক্ষর কলামসহ A4 ল্যান্ডস্কেপ পেপারে প্রিন্ট করুন।
+                  এক ক্লিকে প্রতি A4 পেপারে ৪ জন শ্রমিকের পে-স্লিপ তৈরি ও প্রিন্ট করুন অথবা সকল শ্রমিকের A4 মাস্টার শিট দেখুন।
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => openFourUpPayslipGenerator(true)}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-sm"
+                title="এক ক্লিকেই প্রতি A4 পেপারে ৪ জন শ্রমিকের পে-স্লিপ তৈরি ও প্রিন্ট করুন"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>১-ক্লিকে পে স্লিপ প্রিন্ট (A4 - ৪ জন)</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -3265,7 +3304,7 @@ NID: ${emp.nid || '—'}
                 className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Eye className="w-3.5 h-3.5 text-cyan-300" />
-                <span>প্রিভিউ ও সেটিংস</span>
+                <span>মাস্টার শিট প্রিভিউ</span>
               </button>
               <button
                 type="button"
@@ -3281,10 +3320,10 @@ NID: ${emp.nid || '—'}
                   handlePrintMasterA4Sheet();
                 }}
                 className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shadow-sm"
-                title="সরাসরি প্রিন্ট ডায়ালগ ওপেন করুন"
+                title="সরাসরি মাস্টার শিট প্রিন্ট ডায়ালগ ওপেন করুন"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span className="tabular-nums">১-ক্লিকে সরাসরি প্রিন্ট ({toBengaliNumber(masterTotals.workersCount)} জন)</span>
+                <span className="tabular-nums">১-ক্লিকে মাস্টার প্রিন্ট ({toBengaliNumber(masterTotals.workersCount)} জন)</span>
               </button>
             </div>
           </div>
@@ -7140,6 +7179,31 @@ NID: ${emp.nid || '—'}
           </div>
         </div>
       )}
+
+      {/* 1-Click A4 4-Up Payslip Generator Modal (প্রতি A4 পেপারে ৪ জন শ্রমিকের পে স্লিপ) */}
+      <A4FourUpPayslipModal
+        isOpen={showFourUpPayslipModal}
+        onClose={() => {
+          setShowFourUpPayslipModal(false);
+          setFourUpAutoPrint(false);
+        }}
+        employees={employees}
+        salaryRecords={uniqueSalaryRecords}
+        attendanceRecords={attendanceRecords}
+        factorySettings={factorySettings}
+        initialMonth={
+          salaryMonthFilter !== 'all'
+            ? salaryMonthFilter
+            : masterA4Month !== 'all'
+            ? masterA4Month
+            : undefined
+        }
+        initialYear={
+          salaryYearFilter !== 'all' ? Number(salaryYearFilter) : masterA4Year
+        }
+        autoPrintOnOpen={fourUpAutoPrint}
+        showToast={showToast}
+      />
     </div>
   );
 };
