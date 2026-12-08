@@ -31,6 +31,7 @@ import {
   getLocalAdminSecurity,
   subscribeAdminSecurity,
   saveAdminSecurity,
+  fetchAdminSecurityFromCloud,
   removeWorkerLockedIp
 } from '../lib/firebase';
 import { formatMoney, formatDateBn, getStatusBadge, toBengaliNumber } from '../lib/utils';
@@ -178,6 +179,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setActiveTab(initialTab);
     }
   }, [initialTab]);
+
+  useEffect(() => {
+    if (activeTab === 'password') {
+      fetchAdminSecurityFromCloud(8000)
+        .then((res) => {
+          setAdminSecurity(res.settings);
+          if (!res.settings.isDefaultPassword && res.settings.adminPassword !== '123456') {
+            setHasPasswordSet(true);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [activeTab]);
 
   const handleTabChange = (tab: AdminTab) => {
     setActiveTab(tab);
@@ -584,14 +598,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanInput = loginPass.trim();
-    const activePass = (adminSecurity.adminPassword || localStorage.getItem('texware_admin_password') || '').trim();
-    const isCustom = !adminSecurity.isDefaultPassword || (activePass !== '' && activePass !== '123456');
+    let latestSec = adminSecurity;
+    let isCustom = !latestSec.isDefaultPassword || (latestSec.adminPassword.trim() !== '' && latestSec.adminPassword.trim() !== '123456');
+
+    if (!isCustom) {
+      const cloudRes = await fetchAdminSecurityFromCloud(8000);
+      latestSec = cloudRes.settings;
+      setAdminSecurity(cloudRes.settings);
+      isCustom = !latestSec.isDefaultPassword || (latestSec.adminPassword.trim() !== '' && latestSec.adminPassword.trim() !== '123456');
+      if (!cloudRes.reachable && !isCustom) {
+        showToast('⛔ ক্লাউড নিরাপত্তা সার্ভারের সাথে সংযোগ হয়নি! ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।');
+        return;
+      }
+    }
+
+    const activePass = (latestSec.adminPassword || localStorage.getItem('texware_admin_password') || '').trim();
 
     if (isCustom) {
-      // Admin has set a custom password in cloud database!
       // STRICT SECURITY: 123456, admin, admin123 MUST NEVER be accepted!
       if (cleanInput === activePass) {
         persistAdminSession();
@@ -613,24 +639,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           showToast('⛔ ভুল পাসওয়ার্ড, সঠিক Admin পাসওয়ার্ড দিন');
         }
       }
-    } else {
-      // First-time before any password was customized
-      if (cleanInput === activePass || cleanInput === '123456') {
-        persistAdminSession();
-        setIsLoggedIn(true);
-        const freshAtt = getLocalAttendanceRecords();
-        if (freshAtt && freshAtt.length > 0) {
-          setAttendanceRecords(freshAtt);
-        }
-        const freshSal = getLocalSalaryRecords();
-        if (freshSal && freshSal.length > 0) {
-          setSalaryRecords(freshSal);
-        }
-        setLoginPass('');
-        showToast('✓ Admin Login সফল হয়েছে');
-      } else {
-        showToast('ভুল পাসওয়ার্ড, পুনরায় চেষ্টা করুন');
+    } else if (activePass !== '' && cleanInput === activePass) {
+      persistAdminSession();
+      setIsLoggedIn(true);
+      const freshAtt = getLocalAttendanceRecords();
+      if (freshAtt && freshAtt.length > 0) {
+        setAttendanceRecords(freshAtt);
       }
+      const freshSal = getLocalSalaryRecords();
+      if (freshSal && freshSal.length > 0) {
+        setSalaryRecords(freshSal);
+      }
+      setLoginPass('');
+      showToast('✓ Admin Login সফল হয়েছে');
+    } else {
+      showToast('⛔ ভুল পাসওয়ার্ড, সঠিক Admin পাসওয়ার্ড দিন');
     }
   };
 
@@ -2115,13 +2138,24 @@ NID: ${emp.nid || '—'}
   /* ================= PASSWORD CHANGE HANDLER ================= */
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    const activePass = (adminSecurity.adminPassword || localStorage.getItem('texware_admin_password') || '123456').trim();
-    if (oldPassword.trim() !== activePass) {
+    let latestSec = adminSecurity;
+    if (latestSec.isDefaultPassword || !latestSec.adminPassword || latestSec.adminPassword === '123456') {
+      const cloudRes = await fetchAdminSecurityFromCloud(8000);
+      latestSec = cloudRes.settings;
+      setAdminSecurity(cloudRes.settings);
+    }
+
+    const activePass = (latestSec.adminPassword || localStorage.getItem('texware_admin_password') || '').trim();
+    if (!activePass || oldPassword.trim() !== activePass) {
       showToast('বর্তমান পাসওয়ার্ড সঠিক নয়');
       return;
     }
     if (newPassword.trim().length < 6) {
       showToast('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+      return;
+    }
+    if (newPassword.trim() === '123456' || newPassword.trim().toLowerCase() === 'admin123') {
+      showToast('নিরাপত্তার স্বার্থে 123456 বাদ দিয়ে অন্য শক্তিশালী পাসওয়ার্ড দিন');
       return;
     }
     if (newPassword.trim() !== confirmPassword.trim()) {
@@ -5722,7 +5756,7 @@ NID: ${emp.nid || '—'}
               </span>
               <span>Admin Password পরিবর্তন ও ক্লাউড নিরাপত্তা</span>
             </div>
-            {!adminSecurity.isDefaultPassword ? (
+            {!adminSecurity.isDefaultPassword && adminSecurity.adminPassword !== '123456' ? (
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 ক্লাউড সিকিউরিটি সক্রিয়
@@ -5744,15 +5778,45 @@ NID: ${emp.nid || '—'}
             <p className="text-[11.5px] text-blue-800">
               আপনি এখানে একবার পাসওয়ার্ড পরিবর্তন করলেই তা সরাসরি ক্লাউড ফায়ারবেস ডেটাবেজে সংরক্ষিত হয়ে যাবে। এরপর আপনি যাকে খুশি এই সাইটের লিংক প্রদান করলেও আপনার দেওয়া এই পাসওয়ার্ড ছাড়া কেউ কখনো ১২৩৪৫৬ বা অন্য কোনো কোড দিয়ে এডমিন প্যানেলে প্রবেশ করতে পারবে না।
             </p>
-            {!adminSecurity.isDefaultPassword ? (
-              <div className="text-[11px] font-bold text-emerald-700 flex items-center gap-1 pt-1 border-t border-blue-200/60">
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span>বর্তমানে আপনার নির্ধারিত পাসওয়ার্ড কার্যকর রয়েছে এবং ১২৩৪৫৬ সম্পূর্ণ নিষ্ক্রিয়।</span>
+            {!adminSecurity.isDefaultPassword && adminSecurity.adminPassword !== '123456' ? (
+              <div className="text-[11px] font-bold text-emerald-700 flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-blue-200/60">
+                <span className="flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>বর্তমানে আপনার নির্ধারিত পাসওয়ার্ড কার্যকর রয়েছে এবং ১২৩৪৫৬ সম্পূর্ণ নিষ্ক্রিয়।</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetchAdminSecurityFromCloud(8000);
+                    setAdminSecurity(res.settings);
+                    if (res.existsInCloud) {
+                      showToast('✓ ক্লাউড থেকে মূল পাসওয়ার্ড সিঙ্ক যাচাই সম্পন্ন হয়েছে');
+                    } else {
+                      showToast('⚠️ ক্লাউড সংযোগ পাওয়া যায়নি');
+                    }
+                  }}
+                  className="px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10.5px] font-bold cursor-pointer transition"
+                >
+                  সিঙ্ক যাচাই করুন
+                </button>
               </div>
             ) : (
-              <div className="text-[11px] font-semibold text-amber-700 flex items-center gap-1 pt-1 border-t border-blue-200/60">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                <span>নিরাপত্তার স্বার্থে এখনই আপনার নিজস্ব পাসওয়ার্ড সেট করুন।</span>
+              <div className="text-[11px] font-semibold text-amber-700 flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-blue-200/60">
+                <span className="flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  <span>নিরাপত্তার স্বার্থে এখনই আপনার নিজস্ব পাসওয়ার্ড সেট করুন।</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetchAdminSecurityFromCloud(8000);
+                    setAdminSecurity(res.settings);
+                    showToast(res.existsInCloud ? '✓ ক্লাউড পাসওয়ার্ড আপডেট হয়েছে' : 'ক্লাউডে কোনো কাস্টম পাসওয়ার্ড পাওয়া যায়নি');
+                  }}
+                  className="px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10.5px] font-bold cursor-pointer transition"
+                >
+                  সিঙ্ক রিফ্রেশ
+                </button>
               </div>
             )}
           </div>

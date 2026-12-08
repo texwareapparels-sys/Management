@@ -17,6 +17,7 @@ import {
   getLocalAdminSecurity,
   subscribeAdminSecurity,
   saveAdminSecurity,
+  fetchAdminSecurityFromCloud,
 } from '../lib/firebase';
 import { persistAdminSession } from '../lib/adminSession';
 import { AppMode } from './Header';
@@ -62,6 +63,9 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
   const [showFirstPass, setShowFirstPass] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [cloudReachable, setCloudReachable] = useState<boolean>(true);
+  const [isVerifyingLogin, setIsVerifyingLogin] = useState<boolean>(false);
+
   useEffect(() => {
     let settled = false;
     const timeoutId = window.setTimeout(() => {
@@ -69,7 +73,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
         settled = true;
         setCloudChecked(true);
       }
-    }, 1500);
+    }, 8000);
 
     const unsub = subscribeAdminSecurity(
       (sec) => {
@@ -83,6 +87,9 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
           settled = true;
           window.clearTimeout(timeoutId);
           setCloudChecked(true);
+          if (typeof status.cloudReachable === 'boolean') {
+            setCloudReachable(status.cloudReachable);
+          }
           if (status.hasCloudPassword) {
             setHasCloudPassword(true);
           }
@@ -101,9 +108,10 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
     (adminSecurity.adminPassword.trim() !== '' &&
       adminSecurity.adminPassword.trim() !== '123456');
 
-  const showSetupScreen = cloudChecked && !hasCloudPassword && !isCustomSet;
+  // Only allow first-time setup when cloud was positively reached and confirmed NO password exists
+  const showSetupScreen = cloudChecked && cloudReachable && !hasCloudPassword && !isCustomSet;
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -120,17 +128,50 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
       return;
     }
 
+    setIsVerifyingLogin(true);
+    let latestSec = adminSecurity;
+    let verifiedCloudReachable = cloudReachable;
+    let verifiedExistsInCloud = hasCloudPassword;
+
+    try {
+      // Always verify against latest cloud password if local state looks default or unconfirmed
+      if (!isCustomSet || !hasCloudPassword || !cloudReachable) {
+        const res = await fetchAdminSecurityFromCloud(8000);
+        latestSec = res.settings;
+        setAdminSecurity(res.settings);
+        verifiedCloudReachable = res.reachable;
+        verifiedExistsInCloud = res.existsInCloud;
+        setCloudReachable(res.reachable);
+        if (res.existsInCloud) {
+          setHasCloudPassword(true);
+        }
+      }
+    } finally {
+      setIsVerifyingLogin(false);
+    }
+
+    const latestCustomSet =
+      !latestSec.isDefaultPassword ||
+      (latestSec.adminPassword.trim() !== '' &&
+        latestSec.adminPassword.trim() !== '123456');
+
+    if (!verifiedCloudReachable && !latestCustomSet) {
+      setErrorMsg('⛔ ক্লাউড নিরাপত্তা সার্ভারের সাথে সংযোগ হয়নি। ইন্টারনেট সংযোগ চালু করে আবার চেষ্টা করুন।');
+      return;
+    }
+
     const activePass = (
-      adminSecurity.adminPassword ||
+      latestSec.adminPassword ||
       (typeof window !== 'undefined'
         ? window.localStorage.getItem('texware_admin_password')
         : '') ||
       ''
     ).trim();
 
-    const isMatched = isCustomSet
-      ? activePass !== '' && cleanInput === activePass
-      : cleanInput === activePass || cleanInput === '123456';
+    const isMatched =
+      latestCustomSet || verifiedExistsInCloud
+        ? activePass !== '' && cleanInput === activePass
+        : false;
 
     if (isMatched) {
       setFailedAttempts(0);
@@ -152,10 +193,10 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
     }
 
     if (
-      isCustomSet &&
+      latestCustomSet &&
       (cleanInput === '123456' || cleanInput === 'admin123' || cleanInput === 'admin')
     ) {
-      setErrorMsg('⛔ ডিফল্ট পাসওয়ার্ড নিষ্ক্রিয় করা হয়েছে! নির্ধারিত অ্যাডমিন পাসওয়ার্ড দিন।');
+      setErrorMsg('⛔ ডিফল্ট পাসওয়ার্ড (123456) সম্পূর্ণ নিষ্ক্রিয়! আপনার নির্ধারিত মূল অ্যাডমিন পাসওয়ার্ড দিন।');
     } else {
       setErrorMsg('⛔ ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন পাসওয়ার্ড দিয়ে আবার চেষ্টা করুন।');
     }
@@ -355,10 +396,20 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1D63DC] to-[#2563EB] hover:from-blue-600 hover:to-blue-700 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+                disabled={isVerifyingLogin}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1D63DC] to-[#2563EB] hover:from-blue-600 hover:to-blue-700 disabled:opacity-60 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-2"
               >
-                <Lock className="w-4 h-4" />
-                <span>পাসওয়ার্ড দিয়ে প্রবেশ করুন</span>
+                {isVerifyingLogin ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>পাসওয়ার্ড যাচাই হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>পাসওয়ার্ড দিয়ে প্রবেশ করুন</span>
+                  </>
+                )}
               </button>
             </form>
           )}

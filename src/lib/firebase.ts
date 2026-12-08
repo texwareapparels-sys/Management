@@ -3487,6 +3487,81 @@ export function getLocalAdminSecurity(): AdminSecuritySettings {
 export interface AdminSecurityCloudStatus {
   cloudChecked: boolean;
   hasCloudPassword: boolean;
+  cloudReachable?: boolean;
+}
+
+function normalizeCloudSecurityPayload(val: any): AdminSecuritySettings | null {
+  if (val && typeof val.adminPassword === 'string' && val.adminPassword.trim()) {
+    const cleanPass = String(val.adminPassword).trim();
+    const isActuallyDefault = val.isDefaultPassword === true && cleanPass === '123456';
+    return {
+      adminPassword: cleanPass,
+      isDefaultPassword: isActuallyDefault,
+      passwordChangedAt: Number(val.passwordChangedAt) || 0,
+      updatedAt: Number(val.updatedAt) || Date.now(),
+    };
+  }
+  return null;
+}
+
+function applyResolvedCloudSecurity(sec: AdminSecuritySettings): void {
+  try {
+    localStorage.setItem(LOCAL_STORAGE_ADMIN_SECURITY_KEY, JSON.stringify(sec));
+    localStorage.setItem(LOCAL_STORAGE_ADMIN_PASSWORD_LEGACY_KEY, sec.adminPassword);
+  } catch {}
+
+  adminSecuritySubscribers.forEach((cb) => {
+    try {
+      cb(sec);
+    } catch (e) {
+      console.error("Admin security subscriber error:", e);
+    }
+  });
+}
+
+export async function fetchAdminSecurityFromCloud(timeoutMs = 7000): Promise<{
+  settings: AdminSecuritySettings;
+  existsInCloud: boolean;
+  reachable: boolean;
+}> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const res = await fetch(`${firebaseConfig.databaseURL}/settings/admin_security.json`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined,
+    });
+    if (timer) window.clearTimeout(timer);
+
+    if (res.ok) {
+      const val = await res.json();
+      const parsed = normalizeCloudSecurityPayload(val);
+      if (parsed) {
+        applyResolvedCloudSecurity(parsed);
+        return { settings: parsed, existsInCloud: true, reachable: true };
+      }
+      return { settings: getLocalAdminSecurity(), existsInCloud: false, reachable: true };
+    }
+  } catch {
+    if (timer) window.clearTimeout(timer);
+  }
+
+  // Fallback to Firebase SDK get()
+  if (db) {
+    try {
+      const snap = await get(ref(db, 'settings/admin_security'));
+      const parsed = normalizeCloudSecurityPayload(snap.val());
+      if (parsed) {
+        applyResolvedCloudSecurity(parsed);
+        return { settings: parsed, existsInCloud: true, reachable: true };
+      }
+      return { settings: getLocalAdminSecurity(), existsInCloud: false, reachable: true };
+    } catch {}
+  }
+
+  return { settings: getLocalAdminSecurity(), existsInCloud: false, reachable: false };
 }
 
 export function subscribeAdminSecurity(
@@ -3495,7 +3570,7 @@ export function subscribeAdminSecurity(
 ): () => void {
   adminSecuritySubscribers.push(callback);
 
-  // Emit current local immediately
+  // Emit current local only if it is already known locally; never treat default 123456 as cloud-verified
   const initialLocal = getLocalAdminSecurity();
   try {
     callback(initialLocal);
@@ -3503,12 +3578,26 @@ export function subscribeAdminSecurity(
     console.error("Admin security initial callback error:", err);
   }
 
+  let active = true;
+
+  // Fast REST check so slow 2G WebSocket handshake doesn't cause false fallback
+  fetchAdminSecurityFromCloud(7000).then((res) => {
+    if (!active) return;
+    if (res.existsInCloud) {
+      onStatus?.({ cloudChecked: true, hasCloudPassword: true, cloudReachable: true });
+    } else if (res.reachable) {
+      onStatus?.({ cloudChecked: true, hasCloudPassword: false, cloudReachable: true });
+    }
+  }).catch(() => {});
+
   if (!db) {
     onStatus?.({
       cloudChecked: true,
-      hasCloudPassword: !initialLocal.isDefaultPassword || initialLocal.passwordChangedAt! > 0,
+      hasCloudPassword: !initialLocal.isDefaultPassword || Number(initialLocal.passwordChangedAt || 0) > 0,
+      cloudReachable: false,
     });
     return () => {
+      active = false;
       const idx = adminSecuritySubscribers.indexOf(callback);
       if (idx !== -1) adminSecuritySubscribers.splice(idx, 1);
     };
@@ -3518,37 +3607,19 @@ export function subscribeAdminSecurity(
   const unsub = onValue(
     securityRef,
     (snapshot) => {
-      const val = snapshot.val();
-      if (val && typeof val.adminPassword === 'string' && val.adminPassword.trim()) {
-        const sec: AdminSecuritySettings = {
-          adminPassword: String(val.adminPassword).trim(),
-          isDefaultPassword: val.isDefaultPassword === true,
-          passwordChangedAt: Number(val.passwordChangedAt) || 0,
-          updatedAt: Number(val.updatedAt) || Date.now(),
-        };
-
-        try {
-          localStorage.setItem(LOCAL_STORAGE_ADMIN_SECURITY_KEY, JSON.stringify(sec));
-          localStorage.setItem(LOCAL_STORAGE_ADMIN_PASSWORD_LEGACY_KEY, sec.adminPassword);
-        } catch {}
-
-        adminSecuritySubscribers.forEach((cb) => {
-          try {
-            cb(sec);
-          } catch (e) {
-            console.error("Admin security subscriber error:", e);
-          }
-        });
-        onStatus?.({ cloudChecked: true, hasCloudPassword: true });
+      const parsed = normalizeCloudSecurityPayload(snapshot.val());
+      if (parsed) {
+        applyResolvedCloudSecurity(parsed);
+        onStatus?.({ cloudChecked: true, hasCloudPassword: true, cloudReachable: true });
       } else {
         // If Firebase doesn't have an admin_security record yet,
         // but local already had a custom password, sync it to Firebase immediately!
         const local = getLocalAdminSecurity();
         if (!local.isDefaultPassword && local.adminPassword && local.adminPassword !== '123456') {
           saveAdminSecurity(local.adminPassword, false).catch(() => {});
-          onStatus?.({ cloudChecked: true, hasCloudPassword: true });
+          onStatus?.({ cloudChecked: true, hasCloudPassword: true, cloudReachable: true });
         } else {
-          onStatus?.({ cloudChecked: true, hasCloudPassword: false });
+          onStatus?.({ cloudChecked: true, hasCloudPassword: false, cloudReachable: true });
         }
       }
     },
@@ -3561,11 +3632,13 @@ export function subscribeAdminSecurity(
       onStatus?.({
         cloudChecked: true,
         hasCloudPassword: !local.isDefaultPassword || Number(local.passwordChangedAt || 0) > 0,
+        cloudReachable: false,
       });
     }
   );
 
   return () => {
+    active = false;
     const idx = adminSecuritySubscribers.indexOf(callback);
     if (idx !== -1) adminSecuritySubscribers.splice(idx, 1);
     unsub();
