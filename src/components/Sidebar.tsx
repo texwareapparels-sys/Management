@@ -40,6 +40,7 @@ interface SidebarProps {
 interface NavItem {
   id?: string;
   tab?: AppMode;
+  href?: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
@@ -85,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'btnInvestmentPortal', tab: 'investment', label: 'ইনভেস্টমেন্ট হাব', icon: TrendingUp },
         { tab: 'investor', label: 'ইনভেস্টর পোর্টাল', icon: Briefcase },
         { id: 'btnWorkerPortalAccess', tab: 'worker', label: 'শ্রমিক পোর্টাল', icon: UserCheck },
-        { id: 'btnJobApplicationPortal', tab: 'apply', label: 'অনলাইন নিয়োগ ফরম', icon: FilePlus2 },
+        { id: 'btnJobApplicationPortal', href: '/apply', label: 'অনলাইন নিয়োগ ফরম', icon: FilePlus2 },
         { label: 'অ্যাপ ইনস্টল (PWA)', icon: Smartphone, onClick: onOpenInstallModal },
       ],
     },
@@ -157,18 +158,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = Boolean(item.tab && currentTab === item.tab);
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    id={item.id}
-                    onClick={() => handleSelect(item)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[12.5px] font-medium transition-all duration-150 cursor-pointer text-left ${
-                      isActive
-                        ? 'bg-gradient-to-r from-[#1D63DC] to-[#2563EB] text-white font-semibold shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-[#10204A]'
-                    }`}
-                  >
+                const sharedClass = `w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[12.5px] font-medium transition-all duration-150 cursor-pointer text-left ${
+                  isActive
+                    ? 'bg-gradient-to-r from-[#1D63DC] to-[#2563EB] text-white font-semibold shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-[#10204A]'
+                }`;
+                const inner = (
+                  <>
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
@@ -198,6 +194,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }`}
                       />
                     </span>
+                  </>
+                );
+
+                if (item.href) {
+                  return (
+                    <a
+                      key={item.label}
+                      id={item.id}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => onCloseMobile()}
+                      className={sharedClass}
+                    >
+                      {inner}
+                    </a>
+                  );
+                }
+
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    id={item.id}
+                    onClick={() => handleSelect(item)}
+                    className={sharedClass}
+                  >
+                    {inner}
                   </button>
                 );
               })}

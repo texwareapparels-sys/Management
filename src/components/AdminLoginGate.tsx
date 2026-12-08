@@ -378,14 +378,15 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
                   <UserCheck className="w-3.5 h-3.5 text-teal-600" />
                   <span>শ্রমিক লগইন</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePortal('apply')}
+                <a
+                  href="/apply"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="py-2 px-2 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[11px] font-semibold text-slate-700 flex flex-col items-center gap-1 transition cursor-pointer"
                 >
                   <FilePlus2 className="w-3.5 h-3.5 text-rose-600" />
                   <span>নিয়োগ আবেদন</span>
-                </button>
+                </a>
                 <button
                   type="button"
                   onClick={() => onNavigatePortal('investor')}

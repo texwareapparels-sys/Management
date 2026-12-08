@@ -251,6 +251,12 @@ export default function App() {
 
   // Handle tab change and synchronize clean URL route without full reload
   const handleTabChange = (newTab: AppMode) => {
+    if (newTab === 'apply') {
+      setTabHistory([]);
+      setCurrentTab('apply');
+      syncBrowserHistoryUrl('apply', undefined, false);
+      return;
+    }
     setCurrentTab((prev) => {
       if (prev !== newTab) {
         setTabHistory((hist) => [...hist.slice(-19), prev]);
@@ -438,9 +444,8 @@ export default function App() {
     if (currentTab === 'apply') {
       return (
         <JobApplicationForm
-          onBackToApp={tabHistory.length > 0 ? handleGoBack : undefined}
           showToast={showToast}
-          isStandalone={tabHistory.length === 0}
+          isStandalone={true}
         />
       );
     }

@@ -13,7 +13,7 @@ import {
   Copy,
   RotateCcw,
   Sparkles,
-  ArrowLeft,
+  X,
   Printer,
   Loader2
 } from 'lucide-react';
@@ -379,8 +379,8 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                 onClick={onBackToApp}
                 className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>প্রধান অ্যাপে ফিরুন</span>
+                <X className="w-3.5 h-3.5" />
+                <span>বন্ধ করুন</span>
               </button>
             )}
           </div>

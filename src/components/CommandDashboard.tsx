@@ -91,6 +91,7 @@ interface ModuleTile {
   icon: React.ComponentType<{ className?: string }>;
   featured?: boolean;
   tab?: AppMode;
+  href?: string;
   action?: () => void;
 }
 
@@ -424,7 +425,7 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
     { title: 'ইনভেস্টমেন্ট', subtitle: 'তহবিল হাব', icon: TrendingUp, tab: 'investment' },
     { title: 'ইনভেস্টর পোর্টাল', subtitle: 'অংশীদার লগইন', icon: Briefcase, tab: 'investor' },
     { title: 'শ্রমিক পোর্টাল', subtitle: 'শ্রমিক অ্যাপ', icon: UserCheck, tab: 'worker' },
-    { title: 'নিয়োগ ফরম', subtitle: 'পাবলিক লিংক', icon: FilePlus2, tab: 'apply' },
+    { title: 'নিয়োগ ফরম', subtitle: 'পাবলিক লিংক', icon: FilePlus2, href: '/apply' },
     { title: 'অ্যাপ ইনস্টল', subtitle: 'PWA ডাউনলোড', icon: Smartphone, action: onOpenInstallModal },
     { title: 'Telegram Bot', subtitle: 'বট এলার্ট', icon: Send, tab: 'telegram' },
     { title: 'Auto SMS', subtitle: 'SMS গেটওয়ে', icon: MessageSquare, tab: 'sms' },
@@ -698,17 +699,13 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
           {allModules.map((item) => {
             const Icon = item.icon;
-            return (
-              <button
-                key={item.title}
-                type="button"
-                onClick={() => (item.action ? item.action() : item.tab && onNavigate(item.tab))}
-                className={`group px-2.5 py-2 rounded-lg border text-left transition-all duration-150 flex items-center gap-2 cursor-pointer ${
-                  item.featured
-                    ? 'bg-[#0B1736] hover:bg-[#14295E] border-[#0B1736] text-white'
-                    : 'bg-slate-50/70 hover:bg-blue-50/60 border-slate-200/80 hover:border-blue-300'
-                }`}
-              >
+            const tileClass = `group px-2.5 py-2 rounded-lg border text-left transition-all duration-150 flex items-center gap-2 cursor-pointer ${
+              item.featured
+                ? 'bg-[#0B1736] hover:bg-[#14295E] border-[#0B1736] text-white'
+                : 'bg-slate-50/70 hover:bg-blue-50/60 border-slate-200/80 hover:border-blue-300'
+            }`;
+            const tileContent = (
+              <>
                 <div
                   className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                     item.featured
@@ -734,6 +731,29 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
                     {item.subtitle}
                   </div>
                 </div>
+              </>
+            );
+            if (item.href) {
+              return (
+                <a
+                  key={item.title}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={tileClass}
+                >
+                  {tileContent}
+                </a>
+              );
+            }
+            return (
+              <button
+                key={item.title}
+                type="button"
+                onClick={() => (item.action ? item.action() : item.tab && onNavigate(item.tab))}
+                className={tileClass}
+              >
+                {tileContent}
               </button>
             );
           })}
