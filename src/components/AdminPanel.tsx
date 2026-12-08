@@ -633,11 +633,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setLoginPass('');
         showToast('✓ Admin Login সফল হয়েছে');
       } else {
-        if (cleanInput === '123456' || cleanInput === 'admin123' || cleanInput === 'admin') {
-          showToast('⛔ এই সাইটের ডিফল্ট পাসওয়ার্ড (123456) নিষ্ক্রিয় করা হয়েছে! অ্যাডমিনের নতুন নির্ধারিত পাসওয়ার্ড দিন।');
-        } else {
-          showToast('⛔ ভুল পাসওয়ার্ড, সঠিক Admin পাসওয়ার্ড দিন');
-        }
+        showToast('⛔ ভুল পাসওয়ার্ড, সঠিক Admin পাসওয়ার্ড দিন');
       }
     } else if (activePass !== '' && cleanInput === activePass) {
       persistAdminSession();

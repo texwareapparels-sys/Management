@@ -192,14 +192,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
       return;
     }
 
-    if (
-      latestCustomSet &&
-      (cleanInput === '123456' || cleanInput === 'admin123' || cleanInput === 'admin')
-    ) {
-      setErrorMsg('⛔ ডিফল্ট পাসওয়ার্ড (123456) সম্পূর্ণ নিষ্ক্রিয়! আপনার নির্ধারিত মূল অ্যাডমিন পাসওয়ার্ড দিন।');
-    } else {
-      setErrorMsg('⛔ ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন পাসওয়ার্ড দিয়ে আবার চেষ্টা করুন।');
-    }
+    setErrorMsg('⛔ ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন পাসওয়ার্ড দিয়ে আবার চেষ্টা করুন।');
   };
 
   const handleFirstTimeSetup = async (e: React.FormEvent) => {
