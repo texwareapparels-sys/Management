@@ -1,4 +1,16 @@
 {
+  "redirects": [
+    {
+      "source": "/texwareadmin",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/texwareadmin/",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
