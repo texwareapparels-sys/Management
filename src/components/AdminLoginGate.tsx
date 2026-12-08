@@ -370,14 +370,15 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
                 অন্যান্য পৃথক পোর্টাল (শুধুমাত্র নির্ধারিত ব্যবহারকারীদের জন্য)
               </p>
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigatePortal('worker')}
+                <a
+                  href="/worker"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="py-2 px-2 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[11px] font-semibold text-slate-700 flex flex-col items-center gap-1 transition cursor-pointer"
                 >
                   <UserCheck className="w-3.5 h-3.5 text-teal-600" />
                   <span>শ্রমিক লগইন</span>
-                </button>
+                </a>
                 <a
                   href="/apply"
                   target="_blank"

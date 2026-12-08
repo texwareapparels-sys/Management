@@ -59,8 +59,7 @@ import {
   LayoutGrid,
   FileSpreadsheet,
   Smartphone,
-  Download,
-  ArrowLeft
+  Download
 } from 'lucide-react';
 
 interface WorkerPortalProps {
@@ -68,7 +67,6 @@ interface WorkerPortalProps {
   initialWorkerId?: string;
   initialMobile?: string;
   initialToken?: string;
-  onBackToApp?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -149,7 +147,6 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
   initialWorkerId = '',
   initialMobile = '',
   initialToken = '',
-  onBackToApp,
   showToast,
 }) => {
   // Login Form States (Strictly Phone Number & Password Only)
@@ -951,17 +948,6 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
         <div className="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
           {/* Top Brand Banner */}
           <div className="bg-gradient-to-r from-[#08142E] via-[#0F2149] to-[#132B63] text-white p-6 text-center relative overflow-hidden">
-            {onBackToApp && (
-              <button
-                type="button"
-                onClick={onBackToApp}
-                title="আগের পেজে ফিরে যান"
-                className="absolute left-3.5 top-3.5 z-10 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>ফিরে যান</span>
-              </button>
-            )}
             <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl pointer-events-none" />
             <div className="w-18 h-18 rounded-3xl bg-white p-1 border-2 border-white/30 flex items-center justify-center mx-auto mb-3 shadow-lg overflow-hidden">
               <img src="/logo.png" alt="টেক্স ওয়ার লোগো" className="w-full h-full object-contain rounded-2xl" />
@@ -1280,18 +1266,6 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
               <Download className="w-3.5 h-3.5 text-amber-300" />
               <span>অ্যাপ ইনস্টল</span>
             </button>
-
-            {onBackToApp && (
-              <button
-                type="button"
-                onClick={onBackToApp}
-                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
-                title="আগের পেজে ফিরে যান"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>ফিরে যান</span>
-              </button>
-            )}
 
             <button
               type="button"

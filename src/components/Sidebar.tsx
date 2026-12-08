@@ -85,7 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'btnInvestmentPortal', tab: 'investment', label: 'ইনভেস্টমেন্ট হাব', icon: TrendingUp },
         { tab: 'investor', label: 'ইনভেস্টর পোর্টাল', icon: Briefcase },
-        { id: 'btnWorkerPortalAccess', tab: 'worker', label: 'শ্রমিক পোর্টাল', icon: UserCheck },
+        { id: 'btnWorkerPortalAccess', href: '/worker', label: 'শ্রমিক পোর্টাল', icon: UserCheck },
         { id: 'btnJobApplicationPortal', href: '/apply', label: 'অনলাইন নিয়োগ ফরম', icon: FilePlus2 },
         { label: 'অ্যাপ ইনস্টল (PWA)', icon: Smartphone, onClick: onOpenInstallModal },
       ],

@@ -251,10 +251,10 @@ export default function App() {
 
   // Handle tab change and synchronize clean URL route without full reload
   const handleTabChange = (newTab: AppMode) => {
-    if (newTab === 'apply') {
+    if (newTab === 'apply' || newTab === 'worker') {
       setTabHistory([]);
-      setCurrentTab('apply');
-      syncBrowserHistoryUrl('apply', undefined, false);
+      setCurrentTab(newTab);
+      syncBrowserHistoryUrl(newTab, undefined, false);
       return;
     }
     setCurrentTab((prev) => {
@@ -436,7 +436,6 @@ export default function App() {
           initialWorkerId={urlWorkerId}
           initialMobile={urlMobile}
           initialToken={urlToken}
-          onBackToApp={tabHistory.length > 0 ? handleGoBack : undefined}
           showToast={showToast}
         />
       );
