@@ -196,7 +196,7 @@ export default function App() {
         } else if (tab === 'apply') {
           window.history.replaceState(null, '', '/?mode=apply');
         } else {
-          window.history.replaceState(null, '', '/texwareadmin/');
+          window.history.replaceState(null, '', '/');
         }
       } catch {
         // Ignore iframe history errors if any
@@ -291,7 +291,7 @@ export default function App() {
         } else if (initialRoute.isStandaloneUserApp) {
           window.history.replaceState(null, '', `/texwareuser/${search}`);
         } else {
-          window.history.replaceState(null, '', `/texwareadmin/${search}`);
+          window.history.replaceState(null, '', '/');
         }
       } catch { /* noop */ }
     }

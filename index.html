@@ -83,7 +83,7 @@
             sLower.indexOf('mode=user') !== -1 ||
             sLower.indexOf('portal=user') !== -1);
 
-        var targetBase = '/texwareadmin/';
+        var targetBase = '/';
         var manifestHref = '/admin-manifest.webmanifest';
         var pageTitle = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
         var themeColor = '#08142E';
@@ -115,16 +115,22 @@
           appTitle = 'বেতন অ্যাপ';
         }
 
-        // Normalize document URL BEFORE inserting <link rel="manifest"> so Chrome strictly matches each app's isolated scope
+        // Normalize document URL BEFORE inserting <link rel="manifest">
         if (isApply) {
           if (p.indexOf('texwareadmin') !== -1) {
             try {
               window.history.replaceState(null, '', '/' + (s || '?mode=apply'));
             } catch(e) {}
           }
-        } else if (window.location.pathname !== targetBase) {
+        } else if (isInvestor || isWorker || isUser) {
+          if (window.location.pathname !== targetBase) {
+            try {
+              window.history.replaceState(null, '', targetBase + s + (window.location.hash || ''));
+            } catch(e) {}
+          }
+        } else if (window.location.pathname !== '/') {
           try {
-            window.history.replaceState(null, '', targetBase + s + (window.location.hash || ''));
+            window.history.replaceState(null, '', '/' + s + (window.location.hash || ''));
           } catch(e) {}
         }
 

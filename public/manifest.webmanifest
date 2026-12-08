@@ -1,10 +1,10 @@
 {
-  "id": "/texwareadmin/",
+  "id": "/",
   "name": "টেক্স ওয়ার অ্যাডমিন অ্যাপ",
   "short_name": "টেক্স এডমিন",
   "description": "টেক্স ওয়ার অ্যাপারেলস গার্মেন্টস ফ্যাক্টরির অ্যাডমিন, হাজিরা ও বেতন ব্যবস্থাপনা অ্যাপ",
-  "start_url": "/texwareadmin/",
-  "scope": "/texwareadmin/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#08142E",

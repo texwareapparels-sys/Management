@@ -5213,14 +5213,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareadmin/?mode=admin` : ''}
+                  value={typeof window !== 'undefined' ? `${window.location.origin}/` : ''}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/texwareadmin/?mode=admin`);
+                      navigator.clipboard.writeText(`${window.location.origin}/`);
                       showToast('এডমিন লিংক কপি করা হয়েছে');
                     }
                   }}

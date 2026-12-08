@@ -175,7 +175,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       title: 'টেক্স ওয়ার অ্যাডমিন অ্যাপ',
       shortName: 'টেক্স এডমিন',
       badge: '👔 অ্যাডমিন অ্যাপ',
-      path: '/texwareadmin/',
+      path: '/',
       desc: 'কারখানা পরিচালনা, বেতন হিসাব ও এইচআর ব্যবস্থাপনা পোর্টাল',
       headerBg: 'bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900',
       accentClass: 'bg-white text-indigo-800 border-t-2 border-indigo-600 shadow-xs'
@@ -476,7 +476,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <span>একই ফোনে Admin, Worker ও User App ব্যবহারের নিয়ম:</span>
               </div>
               <p className="text-[11px] text-amber-900/90 leading-relaxed">
-                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>/texwareadmin/</b>), শ্রমিক অ্যাপ (<b>/texwareworker/</b>) এবং ইউজার অ্যাপ (<b>/texwareuser/</b>)। তাই একই ফোনে সবগুলো অ্যাপ পাশাপাশি ইনস্টল থাকবে, একটি আরেকটিকে ব্লক করবে না।
+                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>মূল ডোমেইন /</b>), শ্রমিক অ্যাপ (<b>/texwareworker/</b>) এবং ইউজার অ্যাপ (<b>/texwareuser/</b>)। তাই একই ফোনে সবগুলো অ্যাপ পাশাপাশি ইনস্টল থাকবে, একটি আরেকটিকে ব্লক করবে না।
               </p>
               <p className="text-[10.5px] font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1.5 rounded-xl border border-amber-200">
                 💡 আগে যদি পুরনো অ্যাডমিন অ্যাপ ইনস্টল করা থাকে এবং Worker/User অ্যাপ নামাতে &quot;Open in&quot; দেখায়, তবে ফোনের পুরনো অ্যাডমিন অ্যাপটি একবার আনইনস্টল করে নতুন করে ইনস্টল করলেই আর কোনো বাধা থাকবে না।

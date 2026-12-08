@@ -1,8 +1,7 @@
-const CACHE_NAME = 'texware-pwa-v8';
+const CACHE_NAME = 'texware-pwa-v9';
 
 const PRECACHE_ASSETS = [
   '/',
-  '/texwareadmin/',
   '/texwareworker/',
   '/texwareuser/',
   '/texwareinvestment/',
@@ -75,7 +74,7 @@ self.addEventListener('fetch', (event) => {
         if (url.pathname.includes('investment')) {
           return caches.match('/texwareinvestment/').then((res) => res || caches.match('/'));
         }
-        return caches.match('/texwareadmin/').then((res) => res || caches.match('/') || caches.match(req));
+        return caches.match('/').then((res) => res || caches.match(req));
       })
     );
     return;
