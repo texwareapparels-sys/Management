@@ -64,15 +64,6 @@ function resolveRouteFromLocation(): ResolvedRouteState {
     hash === '#apply' ||
     hash === '#/apply';
 
-  const hasInvestorSession = (() => {
-    try {
-      return Boolean(localStorage.getItem('texware_investor_session'));
-    } catch {
-      return false;
-    }
-  })();
-  const isAdminExplicit = mode === 'admin' || admin === 'true' || admin === '1' || pathname.includes('texwareadmin');
-
   const isInvestorRoute =
     !isApplyRoute &&
     (pathname.includes('texwareinvestment') ||
@@ -81,8 +72,7 @@ function resolveRouteFromLocation(): ResolvedRouteState {
       portal === 'investor' ||
       mode === 'texwareinvestment' ||
       mode === 'investor' ||
-      tab === 'investor' ||
-      (hasInvestorSession && !isAdminExplicit && (pathname === '/' || pathname === '')));
+      tab === 'investor');
 
   const isWorkerRoute =
     !isApplyRoute &&
@@ -183,17 +173,17 @@ export default function App() {
   const [isStandaloneUserApp, setIsStandaloneUserApp] = useState<boolean>(initialRoute.isStandaloneUserApp);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const syncBrowserHistoryUrl = (tab: AppMode, standaloneUserOverride?: boolean) => {
+  const syncBrowserHistoryUrl = (tab: AppMode, standaloneUserOverride?: boolean, isInAppSwitch: boolean = false) => {
     if (typeof window !== 'undefined') {
       try {
         const useStandaloneUser = standaloneUserOverride ?? isStandaloneUserApp;
-        if (tab === 'worker') {
+        if (!isInAppSwitch && tab === 'worker') {
           window.history.replaceState(null, '', '/texwareworker/');
-        } else if (tab === 'investor') {
+        } else if (!isInAppSwitch && tab === 'investor') {
           window.history.replaceState(null, '', '/texwareinvestment/');
-        } else if (tab === 'user' && useStandaloneUser) {
+        } else if (!isInAppSwitch && tab === 'user' && useStandaloneUser) {
           window.history.replaceState(null, '', '/texwareuser/');
-        } else if (tab === 'apply') {
+        } else if (!isInAppSwitch && tab === 'apply') {
           window.history.replaceState(null, '', '/?mode=apply');
         } else {
           window.history.replaceState(null, '', '/');
@@ -212,7 +202,7 @@ export default function App() {
       }
       return newTab;
     });
-    syncBrowserHistoryUrl(newTab);
+    syncBrowserHistoryUrl(newTab, undefined, true);
   };
 
   // Step back to previous tab (or default to dashboard)
@@ -221,10 +211,10 @@ export default function App() {
       const prevTab = tabHistory[tabHistory.length - 1];
       setTabHistory((hist) => hist.slice(0, -1));
       setCurrentTab(prevTab);
-      syncBrowserHistoryUrl(prevTab);
+      syncBrowserHistoryUrl(prevTab, undefined, true);
     } else if (currentTab !== 'dashboard') {
       setCurrentTab('dashboard');
-      syncBrowserHistoryUrl('dashboard');
+      syncBrowserHistoryUrl('dashboard', undefined, true);
     }
   };
 

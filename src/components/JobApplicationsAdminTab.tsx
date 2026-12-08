@@ -7,6 +7,7 @@ import {
   DEFAULT_FACTORY_SETTINGS,
 } from '../lib/firebase';
 import { formatMoney, formatDateBn, toBengaliNumber } from '../lib/utils';
+import { getPublicAppOrigin } from '../lib/userAuthLinks';
 import { JobApplicationPrintModal } from './JobApplicationPrintModal';
 import { BlankJobApplicationModal } from './BlankJobApplicationModal';
 import { JobApplicationRejectModal } from './JobApplicationRejectModal';
@@ -76,10 +77,7 @@ export const JobApplicationsAdminTab: React.FC<JobApplicationsAdminTabProps> = (
 
   // Permanent Shareable Link
   const getShareableLink = () => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/?mode=apply`;
-    }
-    return '';
+    return `${getPublicAppOrigin()}/?mode=apply`;
   };
 
   const handleCopyLink = () => {

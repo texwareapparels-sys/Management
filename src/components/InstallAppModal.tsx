@@ -18,6 +18,7 @@ import {
   Info,
   Calculator
 } from 'lucide-react';
+import { getPublicAppOrigin } from '../lib/userAuthLinks';
 
 export type InstallAppTarget = 'worker' | 'user' | 'admin';
 
@@ -216,7 +217,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
   const handleCopyLink = () => {
     if (typeof window === 'undefined') return;
-    const origin = window.location.origin;
+    const origin = getPublicAppOrigin();
     const directUrl = `${origin}${targetMeta.path}`;
     navigator.clipboard
       .writeText(directUrl)

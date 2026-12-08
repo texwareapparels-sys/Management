@@ -5,6 +5,28 @@
 
 import { Employee, InvestmentRecord } from '../types';
 
+export const OFFICIAL_PUBLIC_ORIGIN = 'https://management.texwareapparels.com';
+
+/**
+ * Returns the canonical public app origin so all Worker Apply, Worker Login,
+ * User App, and Investor links consistently open from the user's official domain.
+ */
+export function getPublicAppOrigin(customOrigin?: string): string {
+  if (customOrigin) return customOrigin;
+  if (typeof window !== 'undefined') {
+    const host = (window.location.hostname || '').toLowerCase();
+    if (
+      host === 'management.texwareapparels.com' ||
+      host.endsWith('.texwareapparels.com') ||
+      host === 'localhost' ||
+      host === '127.0.0.1'
+    ) {
+      return window.location.origin;
+    }
+  }
+  return OFFICIAL_PUBLIC_ORIGIN;
+}
+
 /**
  * Generates a unique, secure token for a worker's personal login portal.
  */
@@ -25,7 +47,7 @@ export function getWorkerLoginUrl(
   customOrigin?: string
 ): string {
   if (!emp || !emp.workerId) return '';
-  const origin = customOrigin || (typeof window !== 'undefined' ? window.location.origin : '');
+  const origin = getPublicAppOrigin(customOrigin);
   const params = new URLSearchParams();
   params.set('portal', 'texwareworker');
   if (emp.mobile) {
@@ -89,7 +111,7 @@ export function getInvestorLoginUrl(
   customOrigin?: string
 ): string {
   if (!inv) return '';
-  const origin = customOrigin || (typeof window !== 'undefined' ? window.location.origin : '');
+  const origin = getPublicAppOrigin(customOrigin);
   const params = new URLSearchParams();
   params.set('portal', 'texwareinvestment');
   if (inv.agreementNo) {

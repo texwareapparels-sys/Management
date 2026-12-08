@@ -2,6 +2,7 @@ import React, { useState, useEffect, useId } from 'react';
 import { JobApplication, FactorySettings } from '../types';
 import { submitJobApplication, DEFAULT_FACTORY_SETTINGS, loadFactorySettings } from '../lib/firebase';
 import { compressImageFile, compressSignatureImage } from '../lib/imageUtils';
+import { getPublicAppOrigin } from '../lib/userAuthLinks';
 import { JobApplicationPrintModal } from './JobApplicationPrintModal';
 import {
   User,
@@ -198,10 +199,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
 
   // Public Link Generation
   const getShareableLink = () => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/?mode=apply`;
-    }
-    return '';
+    return `${getPublicAppOrigin()}/?mode=apply`;
   };
 
   const handleCopyLink = () => {

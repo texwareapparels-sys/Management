@@ -36,6 +36,7 @@ import {
 import { formatMoney, formatDateBn, getStatusBadge, toBengaliNumber } from '../lib/utils';
 import { calculateEmployeeAttendanceStats, getNewJoinerSalaryPolicy, calculateCombinedPenaltyDays } from '../lib/attendanceUtils';
 import { generateUniqueWorkerId, isWorkerIdUnique, getConflictingWorker } from '../lib/workerIdUtils';
+import { getPublicAppOrigin } from '../lib/userAuthLinks';
 import { printElement } from '../lib/printer';
 import { openInExternalBrowser, isTelegramWebApp, sendSalaryStatusTelegramNotification } from '../lib/telegram';
 import { isAdminSessionStored, persistAdminSession, clearAdminSession } from '../lib/adminSession';
@@ -5176,16 +5177,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareuser/` : ''}
+                  value={`${getPublicAppOrigin()}/texwareuser/`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/texwareuser/`);
-                      showToast('ইউজার অ্যাপ লিংক কপি হয়েছে (বট বা কর্মীদের দিন)');
-                    }
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/texwareuser/`);
+                    showToast('ইউজার অ্যাপ লিংক কপি হয়েছে (বট বা কর্মীদের দিন)');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
                 >
@@ -5213,16 +5212,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/` : ''}
+                  value={`${getPublicAppOrigin()}/`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/`);
-                      showToast('এডমিন লিংক কপি করা হয়েছে');
-                    }
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/`);
+                    showToast('এডমিন লিংক কপি করা হয়েছে');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer"
                 >
@@ -5255,16 +5252,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareworker/` : ''}
+                  value={`${getPublicAppOrigin()}/texwareworker/`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/texwareworker/`);
-                      showToast('✓ সাধারণ পোর্টাল লিংক কপি করা হয়েছে (প্রতিটি শ্রমিকের নিজস্ব আলাদা লিংক পেতে "আলাদা আলাদা লিংক তালিকা দেখুন" বাটনে চাপুন)');
-                    }
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/texwareworker/`);
+                    showToast('✓ সাধারণ পোর্টাল লিংক কপি করা হয়েছে (প্রতিটি শ্রমিকের নিজস্ব আলাদা লিংক পেতে "আলাদা আলাদা লিংক তালিকা দেখুন" বাটনে চাপুন)');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
                 >
@@ -5292,16 +5287,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== 'undefined' ? `${window.location.origin}/texwareinvestment/` : ''}
+                  value={`${getPublicAppOrigin()}/texwareinvestment/`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(`${window.location.origin}/texwareinvestment/`);
-                      showToast('✓ সকল ইনভেস্টরের একক পোর্টাল লিংক (texwareinvestment) কপি করা হয়েছে');
-                    }
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/texwareinvestment/`);
+                    showToast('✓ সকল ইনভেস্টরের একক পোর্টাল লিংক (texwareinvestment) কপি করা হয়েছে');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
                 >
