@@ -1,26 +1,36 @@
 import { useEffect, useState } from 'react';
 
-const ADMIN_SESSION_KEY = 'texware_admin_session';
+const ADMIN_SESSION_KEY = 'texware_admin_session_active';
+const LEGACY_ADMIN_SESSION_KEY = 'texware_admin_session';
 const ADMIN_AUTH_EVENT = 'texware_admin_auth_changed';
 
+let memoryAdminSessionActive = false;
+
 export function isAdminSessionStored(): boolean {
+  if (memoryAdminSessionActive) return true;
   if (typeof window === 'undefined') return false;
   try {
-    const fromLocal = window.localStorage.getItem(ADMIN_SESSION_KEY) === 'true';
-    const fromSession = window.sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
-    if (!fromLocal && fromSession) {
-      window.localStorage.setItem(ADMIN_SESSION_KEY, 'true');
+    // Clear legacy persistent localStorage flag so closed/new visits always enforce password login
+    if (window.localStorage.getItem(LEGACY_ADMIN_SESSION_KEY) !== null) {
+      window.localStorage.removeItem(LEGACY_ADMIN_SESSION_KEY);
     }
-    return fromLocal || fromSession;
+  } catch {}
+  try {
+    const active = window.sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+    if (active) {
+      memoryAdminSessionActive = true;
+    }
+    return active;
   } catch {
-    return false;
+    return memoryAdminSessionActive;
   }
 }
 
 export function persistAdminSession(): void {
+  memoryAdminSessionActive = true;
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(ADMIN_SESSION_KEY, 'true');
+    window.localStorage.removeItem(LEGACY_ADMIN_SESSION_KEY);
   } catch {}
   try {
     window.sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
@@ -31,9 +41,10 @@ export function persistAdminSession(): void {
 }
 
 export function clearAdminSession(): void {
+  memoryAdminSessionActive = false;
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(ADMIN_SESSION_KEY);
+    window.localStorage.removeItem(LEGACY_ADMIN_SESSION_KEY);
   } catch {}
   try {
     window.sessionStorage.removeItem(ADMIN_SESSION_KEY);

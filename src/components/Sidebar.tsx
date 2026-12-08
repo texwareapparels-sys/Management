@@ -21,9 +21,10 @@ import {
   X,
   ChevronRight,
   Activity,
+  LogOut,
 } from 'lucide-react';
 import { AppMode } from './Header';
-import { useAdminSessionActive } from '../lib/adminSession';
+import { useAdminSessionActive, clearAdminSession } from '../lib/adminSession';
 import { toBengaliNumber } from '../lib/utils';
 
 interface SidebarProps {
@@ -245,6 +246,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
           <ChevronRight className="w-3.5 h-3.5 opacity-80 shrink-0" />
         </button>
+
+        {isAdminSessionActive && (
+          <button
+            type="button"
+            onClick={() => {
+              clearAdminSession();
+              onCloseMobile();
+            }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 text-rose-200 border border-rose-500/30 text-[11.5px] font-bold transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>সাইট লক / লগআউট</span>
+          </button>
+        )}
       </div>
     </div>
   );

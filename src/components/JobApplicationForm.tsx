@@ -199,7 +199,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
 
   // Public Link Generation
   const getShareableLink = () => {
-    return `${getPublicAppOrigin()}/?mode=apply`;
+    return `${getPublicAppOrigin()}/apply`;
   };
 
   const handleCopyLink = () => {

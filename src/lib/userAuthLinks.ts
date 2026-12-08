@@ -49,7 +49,6 @@ export function getWorkerLoginUrl(
   if (!emp || !emp.workerId) return '';
   const origin = getPublicAppOrigin(customOrigin);
   const params = new URLSearchParams();
-  params.set('portal', 'texwareworker');
   if (emp.mobile) {
     params.set('mobile', emp.mobile.trim());
   }
@@ -57,7 +56,7 @@ export function getWorkerLoginUrl(
   if (emp.portalToken) {
     params.set('token', emp.portalToken.trim());
   }
-  return `${origin}/texwareworker/?${params.toString()}`;
+  return `${origin}/worker?${params.toString()}`;
 }
 
 /**
@@ -113,11 +112,11 @@ export function getInvestorLoginUrl(
   if (!inv) return '';
   const origin = getPublicAppOrigin(customOrigin);
   const params = new URLSearchParams();
-  params.set('portal', 'texwareinvestment');
   if (inv.agreementNo) {
     params.set('agreementNo', inv.agreementNo.trim());
   } else if (inv.investorCode) {
     params.set('investorCode', inv.investorCode.trim());
   }
-  return `${origin}/texwareinvestment/?${params.toString()}`;
+  const qs = params.toString();
+  return qs ? `${origin}/investor?${qs}` : `${origin}/investor`;
 }

@@ -21,7 +21,9 @@ import { ResignationLetterModal } from './components/ResignationLetterModal';
 import { SuspensionNoticeModal } from './components/SuspensionNoticeModal';
 import { TerminationNoticeModal } from './components/TerminationNoticeModal';
 import { InstallAppModal } from './components/InstallAppModal';
+import { AdminLoginGate } from './components/AdminLoginGate';
 import { Toast } from './components/Toast';
+import { useAdminSessionActive, clearAdminSession } from './lib/adminSession';
 
 interface ResolvedRouteState {
   tab: AppMode;
@@ -67,7 +69,10 @@ function resolveRouteFromLocation(): ResolvedRouteState {
   const isInvestorRoute =
     !isApplyRoute &&
     (pathname.includes('texwareinvestment') ||
+      pathname === '/investor' ||
+      pathname === '/investor/' ||
       hash.includes('texwareinvestment') ||
+      hash === '#investor' ||
       portal === 'texwareinvestment' ||
       portal === 'investor' ||
       mode === 'texwareinvestment' ||
@@ -81,6 +86,7 @@ function resolveRouteFromLocation(): ResolvedRouteState {
       pathname === '/worker' ||
       pathname === '/worker/' ||
       hash.includes('texwareworker') ||
+      hash === '#worker' ||
       portal === 'texwareworker' ||
       portal === 'worker' ||
       mode === 'texwareworker' ||
@@ -95,6 +101,7 @@ function resolveRouteFromLocation(): ResolvedRouteState {
       pathname === '/user' ||
       pathname === '/user/' ||
       hash.includes('texwareuser') ||
+      hash === '#user' ||
       portal === 'texwareuser' ||
       portal === 'user' ||
       mode === 'texwareuser' ||
@@ -110,6 +117,8 @@ function resolveRouteFromLocation(): ResolvedRouteState {
   const tok = params.get('token') || params.get('key') || '';
   const installModal = params.get('install') === '1';
 
+  const cleanPathSegment = pathname.replace(/^\/+|\/+$/g, '');
+
   let resolvedTab: AppMode = 'dashboard';
   let standaloneUser = false;
 
@@ -122,11 +131,11 @@ function resolveRouteFromLocation(): ResolvedRouteState {
   } else if (isUserRoute) {
     resolvedTab = 'user';
     standaloneUser = true;
-  } else if (mode === 'applications' || tab === 'applications') {
+  } else if (mode === 'applications' || tab === 'applications' || cleanPathSegment === 'applications') {
     resolvedTab = 'applications';
-  } else if (mode === 'investment' || tab === 'investment') {
+  } else if (mode === 'investment' || tab === 'investment' || cleanPathSegment === 'investment') {
     resolvedTab = 'investment';
-  } else if (tab === 'user' || tab === 'calculator') {
+  } else if (tab === 'user' || tab === 'calculator' || cleanPathSegment === 'calculator') {
     resolvedTab = 'user';
   } else if (
     tab === 'attendance' ||
@@ -139,7 +148,18 @@ function resolveRouteFromLocation(): ResolvedRouteState {
     tab === 'factory'
   ) {
     resolvedTab = tab as AppMode;
-  } else if (mode === 'admin' || admin === 'true' || admin === '1') {
+  } else if (
+    cleanPathSegment === 'attendance' ||
+    cleanPathSegment === 'salaries' ||
+    cleanPathSegment === 'form' ||
+    cleanPathSegment === 'details' ||
+    cleanPathSegment === 'password' ||
+    cleanPathSegment === 'telegram' ||
+    cleanPathSegment === 'sms' ||
+    cleanPathSegment === 'factory'
+  ) {
+    resolvedTab = cleanPathSegment as AppMode;
+  } else if (mode === 'admin' || admin === 'true' || admin === '1' || cleanPathSegment === 'admin' || cleanPathSegment === 'workers') {
     resolvedTab = 'admin';
   }
 
@@ -155,11 +175,14 @@ function resolveRouteFromLocation(): ResolvedRouteState {
 }
 
 export default function App() {
+  const isAdminAuthenticated = useAdminSessionActive();
   const [initialRoute] = useState<ResolvedRouteState>(() => resolveRouteFromLocation());
   const [currentTab, setCurrentTab] = useState<AppMode>(initialRoute.tab);
   const [tabHistory, setTabHistory] = useState<AppMode[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [employees, setEmployees] = useState<Employee[]>(() => getLocalEmployees());
+  const [employees, setEmployees] = useState<Employee[]>(() =>
+    initialRoute.tab === 'worker' ? getLocalEmployees() : []
+  );
   const [pendingApplicationsCount, setPendingApplicationsCount] = useState<number>(0);
   const [urlWorkerId, setUrlWorkerId] = useState<string>(initialRoute.workerId);
   const [urlInvestorId, setUrlInvestorId] = useState<string>(initialRoute.investorId);
@@ -173,20 +196,52 @@ export default function App() {
   const [isStandaloneUserApp, setIsStandaloneUserApp] = useState<boolean>(initialRoute.isStandaloneUserApp);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const syncBrowserHistoryUrl = (tab: AppMode, standaloneUserOverride?: boolean, isInAppSwitch: boolean = false) => {
+  const getCleanPathForTab = (tab: AppMode, standaloneUserOverride?: boolean): string => {
+    const useStandaloneUser = standaloneUserOverride ?? isStandaloneUserApp;
+    switch (tab) {
+      case 'dashboard':
+        return '/';
+      case 'apply':
+        return '/apply';
+      case 'worker':
+        return '/worker';
+      case 'investor':
+        return '/investor';
+      case 'user':
+        return useStandaloneUser ? '/user' : '/calculator';
+      case 'admin':
+        return '/workers';
+      case 'attendance':
+      case 'salaries':
+      case 'form':
+      case 'details':
+      case 'password':
+      case 'telegram':
+      case 'sms':
+      case 'factory':
+      case 'applications':
+      case 'investment':
+        return `/${tab}`;
+      default:
+        return '/';
+    }
+  };
+
+  const syncBrowserHistoryUrl = (
+    tab: AppMode,
+    standaloneUserOverride?: boolean,
+    pushHistory: boolean = false
+  ) => {
     if (typeof window !== 'undefined') {
       try {
-        const useStandaloneUser = standaloneUserOverride ?? isStandaloneUserApp;
-        if (!isInAppSwitch && tab === 'worker') {
-          window.history.replaceState(null, '', '/texwareworker/');
-        } else if (!isInAppSwitch && tab === 'investor') {
-          window.history.replaceState(null, '', '/texwareinvestment/');
-        } else if (!isInAppSwitch && tab === 'user' && useStandaloneUser) {
-          window.history.replaceState(null, '', '/texwareuser/');
-        } else if (!isInAppSwitch && tab === 'apply') {
-          window.history.replaceState(null, '', '/?mode=apply');
-        } else {
-          window.history.replaceState(null, '', '/');
+        const targetPath = getCleanPathForTab(tab, standaloneUserOverride);
+        const currentPath = window.location.pathname || '/';
+        if (currentPath !== targetPath || window.location.search || window.location.hash) {
+          if (pushHistory && currentPath !== targetPath) {
+            window.history.pushState(null, '', targetPath);
+          } else {
+            window.history.replaceState(null, '', targetPath);
+          }
         }
       } catch {
         // Ignore iframe history errors if any
@@ -194,7 +249,7 @@ export default function App() {
     }
   };
 
-  // Handle tab change and synchronize URL route without full reload
+  // Handle tab change and synchronize clean URL route without full reload
   const handleTabChange = (newTab: AppMode) => {
     setCurrentTab((prev) => {
       if (prev !== newTab) {
@@ -211,10 +266,10 @@ export default function App() {
       const prevTab = tabHistory[tabHistory.length - 1];
       setTabHistory((hist) => hist.slice(0, -1));
       setCurrentTab(prevTab);
-      syncBrowserHistoryUrl(prevTab, undefined, true);
+      syncBrowserHistoryUrl(prevTab, undefined, false);
     } else if (currentTab !== 'dashboard') {
       setCurrentTab('dashboard');
-      syncBrowserHistoryUrl('dashboard', undefined, true);
+      syncBrowserHistoryUrl('dashboard', undefined, false);
     }
   };
 
@@ -264,37 +319,29 @@ export default function App() {
     }
   }, [currentTab, isStandaloneUserApp]);
 
-  // Normalize browser URL on initial mount, subscribe to Firebase RTDB & Init Telegram
+  // Normalize browser URL on initial mount & handle popstate / Telegram init
   useEffect(() => {
     initTelegramWebApp();
     if (typeof window !== 'undefined') {
-      const search = window.location.search || '';
       try {
-        if (initialRoute.tab === 'apply') {
-          if (window.location.pathname.toLowerCase().includes('texwareadmin')) {
-            window.history.replaceState(null, '', `/${search || '?mode=apply'}`);
-          }
-        } else if (initialRoute.tab === 'investor') {
-          window.history.replaceState(null, '', `/texwareinvestment/${search}`);
-        } else if (initialRoute.tab === 'worker') {
-          window.history.replaceState(null, '', `/texwareworker/${search}`);
-        } else if (initialRoute.isStandaloneUserApp) {
-          window.history.replaceState(null, '', `/texwareuser/${search}`);
-        } else {
-          window.history.replaceState(null, '', '/');
+        const targetPath = getCleanPathForTab(initialRoute.tab, initialRoute.isStandaloneUserApp);
+        const sp = new URLSearchParams(window.location.search || '');
+        sp.delete('mode');
+        sp.delete('portal');
+        sp.delete('tab');
+        sp.delete('admin');
+        const cleanedQuery = sp.toString();
+        const keepSearch =
+          (initialRoute.tab === 'worker' || initialRoute.tab === 'investor' || initialRoute.isStandaloneUserApp) &&
+          cleanedQuery
+            ? `?${cleanedQuery}`
+            : '';
+        const desiredUrl = `${targetPath}${keepSearch}`;
+        if (`${window.location.pathname}${window.location.search}` !== desiredUrl) {
+          window.history.replaceState(null, '', desiredUrl);
         }
       } catch { /* noop */ }
     }
-    const unsubscribeEmps = subscribeEmployees((data) => {
-      setEmployees(data);
-    });
-    const unsubscribeApps = subscribeJobApplications((apps) => {
-      const p = apps.filter((a) => a.status === 'pending').length;
-      setPendingApplicationsCount(p);
-    });
-
-    // নিশ্চিত করুন কোনো ডেমো কর্মী বা ডেমো হাজিরা অবশিষ্ট নেই
-    purgeAllDemoData().catch(() => {});
 
     const handlePopState = () => {
       const next = resolveRouteFromLocation();
@@ -304,20 +351,53 @@ export default function App() {
       setUrlInvestorId(next.investorId);
       setUrlMobile(next.mobile);
       setUrlToken(next.token);
-      if (next.tab === 'investor' && typeof window !== 'undefined' && !window.location.pathname.toLowerCase().includes('texwareinvestment')) {
-        try {
-          window.history.replaceState(null, '', `/texwareinvestment/${window.location.search || ''}`);
-        } catch {}
+      if (typeof window !== 'undefined') {
+        const targetPath = getCleanPathForTab(next.tab, next.isStandaloneUserApp);
+        if (window.location.pathname !== targetPath) {
+          try {
+            window.history.replaceState(null, '', `${targetPath}${window.location.search || ''}`);
+          } catch {}
+        }
       }
     };
     window.addEventListener('popstate', handlePopState);
 
     return () => {
-      unsubscribeEmps();
-      unsubscribeApps();
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
+
+  // Subscribe to sensitive employee & application data only when authenticated (or inside Worker Login portal)
+  useEffect(() => {
+    const needsWorkersData = isAdminAuthenticated || currentTab === 'worker';
+    if (!needsWorkersData) {
+      setEmployees([]);
+      setPendingApplicationsCount(0);
+      return;
+    }
+
+    setEmployees(getLocalEmployees());
+    const unsubscribeEmps = subscribeEmployees((data) => {
+      setEmployees(data);
+    });
+
+    let unsubscribeApps = () => {};
+    if (isAdminAuthenticated) {
+      unsubscribeApps = subscribeJobApplications((apps) => {
+        const p = apps.filter((a) => a.status === 'pending').length;
+        setPendingApplicationsCount(p);
+      });
+      // নিশ্চিত করুন কোনো ডেমো কর্মী বা ডেমো হাজিরা অবশিষ্ট নেই
+      purgeAllDemoData().catch(() => {});
+    } else {
+      setPendingApplicationsCount(0);
+    }
+
+    return () => {
+      unsubscribeEmps();
+      unsubscribeApps();
+    };
+  }, [isAdminAuthenticated, currentTab]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -331,12 +411,6 @@ export default function App() {
   const resignedEmployees = cleanEmployees.filter((e) => e.status === 'resigned');
   const suspendedEmployees = cleanEmployees.filter((e) => e.status === 'suspended');
   const terminatedEmployees = cleanEmployees.filter((e) => e.status === 'terminated');
-
-  const isStandalonePortal =
-    currentTab === 'apply' ||
-    currentTab === 'investor' ||
-    currentTab === 'worker' ||
-    (currentTab === 'user' && isStandaloneUserApp);
 
   const renderMainView = () => {
     if (currentTab === 'investor') {
@@ -438,9 +512,28 @@ export default function App() {
     );
   };
 
+  const isSeparatePortal =
+    currentTab === 'apply' ||
+    currentTab === 'investor' ||
+    currentTab === 'worker';
+
+  const requiresAdminGate = !isSeparatePortal && !isAdminAuthenticated;
+
+  if (requiresAdminGate) {
+    return (
+      <>
+        <AdminLoginGate
+          onNavigatePortal={(tab) => handleTabChange(tab)}
+          showToast={showToast}
+        />
+        <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#EEF2F7] text-slate-900">
-      {isStandalonePortal ? (
+      {isSeparatePortal || (currentTab === 'user' && isStandaloneUserApp) ? (
         currentTab === 'investor' ? (
           <main className="w-full min-h-screen">{renderMainView()}</main>
         ) : (
@@ -454,13 +547,25 @@ export default function App() {
                     <p className="text-[11px] text-blue-100">বেতন ক্যালকুলেটর, পে-স্লিপ ও হাজিরা রিপোর্ট</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowInstallModal(true)}
-                  className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition active:scale-95 cursor-pointer"
-                >
-                  📱 ফোনে ইউজার অ্যাপ ইনস্টল করুন
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowInstallModal(true)}
+                    className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition active:scale-95 cursor-pointer"
+                  >
+                    📱 ফোনে ইউজার অ্যাপ ইনস্টল করুন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAdminSession();
+                      showToast('🔒 ওয়েবসাইট লক করা হয়েছে');
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition cursor-pointer"
+                  >
+                    🔒 লক করুন
+                  </button>
+                </div>
               </div>
             )}
             <main>{renderMainView()}</main>

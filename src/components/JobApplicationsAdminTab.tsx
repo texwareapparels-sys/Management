@@ -77,7 +77,7 @@ export const JobApplicationsAdminTab: React.FC<JobApplicationsAdminTabProps> = (
 
   // Permanent Shareable Link
   const getShareableLink = () => {
-    return `${getPublicAppOrigin()}/?mode=apply`;
+    return `${getPublicAppOrigin()}/apply`;
   };
 
   const handleCopyLink = () => {

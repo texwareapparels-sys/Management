@@ -1,10 +1,10 @@
 {
-  "id": "/texwareuser/",
+  "id": "/user",
   "name": "টেক্স ওয়ার ইউজার অ্যাপ",
   "short_name": "বেতন অ্যাপ",
   "description": "কর্মচারীদের বেতন হিসাব ক্যালকুলেটর ও পে-স্লিপ মোবাইল অ্যাপ",
-  "start_url": "/texwareuser/",
-  "scope": "/texwareuser/",
+  "start_url": "/user",
+  "scope": "/user",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#1D63DC",

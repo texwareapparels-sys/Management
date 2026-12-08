@@ -1,10 +1,10 @@
 {
-  "id": "/texwareinvestment/",
+  "id": "/investor",
   "name": "টেক্স ওয়ার ইনভেস্টর অ্যাপ",
   "short_name": "ইনভেস্টর",
   "description": "কারখানা বিনিয়োগকারী অংশীদারদের ব্যক্তিগত পোর্টাল অ্যাপ",
-  "start_url": "/texwareinvestment/",
-  "scope": "/texwareinvestment/",
+  "start_url": "/investor",
+  "scope": "/investor",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#08142E",

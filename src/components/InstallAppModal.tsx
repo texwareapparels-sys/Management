@@ -124,9 +124,9 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   const currentPath = typeof window !== 'undefined' ? (window.location.pathname || '').toLowerCase() : '';
   const currentSearch = typeof window !== 'undefined' ? (window.location.search || '').toLowerCase() : '';
   const currentRouteApp: InstallAppTarget =
-    currentPath.includes('texwareworker') || currentSearch.includes('mode=worker')
+    currentPath.includes('/worker') || currentPath.includes('texwareworker') || currentSearch.includes('mode=worker')
       ? 'worker'
-      : currentPath.includes('texwareuser') || currentSearch.includes('mode=user')
+      : currentPath.includes('/user') || currentPath.includes('texwareuser') || currentSearch.includes('mode=user')
       ? 'user'
       : 'admin';
 
@@ -152,7 +152,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       title: mode === 'worker' && appName ? appName : 'টেক্স ওয়ার শ্রমিক অ্যাপ',
       shortName: 'শ্রমিক অ্যাপ',
       badge: '📱 শ্রমিক অ্যাপ',
-      path: '/texwareworker/',
+      path: '/worker',
       desc:
         mode === 'worker' && appSubtitle
           ? appSubtitle
@@ -164,7 +164,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       title: mode === 'user' && appName ? appName : 'টেক্স ওয়ার ইউজার অ্যাপ',
       shortName: 'বেতন অ্যাপ',
       badge: '🧾 ইউজার অ্যাপ',
-      path: '/texwareuser/',
+      path: '/user',
       desc:
         mode === 'user' && appSubtitle
           ? appSubtitle
@@ -477,7 +477,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <span>একই ফোনে Admin, Worker ও User App ব্যবহারের নিয়ম:</span>
               </div>
               <p className="text-[11px] text-amber-900/90 leading-relaxed">
-                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>মূল ডোমেইন /</b>), শ্রমিক অ্যাপ (<b>/texwareworker/</b>) এবং ইউজার অ্যাপ (<b>/texwareuser/</b>)। তাই একই ফোনে সবগুলো অ্যাপ পাশাপাশি ইনস্টল থাকবে, একটি আরেকটিকে ব্লক করবে না।
+                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>মূল ডোমেইন /</b>), শ্রমিক অ্যাপ (<b>/worker</b>) এবং ইউজার অ্যাপ (<b>/user</b>)। তাই একই ফোনে সবগুলো অ্যাপ পাশাপাশি ইনস্টল থাকবে, একটি আরেকটিকে ব্লক করবে না।
               </p>
               <p className="text-[10.5px] font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1.5 rounded-xl border border-amber-200">
                 💡 আগে যদি পুরনো অ্যাডমিন অ্যাপ ইনস্টল করা থাকে এবং Worker/User অ্যাপ নামাতে &quot;Open in&quot; দেখায়, তবে ফোনের পুরনো অ্যাডমিন অ্যাপটি একবার আনইনস্টল করে নতুন করে ইনস্টল করলেই আর কোনো বাধা থাকবে না।

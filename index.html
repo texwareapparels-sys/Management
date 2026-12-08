@@ -54,7 +54,10 @@
         var isInvestor =
           !isApply &&
           (p.indexOf('texwareinvestment') !== -1 ||
+            p === '/investor' ||
+            p === '/investor/' ||
             h.indexOf('texwareinvestment') !== -1 ||
+            h === '#investor' ||
             sLower.indexOf('portal=texwareinvestment') !== -1 ||
             sLower.indexOf('mode=investor') !== -1 ||
             sLower.indexOf('portal=investor') !== -1);
@@ -66,6 +69,7 @@
             p === '/worker' ||
             p === '/worker/' ||
             h.indexOf('texwareworker') !== -1 ||
+            h === '#worker' ||
             sLower.indexOf('portal=texwareworker') !== -1 ||
             sLower.indexOf('mode=worker') !== -1 ||
             sLower.indexOf('tab=worker') !== -1 ||
@@ -79,58 +83,107 @@
             p === '/user' ||
             p === '/user/' ||
             h.indexOf('texwareuser') !== -1 ||
+            h === '#user' ||
             sLower.indexOf('portal=texwareuser') !== -1 ||
             sLower.indexOf('mode=user') !== -1 ||
             sLower.indexOf('portal=user') !== -1);
 
-        var targetBase = '/';
+        var cleanSeg = p.replace(/^\/+|\/+$/g, '');
+        var knownSectionPaths = {
+          'attendance': '/attendance',
+          'salaries': '/salaries',
+          'workers': '/workers',
+          'admin': '/workers',
+          'applications': '/applications',
+          'investment': '/investment',
+          'calculator': '/calculator',
+          'form': '/form',
+          'details': '/details',
+          'telegram': '/telegram',
+          'sms': '/sms',
+          'factory': '/factory',
+          'password': '/password'
+        };
+
+        var querySectionMatch = '';
+        try {
+          var usp = new URLSearchParams(s);
+          var qMode = (usp.get('mode') || '').toLowerCase();
+          var qTab = (usp.get('tab') || '').toLowerCase();
+          if (knownSectionPaths[qTab]) querySectionMatch = knownSectionPaths[qTab];
+          else if (knownSectionPaths[qMode]) querySectionMatch = knownSectionPaths[qMode];
+        } catch(e) {}
+
+        var targetBase = knownSectionPaths[cleanSeg] || querySectionMatch || '/';
         var manifestHref = '/admin-manifest.webmanifest';
         var pageTitle = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
         var themeColor = '#08142E';
         var appTitle = 'টেক্স এডমিন';
 
         if (isApply) {
-          targetBase = '/';
+          targetBase = '/apply';
           manifestHref = '/admin-manifest.webmanifest';
           pageTitle = 'টেক্স ওয়ার অ্যাপারেলস - অনলাইন চাকরির আবেদন ফরম';
           themeColor = '#08142E';
           appTitle = 'চাকরির আবেদন';
         } else if (isInvestor) {
-          targetBase = '/texwareinvestment/';
+          targetBase = '/investor';
           manifestHref = '/investor-manifest.webmanifest';
           pageTitle = 'টেক্স ওয়ার ইনভেস্টর অ্যাপ';
           themeColor = '#08142E';
           appTitle = 'ইনভেস্টর';
         } else if (isWorker) {
-          targetBase = '/texwareworker/';
+          targetBase = '/worker';
           manifestHref = '/worker-manifest.webmanifest';
           pageTitle = 'টেক্স ওয়ার শ্রমিক অ্যাপ';
           themeColor = '#0f766e';
           appTitle = 'শ্রমিক অ্যাপ';
         } else if (isUser) {
-          targetBase = '/texwareuser/';
+          targetBase = '/user';
           manifestHref = '/user-manifest.webmanifest';
           pageTitle = 'টেক্স ওয়ার ইউজার অ্যাপ - বেতন ক্যালকুলেটর';
           themeColor = '#1D63DC';
           appTitle = 'বেতন অ্যাপ';
         }
 
+        // Clean legacy routing params (mode/portal/tab/admin) while keeping auth params
+        var cleanSearch = s;
+        try {
+          if (s) {
+            var sp = new URLSearchParams(s);
+            sp.delete('mode');
+            sp.delete('portal');
+            sp.delete('tab');
+            sp.delete('admin');
+            var serialized = sp.toString();
+            cleanSearch = serialized ? ('?' + serialized) : '';
+          }
+        } catch(e) {}
+
         // Normalize document URL BEFORE inserting <link rel="manifest">
         if (isApply) {
-          if (p.indexOf('texwareadmin') !== -1) {
+          if (window.location.pathname !== '/apply' || s) {
             try {
-              window.history.replaceState(null, '', '/' + (s || '?mode=apply'));
+              window.history.replaceState(null, '', '/apply');
             } catch(e) {}
           }
         } else if (isInvestor || isWorker || isUser) {
-          if (window.location.pathname !== targetBase) {
+          var desiredPortalUrl = targetBase + cleanSearch + (window.location.hash || '');
+          if (window.location.pathname + s + (window.location.hash || '') !== desiredPortalUrl) {
             try {
-              window.history.replaceState(null, '', targetBase + s + (window.location.hash || ''));
+              window.history.replaceState(null, '', desiredPortalUrl);
             } catch(e) {}
           }
-        } else if (window.location.pathname !== '/') {
+        } else if (targetBase !== '/') {
+          var desiredSectionUrl = targetBase + cleanSearch + (window.location.hash || '');
+          if (window.location.pathname + s + (window.location.hash || '') !== desiredSectionUrl) {
+            try {
+              window.history.replaceState(null, '', desiredSectionUrl);
+            } catch(e) {}
+          }
+        } else if (window.location.pathname !== '/' || cleanSearch !== s) {
           try {
-            window.history.replaceState(null, '', '/' + s + (window.location.hash || ''));
+            window.history.replaceState(null, '', '/' + cleanSearch + (window.location.hash || ''));
           } catch(e) {}
         }
 

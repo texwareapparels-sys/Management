@@ -15,11 +15,12 @@ import {
   Minimize2,
   Calendar,
   User,
+  LogOut,
 } from 'lucide-react';
 import { Employee } from '../types';
 import { isTelegramWebApp, openInExternalBrowser } from '../lib/telegram';
 import { formatDateBn, toBengaliNumber } from '../lib/utils';
-import { useAdminSessionActive } from '../lib/adminSession';
+import { useAdminSessionActive, clearAdminSession } from '../lib/adminSession';
 
 export type AppMode =
   | 'dashboard'
@@ -381,6 +382,19 @@ export const Header: React.FC<HeaderProps> = ({
               {isAdminSessionActive ? 'অ্যাডমিন প্যানেল' : 'অ্যাডমিন লগইন'}
             </span>
           </button>
+
+          {isAdminSessionActive && (
+            <button
+              type="button"
+              id="btnGlobalAdminLock"
+              onClick={() => clearAdminSession()}
+              title="সাইট লক / লগআউট করুন"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">লক</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'texware-pwa-v9';
+const CACHE_NAME = 'texware-pwa-v10';
 
 const PRECACHE_ASSETS = [
   '/',
-  '/texwareworker/',
-  '/texwareuser/',
-  '/texwareinvestment/',
+  '/apply',
+  '/worker',
+  '/user',
+  '/investor',
   '/admin-manifest.webmanifest',
   '/worker-manifest.webmanifest',
   '/user-manifest.webmanifest',
@@ -63,16 +64,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req).catch(() => {
         if (url.pathname.includes('/apply') || url.search.includes('mode=apply') || url.search.includes('tab=apply')) {
-          return caches.match('/').then((res) => res || caches.match(req));
+          return caches.match('/apply').then((res) => res || caches.match('/') || caches.match(req));
         }
-        if (url.pathname.includes('worker')) {
-          return caches.match('/texwareworker/').then((res) => res || caches.match('/'));
+        if (url.pathname === '/worker' || url.pathname === '/worker/' || url.pathname.includes('texwareworker')) {
+          return caches.match('/worker').then((res) => res || caches.match('/'));
         }
-        if (url.pathname.includes('user')) {
-          return caches.match('/texwareuser/').then((res) => res || caches.match('/'));
+        if (url.pathname === '/user' || url.pathname === '/user/' || url.pathname.includes('texwareuser')) {
+          return caches.match('/user').then((res) => res || caches.match('/'));
         }
-        if (url.pathname.includes('investment')) {
-          return caches.match('/texwareinvestment/').then((res) => res || caches.match('/'));
+        if (url.pathname === '/investor' || url.pathname === '/investor/' || url.pathname.includes('texwareinvestment')) {
+          return caches.match('/investor').then((res) => res || caches.match('/'));
         }
         return caches.match('/').then((res) => res || caches.match(req));
       })

@@ -1,10 +1,10 @@
 {
-  "id": "/texwareworker/",
+  "id": "/worker",
   "name": "টেক্স ওয়ার শ্রমিক অ্যাপ",
   "short_name": "শ্রমিক অ্যাপ",
   "description": "টেক্স ওয়ার অ্যাপারেলসের শ্রমিকদের ব্যক্তিগত হাজিরা ও বেতন বিবরণী দেখার মোবাইল অ্যাপ",
-  "start_url": "/texwareworker/",
-  "scope": "/texwareworker/",
+  "start_url": "/worker",
+  "scope": "/worker",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#0f766e",

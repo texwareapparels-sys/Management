@@ -3484,7 +3484,15 @@ export function getLocalAdminSecurity(): AdminSecuritySettings {
   return { ...DEFAULT_ADMIN_SECURITY_SETTINGS };
 }
 
-export function subscribeAdminSecurity(callback: (settings: AdminSecuritySettings) => void): () => void {
+export interface AdminSecurityCloudStatus {
+  cloudChecked: boolean;
+  hasCloudPassword: boolean;
+}
+
+export function subscribeAdminSecurity(
+  callback: (settings: AdminSecuritySettings) => void,
+  onStatus?: (status: AdminSecurityCloudStatus) => void
+): () => void {
   adminSecuritySubscribers.push(callback);
 
   // Emit current local immediately
@@ -3496,6 +3504,10 @@ export function subscribeAdminSecurity(callback: (settings: AdminSecuritySetting
   }
 
   if (!db) {
+    onStatus?.({
+      cloudChecked: true,
+      hasCloudPassword: !initialLocal.isDefaultPassword || initialLocal.passwordChangedAt! > 0,
+    });
     return () => {
       const idx = adminSecuritySubscribers.indexOf(callback);
       if (idx !== -1) adminSecuritySubscribers.splice(idx, 1);
@@ -3527,12 +3539,16 @@ export function subscribeAdminSecurity(callback: (settings: AdminSecuritySetting
             console.error("Admin security subscriber error:", e);
           }
         });
+        onStatus?.({ cloudChecked: true, hasCloudPassword: true });
       } else {
         // If Firebase doesn't have an admin_security record yet,
         // but local already had a custom password, sync it to Firebase immediately!
         const local = getLocalAdminSecurity();
         if (!local.isDefaultPassword && local.adminPassword && local.adminPassword !== '123456') {
           saveAdminSecurity(local.adminPassword, false).catch(() => {});
+          onStatus?.({ cloudChecked: true, hasCloudPassword: true });
+        } else {
+          onStatus?.({ cloudChecked: true, hasCloudPassword: false });
         }
       }
     },
@@ -3541,6 +3557,11 @@ export function subscribeAdminSecurity(callback: (settings: AdminSecuritySetting
       try {
         callback(getLocalAdminSecurity());
       } catch {}
+      const local = getLocalAdminSecurity();
+      onStatus?.({
+        cloudChecked: true,
+        hasCloudPassword: !local.isDefaultPassword || Number(local.passwordChangedAt || 0) > 0,
+      });
     }
   );
 

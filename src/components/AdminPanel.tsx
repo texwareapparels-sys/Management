@@ -39,7 +39,7 @@ import { generateUniqueWorkerId, isWorkerIdUnique, getConflictingWorker } from '
 import { getPublicAppOrigin } from '../lib/userAuthLinks';
 import { printElement } from '../lib/printer';
 import { openInExternalBrowser, isTelegramWebApp, sendSalaryStatusTelegramNotification } from '../lib/telegram';
-import { isAdminSessionStored, persistAdminSession, clearAdminSession } from '../lib/adminSession';
+import { isAdminSessionStored, persistAdminSession, clearAdminSession, useAdminSessionActive } from '../lib/adminSession';
 import { formatLoginDateTimeBn } from '../lib/deviceIp';
 import { AttendanceHub } from './AttendanceHub';
 import { EmployeeAttendanceProfileView } from './EmployeeAttendanceProfileView';
@@ -137,6 +137,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onBack,
 }) => {
   // Auth & Cloud Security state
+  const globalAdminSessionActive = useAdminSessionActive();
   const [adminSecurity, setAdminSecurity] = useState<AdminSecuritySettings>(() => getLocalAdminSecurity());
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return isAdminSessionStored();
@@ -146,6 +147,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const saved = localStorage.getItem('texware_admin_password');
     return !sec.isDefaultPassword || Boolean(saved && saved.trim() !== '123456');
   });
+
+  useEffect(() => {
+    setIsLoggedIn(globalAdminSessionActive);
+  }, [globalAdminSessionActive]);
 
   useEffect(() => {
     const unsub = subscribeAdminSecurity((sec) => {
@@ -576,19 +581,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       showToast('✓ Admin পাসওয়ার্ড ক্লাউড ডেটাবেজে সফলভাবে সেট হয়েছে');
     } catch {
       showToast('পাসওয়ার্ড সেট করতে সমস্যা হয়েছে');
-    }
-  };
-
-  const handleQuickSetupDefault = async () => {
-    try {
-      await saveAdminSecurity('123456', true);
-      persistAdminSession();
-      setHasPasswordSet(true);
-      setIsLoggedIn(true);
-      showToast('ডিফল্ট পাসওয়ার্ড (123456) সেট করে লগইন করা হয়েছে');
-    } catch {
-      persistAdminSession();
-      setIsLoggedIn(true);
     }
   };
 
@@ -2284,20 +2276,6 @@ NID: ${emp.nid || '—'}
                 className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1D63DC] to-[#2563EB] hover:from-blue-600 hover:to-blue-700 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
               >
                 পাসওয়ার্ড সেট করে প্রবেশ করুন
-              </button>
-
-              <div className="relative flex py-1 items-center">
-                <div className="flex-grow border-t border-slate-200"></div>
-                <span className="flex-shrink mx-2 text-[10.5px] text-slate-400">অথবা</span>
-                <div className="flex-grow border-t border-slate-200"></div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleQuickSetupDefault}
-                className="w-full py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 transition-colors cursor-pointer"
-              >
-                ডিফল্ট পাসওয়ার্ড (123456) দিয়ে প্রবেশ করুন
               </button>
             </form>
           ) : (
@@ -5177,13 +5155,13 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={`${getPublicAppOrigin()}/texwareuser/`}
+                  value={`${getPublicAppOrigin()}/user`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/texwareuser/`);
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/user`);
                     showToast('ইউজার অ্যাপ লিংক কপি হয়েছে (বট বা কর্মীদের দিন)');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
@@ -5252,13 +5230,13 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={`${getPublicAppOrigin()}/texwareworker/`}
+                  value={`${getPublicAppOrigin()}/worker`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/texwareworker/`);
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/worker`);
                     showToast('✓ সাধারণ পোর্টাল লিংক কপি করা হয়েছে (প্রতিটি শ্রমিকের নিজস্ব আলাদা লিংক পেতে "আলাদা আলাদা লিংক তালিকা দেখুন" বাটনে চাপুন)');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
@@ -5277,7 +5255,7 @@ NID: ${emp.nid || '—'}
               <div className="flex items-center justify-between mb-1">
                 <label className="font-bold text-slate-800 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                  <span>৪. সকল ইনভেস্টরের সাধারণ লগইন লিংক (Investor Portal: texwareinvestment)</span>
+                  <span>৪. সকল ইনভেস্টরের সাধারণ লগইন লিংক (Investor Portal)</span>
                 </label>
                 <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold border border-emerald-200">
                   ইনভেস্টর পোর্টাল
@@ -5287,14 +5265,14 @@ NID: ${emp.nid || '—'}
                 <input
                   type="text"
                   readOnly
-                  value={`${getPublicAppOrigin()}/texwareinvestment/`}
+                  value={`${getPublicAppOrigin()}/investor`}
                   className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
                 />
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/texwareinvestment/`);
-                    showToast('✓ সকল ইনভেস্টরের একক পোর্টাল লিংক (texwareinvestment) কপি করা হয়েছে');
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/investor`);
+                    showToast('✓ সকল ইনভেস্টরের একক পোর্টাল লিংক (/investor) কপি করা হয়েছে');
                   }}
                   className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
                 >
@@ -5304,6 +5282,41 @@ NID: ${emp.nid || '—'}
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
                 সব বিনিয়োগকারী অংশীদার এই একক লিংক ব্যবহার করে তাদের মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করবেন।
+              </p>
+            </div>
+
+            {/* Online Job Application Link */}
+            <div className="pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-between mb-1">
+                <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-rose-600" />
+                  <span>৫. নতুন শ্রমিক নিয়োগ আবেদন লিংক (Worker Apply)</span>
+                </label>
+                <span className="text-[10px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full font-bold border border-rose-200">
+                  আবেদন ফরম
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`${getPublicAppOrigin()}/apply`}
+                  className="w-full py-2.5 px-3 bg-slate-100 border border-slate-300 rounded-xl text-slate-800 font-mono text-[11px] select-all cursor-text"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${getPublicAppOrigin()}/apply`);
+                    showToast('✓ অনলাইন চাকরির আবেদন লিংক (/apply) কপি করা হয়েছে');
+                  }}
+                  className="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-xs"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>কপি</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                নতুন শ্রমিক নিয়োগের জন্য এই পরিষ্কার লিংকটি শেয়ার করুন — সরাসরি আবেদন ফরম ওপেন হবে।
               </p>
             </div>
 

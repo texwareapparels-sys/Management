@@ -274,7 +274,7 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
     if (sortedCandidates.length === 0 && matchedEmp) {
       setCrossPortalRedirect('worker');
       setLoginError(
-        `⛔ প্রবেশাধিকার সংরক্ষিত: আপনি টেক্স ওয়ার অ্যাপারেলসের একজন শ্রমিক/কর্মচারী (${matchedEmp.name}, আইডি: ${matchedEmp.workerId})।\n\nএটি শুধুমাত্র কারখানা বিনিয়োগকারী (Investor) অংশীদারদের পোর্টাল (texwareinvestment)। শ্রমিকগণ ইনভেস্টমেন্ট সাইটে লগইন করতে পারবেন না।\n\nঅনুগ্রহ করে আপনার নির্ধারিত শ্রমিক পোর্টালে (texwareworker) গিয়ে মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।`
+        `⛔ প্রবেশাধিকার সংরক্ষিত: আপনি টেক্স ওয়ার অ্যাপারেলসের একজন শ্রমিক/কর্মচারী (${matchedEmp.name}, আইডি: ${matchedEmp.workerId})।\n\nএটি শুধুমাত্র কারখানা বিনিয়োগকারী (Investor) অংশীদারদের পোর্টাল (/investor)। শ্রমিকগণ ইনভেস্টমেন্ট সাইটে লগইন করতে পারবেন না।\n\nঅনুগ্রহ করে আপনার নির্ধারিত শ্রমিক পোর্টালে (/worker) গিয়ে মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।`
       );
       return;
     }
@@ -685,7 +685,7 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
               </p>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] font-mono font-bold text-amber-200 mt-2 shadow-inner">
                 <span className="text-amber-300">🔗 একক লগইন লিংক:</span>
-                <span className="text-slate-950 bg-amber-400 px-2 py-0.5 rounded-md font-black tracking-wider">texwareinvestment</span>
+                <span className="text-slate-950 bg-amber-400 px-2 py-0.5 rounded-md font-black tracking-wider">/investor</span>
               </div>
               <p className="text-[11px] text-slate-300 mt-1.5 max-w-xs mx-auto">
                 সকল বিনিয়োগকারী অংশীদার এই একক লিংক ব্যবহার করে তাদের মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করবেন।
@@ -710,12 +710,12 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
                       if (onSwitchToWorkerPortal) {
                         onSwitchToWorkerPortal();
                       } else {
-                        window.location.href = '/texwareworker/';
+                        window.location.href = '/worker';
                       }
                     }}
                     className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95 text-center cursor-pointer"
                   >
-                    <span>👷‍♂️ শ্রমিক পোর্টালে যান (texwareworker)</span>
+                    <span>👷‍♂️ শ্রমিক পোর্টালে যান (/worker)</span>
                   </button>
                 </div>
               )}
