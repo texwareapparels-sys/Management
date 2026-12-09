@@ -423,7 +423,7 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
     { title: 'নতুন কর্মী', subtitle: 'TWA নিবন্ধন', icon: UserPlus, tab: 'form' },
     { title: 'প্রোফাইল প্রিন্ট', subtitle: 'আইডি ও চুক্তি', icon: IdCard, tab: 'details' },
     { title: 'ইনভেস্টমেন্ট', subtitle: 'তহবিল হাব', icon: TrendingUp, tab: 'investment' },
-    { title: 'ইনভেস্টর পোর্টাল', subtitle: 'অংশীদার লগইন', icon: Briefcase, tab: 'investor' },
+    { title: 'ইনভেস্টর পোর্টাল', subtitle: 'অংশীদার লগইন', icon: Briefcase, href: '/investor' },
     { title: 'শ্রমিক পোর্টাল', subtitle: 'শ্রমিক অ্যাপ', icon: UserCheck, href: '/worker' },
     { title: 'নিয়োগ ফরম', subtitle: 'পাবলিক লিংক', icon: FilePlus2, href: '/apply' },
     { title: 'অ্যাপ ইনস্টল', subtitle: 'PWA ডাউনলোড', icon: Smartphone, action: onOpenInstallModal },

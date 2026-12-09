@@ -40,7 +40,7 @@
       "name": "দৈনিক হাজিরা",
       "short_name": "হাজিরা",
       "description": "দৈনিক হাজিরা ও ইন-আউট",
-      "url": "/?tab=attendance",
+      "url": "/attendance",
       "icons": [
         {
           "src": "/icons/icon-192.png",
@@ -52,7 +52,7 @@
       "name": "মাসিক বেতন খাতা",
       "short_name": "বেতন খাতা",
       "description": "কারখানা বেতন ও পে-রোল",
-      "url": "/?tab=salaries",
+      "url": "/salaries",
       "icons": [
         {
           "src": "/icons/icon-192.png",

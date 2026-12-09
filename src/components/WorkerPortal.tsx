@@ -21,6 +21,7 @@ import { formatMoney, formatDateBn, toBengaliNumber, getStatusBadge, toEnglishNu
 import { printElement } from '../lib/printer';
 import { WorkerProfileReadOnly } from './WorkerProfileReadOnly';
 import { InstallAppModal } from './InstallAppModal';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   Shirt,
   User,
@@ -165,6 +166,18 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const { isInstallable, isInstalled, install } = usePWAInstall();
+
+  const handleWorkerAppDownload = async () => {
+    if (isInstallable) {
+      const accepted = await install();
+      if (accepted) {
+        showToast('✓ শ্রমিক ওয়েব অ্যাপ ইনস্টল সম্পন্ন হয়েছে');
+        return;
+      }
+    }
+    setShowInstallModal(true);
+  };
 
   // Target worker identified from personal link query params or entered phone number
   const targetWorker = useMemo(() => {
@@ -1090,16 +1103,31 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
             </button>
 
             {/* Mobile PWA Download & Install Guide Button */}
-            <div className="pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowInstallModal(true)}
-                className="w-full py-3 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-700 to-emerald-700 hover:from-emerald-500 hover:to-teal-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer border border-emerald-300/30"
-              >
-                <Download className="w-4 h-4 text-amber-300" />
-                <span>📱 টেক্স ওয়ার শ্রমিক অ্যাপ ফোনে ডাউনলোড ও ইনস্টল করুন</span>
-              </button>
-            </div>
+            {!isInstalled && (
+              <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={handleWorkerAppDownload}
+                  className="w-full py-3 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-700 to-emerald-700 hover:from-emerald-500 hover:to-teal-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer border border-emerald-300/30"
+                >
+                  <Download className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>
+                    {isInstallable
+                      ? '⚡ ১-ক্লিকে শ্রমিক ওয়েব অ্যাপ ডাউনলোড ও ইনস্টল করুন'
+                      : '📱 টেক্স ওয়ার শ্রমিক অ্যাপ ফোনে ডাউনলোড ও ইনস্টল করুন'}
+                  </span>
+                </button>
+                {isInstallable && (
+                  <button
+                    type="button"
+                    onClick={() => setShowInstallModal(true)}
+                    className="w-full text-center text-[11px] font-semibold text-slate-500 hover:text-teal-700 cursor-pointer transition"
+                  >
+                    ইনস্টল করার নিয়ম বা ব্রাউজার নির্দেশনা দেখুন
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="text-center text-xs text-slate-500 space-y-1">
               <p className="text-[11px] text-slate-600 font-medium">
@@ -1257,15 +1285,17 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
             </button>
 
             {/* ফোনে শ্রমিক অ্যাপ ডাউনলোড ও ইনস্টল বাটন */}
-            <button
-              type="button"
-              onClick={() => setShowInstallModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-100 border border-emerald-400/35 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
-              title="শ্রমিক অ্যাপটি ফোনে ইনস্টল বা ডাউনলোড করার নিয়ম"
-            >
-              <Download className="w-3.5 h-3.5 text-amber-300" />
-              <span>অ্যাপ ইনস্টল</span>
-            </button>
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={handleWorkerAppDownload}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-100 border border-emerald-400/35 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
+                title="শ্রমিক অ্যাপটি ফোনে ইনস্টল বা ডাউনলোড করার নিয়ম"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-300" />
+                <span>অ্যাপ ইনস্টল</span>
+              </button>
+            )}
 
             <button
               type="button"

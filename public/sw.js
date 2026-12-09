@@ -1,4 +1,4 @@
-const CACHE_NAME = 'texware-pwa-v11';
+const CACHE_NAME = 'texware-pwa-v12';
 
 // Precache ONLY static icons, logos, and manifests (never precache HTML shells so deploys never desync hashed CSS/JS)
 const PRECACHE_ASSETS = [

@@ -49,8 +49,11 @@ import {
   History,
   Calculator,
   Check,
-  Layers
+  Layers,
+  Download
 } from 'lucide-react';
+import { InstallAppModal } from './InstallAppModal';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 function normalizePhoneLast10(phone?: string): string {
   const digits = toEnglishNumber(phone || '').replace(/[^0-9]/g, '');
@@ -123,6 +126,19 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
   const [calcPlanDays, setCalcPlanDays] = useState<number>(30);
   const [isClaimingProfit, setIsClaimingProfit] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(Date.now());
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const { isInstallable, isInstalled, install } = usePWAInstall();
+
+  const handleInvestorAppDownload = async () => {
+    if (isInstallable) {
+      const accepted = await install();
+      if (accepted) {
+        showToast('✓ ইনভেস্টর ওয়েব অ্যাপ ইনস্টল সম্পন্ন হয়েছে');
+        return;
+      }
+    }
+    setShowInstallModal(true);
+  };
 
   // Ref for stable subscription access
   const loggedInInvestorIdRef = useRef<string | null>(null);
@@ -778,6 +794,33 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
             </button>
           </form>
 
+          {/* Investor PWA Download & Install Button */}
+          {!isInstalled && (
+            <div className="pt-3 border-t border-slate-800 space-y-1.5 relative z-10">
+              <button
+                type="button"
+                onClick={handleInvestorAppDownload}
+                className="w-full py-3 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-700 to-emerald-700 hover:from-emerald-500 hover:to-teal-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition active:scale-95 cursor-pointer border border-emerald-400/30"
+              >
+                <Download className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>
+                  {isInstallable
+                    ? '⚡ ১-ক্লিকে ইনভেস্টর অ্যাপ ডাউনলোড ও ইনস্টল করুন'
+                    : '📱 টেক্স ওয়ার ইনভেস্টর অ্যাপ ফোনে ডাউনলোড ও ইনস্টল করুন'}
+                </span>
+              </button>
+              {isInstallable && (
+                <button
+                  type="button"
+                  onClick={() => setShowInstallModal(true)}
+                  className="w-full text-center text-[11px] font-semibold text-slate-400 hover:text-amber-300 cursor-pointer transition"
+                >
+                  ইনস্টল করার নিয়ম বা ব্রাউজার নির্দেশনা দেখুন
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Secure System Seal */}
           <div className="pt-3 border-t border-slate-800 text-center text-[10.5px] text-slate-400 space-y-1">
             <div className="flex items-center justify-center gap-1 text-emerald-400 font-bold">
@@ -787,6 +830,15 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
             <p>সকল ডাটা কারখানা সার্ভারে সুরক্ষিতভাবে সংরক্ষিত</p>
           </div>
         </div>
+
+        {/* Investor PWA Install Modal */}
+        <InstallAppModal
+          isOpen={showInstallModal}
+          onClose={() => setShowInstallModal(false)}
+          appName="টেক্স ওয়ার ইনভেস্টর অ্যাপ"
+          appSubtitle="কারখানা বিনিয়োগকারী অংশীদারদের মুনাফা, রসিদ ও হিসাব দেখার মোবাইল অ্যাপ"
+          mode="investor"
+        />
       </div>
     );
   }
@@ -816,6 +868,18 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {!isInstalled && (
+            <button
+              type="button"
+              onClick={handleInvestorAppDownload}
+              className="py-1.5 px-3 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-100 border border-emerald-400/35 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
+              title="ইনভেস্টর অ্যাপ ফোনে ডাউনলোড ও ইনস্টল করুন"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-300" />
+              <span className="hidden sm:inline">অ্যাপ ইনস্টল</span>
+            </button>
+          )}
+
           {/* Apply Withdrawal Button */}
           <button
             type="button"
@@ -2390,6 +2454,15 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
           </div>
         </div>
       )}
+
+      {/* Investor PWA Install Modal */}
+      <InstallAppModal
+        isOpen={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+        appName="টেক্স ওয়ার ইনভেস্টর অ্যাপ"
+        appSubtitle="কারখানা বিনিয়োগকারী অংশীদারদের মুনাফা, রসিদ ও হিসাব দেখার মোবাইল অ্যাপ"
+        mode="investor"
+      />
     </div>
   );
 };

@@ -16,11 +16,12 @@ import {
   Check,
   Globe,
   Info,
-  Calculator
+  Calculator,
+  Briefcase
 } from 'lucide-react';
 import { getPublicAppOrigin } from '../lib/userAuthLinks';
 
-export type InstallAppTarget = 'worker' | 'user' | 'admin';
+export type InstallAppTarget = 'worker' | 'investor' | 'user' | 'admin';
 
 interface InstallAppModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ interface InstallAppModalProps {
   appName?: string;
   appSubtitle?: string;
   mode?: InstallAppTarget;
+  allowAppSwitcher?: boolean;
 }
 
 export const InstallAppModal: React.FC<InstallAppModalProps> = ({
@@ -35,7 +37,8 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   onClose,
   appName,
   appSubtitle,
-  mode = 'worker'
+  mode = 'worker',
+  allowAppSwitcher = true
 }) => {
   const [selectedApp, setSelectedApp] = useState<InstallAppTarget>(mode);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => {
@@ -51,11 +54,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   // Keep selectedApp synchronized with incoming mode prop when modal opens
   useEffect(() => {
     if (isOpen) {
-      if (mode === 'worker') {
-        setSelectedApp('worker');
-      } else if (mode === 'user') {
-        setSelectedApp('user');
-      }
+      setSelectedApp(mode);
     }
   }, [isOpen, mode]);
 
@@ -126,12 +125,14 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   const currentRouteApp: InstallAppTarget =
     currentPath.includes('/worker') || currentPath.includes('texwareworker') || currentSearch.includes('mode=worker')
       ? 'worker'
+      : currentPath.includes('/investor') || currentPath.includes('texwareinvestment') || currentSearch.includes('mode=investor') || currentSearch.includes('portal=investor')
+      ? 'investor'
       : currentPath.includes('/user') || currentPath.includes('texwareuser') || currentSearch.includes('mode=user')
       ? 'user'
       : 'admin';
 
   const activeApp: InstallAppTarget =
-    mode === 'worker' ? 'worker' : mode === 'user' ? 'user' : selectedApp;
+    mode === 'admin' && allowAppSwitcher ? selectedApp : mode;
 
   const isViewingCurrentRoute = activeApp === currentRouteApp;
   const isCurrentAppInstalled = isInstalled && isViewingCurrentRoute;
@@ -160,6 +161,18 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       headerBg: 'bg-gradient-to-r from-teal-800 via-emerald-800 to-cyan-900',
       accentClass: 'bg-white text-teal-800 border-t-2 border-teal-600 shadow-xs'
     },
+    investor: {
+      title: mode === 'investor' && appName ? appName : 'টেক্স ওয়ার ইনভেস্টর অ্যাপ',
+      shortName: 'ইনভেস্টর',
+      badge: '💼 ইনভেস্টর অ্যাপ',
+      path: '/investor',
+      desc:
+        mode === 'investor' && appSubtitle
+          ? appSubtitle
+          : 'কারখানা বিনিয়োগকারী অংশীদারদের মুনাফা, রসিদ ও হিসাব দেখার ব্যক্তিগত অ্যাপ',
+      headerBg: 'bg-gradient-to-r from-[#08142E] via-[#132B63] to-amber-900',
+      accentClass: 'bg-white text-amber-800 border-t-2 border-amber-500 shadow-xs'
+    },
     user: {
       title: mode === 'user' && appName ? appName : 'টেক্স ওয়ার ইউজার অ্যাপ',
       shortName: 'বেতন অ্যাপ',
@@ -173,11 +186,14 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       accentClass: 'bg-white text-blue-700 border-t-2 border-blue-600 shadow-xs'
     },
     admin: {
-      title: 'টেক্স ওয়ার অ্যাডমিন অ্যাপ',
+      title: mode === 'admin' && appName ? appName : 'টেক্স ওয়ার অ্যাডমিন অ্যাপ',
       shortName: 'টেক্স এডমিন',
       badge: '👔 অ্যাডমিন অ্যাপ',
       path: '/',
-      desc: 'কারখানা পরিচালনা, বেতন হিসাব ও এইচআর ব্যবস্থাপনা পোর্টাল',
+      desc:
+        mode === 'admin' && appSubtitle
+          ? appSubtitle
+          : 'কারখানা পরিচালনা, বেতন হিসাব ও এইচআর ব্যবস্থাপনা পোর্টাল',
       headerBg: 'bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900',
       accentClass: 'bg-white text-indigo-800 border-t-2 border-indigo-600 shadow-xs'
     }
@@ -185,6 +201,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
   const targetMeta = appMetaMap[activeApp];
   const isWorkerSelected = activeApp === 'worker';
+  const isInvestorSelected = activeApp === 'investor';
 
   const handleInstallClick = async () => {
     if (!isViewingCurrentRoute) {
@@ -302,14 +319,14 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
             </div>
           )}
 
-          {/* Multi-App Switcher (Admin mode shows Worker, User & Admin with separate scopes) */}
-          {mode === 'admin' && (
+          {/* Multi-App Switcher (Admin mode shows Worker, Investor, User & Admin with separate scopes) */}
+          {mode === 'admin' && allowAppSwitcher && (
             <div className="mt-4 pt-3 border-t border-white/20">
               <p className="text-[11px] font-bold text-amber-300 flex items-center gap-1 mb-2">
                 <Layers className="w-3.5 h-3.5" />
-                <span>একই ফোনে তিনটি অ্যাপই আলাদা আলাদা ইনস্টল করতে পারবেন:</span>
+                <span>একই ফোনে প্রতিটি পোর্টালের অ্যাপ আলাদাভাবে ইনস্টল করতে পারবেন:</span>
               </p>
-              <div className="grid grid-cols-3 gap-1.5 bg-black/25 p-1 rounded-2xl border border-white/15">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-black/25 p-1 rounded-2xl border border-white/15">
                 <button
                   type="button"
                   onClick={() => setSelectedApp('worker')}
@@ -324,6 +341,18 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setSelectedApp('investor')}
+                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                    activeApp === 'investor'
+                      ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                      : 'text-slate-200 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Briefcase className="w-3.5 h-3.5 shrink-0" />
+                  <span>২. ইনভেস্টর</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSelectedApp('user')}
                   className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
                     activeApp === 'user'
@@ -332,7 +361,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                   }`}
                 >
                   <Calculator className="w-3.5 h-3.5 shrink-0" />
-                  <span>২. ইউজার</span>
+                  <span>৩. ইউজার</span>
                 </button>
                 <button
                   type="button"
@@ -344,7 +373,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>৩. অ্যাডমিন</span>
+                  <span>৪. অ্যাডমিন</span>
                 </button>
               </div>
             </div>
@@ -470,17 +499,17 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           </div>
 
           {/* Explanation Card */}
-          {mode === 'admin' ? (
+          {mode === 'admin' && allowAppSwitcher ? (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-950 space-y-1.5">
               <div className="font-bold flex items-center gap-1.5 text-xs text-amber-900">
                 <Layers className="w-3.5 h-3.5 text-amber-700" />
-                <span>একই ফোনে Admin, Worker ও User App ব্যবহারের নিয়ম:</span>
+                <span>একই ফোনে Admin, Worker, Investor ও User App ব্যবহারের নিয়ম:</span>
               </div>
               <p className="text-[11px] text-amber-900/90 leading-relaxed">
-                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>মূল ডোমেইন /</b>), শ্রমিক অ্যাপ (<b>/worker</b>) এবং ইউজার অ্যাপ (<b>/user</b>)। তাই একই ফোনে সবগুলো অ্যাপ পাশাপাশি ইনস্টল থাকবে, একটি আরেকটিকে ব্লক করবে না।
+                প্রতিটি অ্যাপের স্কোপ ও আইডি সম্পূর্ণ আলাদা রাখা হয়েছে—অ্যাডমিন অ্যাপ (<b>/</b>), শ্রমিক অ্যাপ (<b>/worker</b>), ইনভেস্টর অ্যাপ (<b>/investor</b>) এবং ইউজার অ্যাপ (<b>/user</b>)। তাই যে যার লগইন পোর্টালে গিয়ে নিজের অ্যাপটি আলাদাভাবে ডাউনলোড ও ইনস্টল করতে পারবেন।
               </p>
               <p className="text-[10.5px] font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1.5 rounded-xl border border-amber-200">
-                💡 আগে যদি পুরনো অ্যাডমিন অ্যাপ ইনস্টল করা থাকে এবং Worker/User অ্যাপ নামাতে &quot;Open in&quot; দেখায়, তবে ফোনের পুরনো অ্যাডমিন অ্যাপটি একবার আনইনস্টল করে নতুন করে ইনস্টল করলেই আর কোনো বাধা থাকবে না।
+                💡 আগে যদি পুরনো অ্যাডমিন অ্যাপ ইনস্টল করা থাকে এবং Worker/Investor/User অ্যাপ নামাতে &quot;Open in&quot; দেখায়, তবে ফোনের পুরনো অ্যাডমিন অ্যাপটি একবার আনইনস্টল করে নতুন করে ইনস্টল করলেই আর কোনো বাধা থাকবে না।
               </p>
             </div>
           ) : (
@@ -667,7 +696,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
               <li>প্লে-স্টোরের কোনো ঝামেলা ছাড়াই সরাসরি গুগল ক্রোম প্রযুক্তির আসল অ্যাপ।</li>
               <li>হোম স্ক্রিনে সরাসরি কারখানার গোল লোগো থাকবে (কোনো ব্লু কালার বা ডিফল্ট আইকন নয়)।</li>
               <li>ব্রাউজারের অ্যাড্রেস বার ছাড়া ফুল-স্ক্রিন অ্যাপ মোডে চলবে।</li>
-              <li>{isWorkerSelected ? 'এক ক্লিকেই যেকোনো সময় নিজের হাজিরা, ওটি ও বেতন বিবরণী দেখা যাবে।' : 'একই ফোনে প্রতিটি পোর্টাল আলাদা স্বতন্ত্র অ্যাপ হিসেবে চালাতে পারবেন।'}</li>
+              <li>{isWorkerSelected ? 'এক ক্লিকেই যেকোনো সময় নিজের হাজিরা, ওটি ও বেতন বিবরণী দেখা যাবে।' : isInvestorSelected ? 'এক ক্লিকেই যেকোনো সময় নিজের বিনিয়োগ, মুনাফা ও লেনদেন বিবরণী দেখা যাবে।' : 'একই ফোনে প্রতিটি পোর্টাল আলাদা স্বতন্ত্র অ্যাপ হিসেবে চালাতে পারবেন।'}</li>
             </ul>
           </div>
         </div>

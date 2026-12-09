@@ -11,6 +11,7 @@ import {
   Briefcase,
   FilePlus2,
   Loader2,
+  Download,
 } from 'lucide-react';
 import { AdminSecuritySettings } from '../types';
 import {
@@ -21,6 +22,8 @@ import {
 } from '../lib/firebase';
 import { persistAdminSession } from '../lib/adminSession';
 import { AppMode } from './Header';
+import { InstallAppModal } from './InstallAppModal';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface AdminLoginGateProps {
   onSuccess?: () => void;
@@ -65,6 +68,19 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
 
   const [cloudReachable, setCloudReachable] = useState<boolean>(true);
   const [isVerifyingLogin, setIsVerifyingLogin] = useState<boolean>(false);
+  const [showInstallModal, setShowInstallModal] = useState<boolean>(false);
+  const { isInstallable, isInstalled, install } = usePWAInstall();
+
+  const handleAdminAppDownload = async () => {
+    if (isInstallable) {
+      const accepted = await install();
+      if (accepted) {
+        showToast('✓ অ্যাডমিন ওয়েব অ্যাপ ইনস্টল সম্পন্ন হয়েছে');
+        return;
+      }
+    }
+    setShowInstallModal(true);
+  };
 
   useEffect(() => {
     let settled = false;
@@ -409,9 +425,36 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
             </form>
           )}
 
+          {/* Admin Web App (PWA) Download & Install Button */}
+          {!isInstalled && (
+            <div className="mt-4 pt-3.5 border-t border-slate-200 space-y-1.5">
+              <button
+                type="button"
+                onClick={handleAdminAppDownload}
+                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-700 to-emerald-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-95 cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>
+                  {isInstallable
+                    ? '⚡ ১-ক্লিকে অ্যাডমিন ওয়েব অ্যাপ ডাউনলোড ও ইনস্টল করুন'
+                    : '📱 অ্যাডমিন ওয়েব অ্যাপ ফোনে ডাউনলোড ও ইনস্টল করুন'}
+                </span>
+              </button>
+              {isInstallable && (
+                <button
+                  type="button"
+                  onClick={() => setShowInstallModal(true)}
+                  className="w-full text-center text-[11px] font-semibold text-slate-500 hover:text-blue-700 cursor-pointer transition"
+                >
+                  ইনস্টল নির্দেশিকা বা লিংক দেখুন
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Discreet links for standalone public/worker/investor portals */}
           {onNavigatePortal && (
-            <div className="mt-5 pt-4 border-t border-slate-200">
+            <div className="mt-4 pt-4 border-t border-slate-200">
               <p className="text-[10.5px] font-semibold text-slate-400 text-center mb-2.5">
                 অন্যান্য পৃথক পোর্টাল (শুধুমাত্র নির্ধারিত ব্যবহারকারীদের জন্য)
               </p>
@@ -434,14 +477,15 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
                   <FilePlus2 className="w-3.5 h-3.5 text-rose-600" />
                   <span>নিয়োগ আবেদন</span>
                 </a>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePortal('investor')}
+                <a
+                  href="/investor"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="py-2 px-2 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[11px] font-semibold text-slate-700 flex flex-col items-center gap-1 transition cursor-pointer"
                 >
                   <Briefcase className="w-3.5 h-3.5 text-blue-600" />
                   <span>ইনভেস্টর</span>
-                </button>
+                </a>
               </div>
             </div>
           )}
@@ -451,6 +495,15 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
       <p className="relative z-10 mt-4 text-[11px] text-slate-400 text-center">
         © টেক্স ওয়ার অ্যাপারেলস · শুধুমাত্র অনুমোদিত অ্যাডমিন ও এইচআর প্রবেশাধিকার
       </p>
+
+      <InstallAppModal
+        isOpen={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+        appName="টেক্স ওয়ার অ্যাডমিন অ্যাপ"
+        appSubtitle="কারখানা পরিচালনা, বেতন হিসাব ও এইচআর ব্যবস্থাপনা পোর্টাল"
+        mode="admin"
+        allowAppSwitcher={false}
+      />
     </div>
   );
 };

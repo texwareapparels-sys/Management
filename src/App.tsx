@@ -667,7 +667,15 @@ export default function App() {
       <InstallAppModal
         isOpen={showInstallModal}
         onClose={() => setShowInstallModal(false)}
-        mode={currentTab === 'worker' ? 'worker' : isStandaloneUserApp ? 'user' : 'admin'}
+        mode={
+          currentTab === 'worker'
+            ? 'worker'
+            : currentTab === 'investor'
+            ? 'investor'
+            : isStandaloneUserApp
+            ? 'user'
+            : 'admin'
+        }
       />
 
       {/* Global Toast */}
