@@ -122,7 +122,7 @@ export const BlankJobApplicationModal: React.FC<BlankJobApplicationModalProps> =
         </div>
 
         {/* Scrollable Printable Document View */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-100 flex justify-center">
+        <div className="flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-5 bg-slate-100">
           {/* Printable A4 Paper */}
           <div
             ref={printAreaRef}
@@ -169,8 +169,25 @@ export const BlankJobApplicationModal: React.FC<BlankJobApplicationModalProps> =
               </div>
             </div>
 
-            {/* Photos & Application Meta Corner */}
-            <div className="flex gap-3 items-start justify-between mb-2.5 pb-2 border-b border-slate-200">
+            {/* Photos & Application Meta Corner (Photos on Left Side) */}
+            <div className="flex flex-row gap-3 items-start justify-between mb-2.5 pb-2 border-b border-slate-200">
+              {/* Photos Boxes (LEFT SIDE) */}
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="w-22 h-26 border-2 border-dashed border-slate-400 rounded-sm bg-slate-50 flex flex-col items-center justify-center p-1 text-center">
+                  <User className="w-6 h-6 text-slate-400 mb-0.5" />
+                  <span className="text-[8.5px] font-bold text-slate-600 leading-tight">
+                    আবেদনকারীর পাসপোর্ট ছবি<br />(১ কপি আঠা দিয়ে লাগান)
+                  </span>
+                </div>
+
+                <div className="w-20 h-26 border-2 border-dashed border-slate-300 rounded-sm bg-slate-50 flex flex-col items-center justify-center p-1 text-center">
+                  <User className="w-5 h-5 text-slate-400 mb-0.5" />
+                  <span className="text-[8.5px] font-bold text-slate-500 leading-tight">
+                    অভিভাবকের ছবি<br />(১ কপি)
+                  </span>
+                </div>
+              </div>
+
               <div className="flex-1 space-y-1.5 text-xs">
                 <div className="p-2 bg-slate-50 border border-slate-300 rounded text-[10px] text-slate-700 leading-snug">
                   <span className="font-bold text-slate-900 block mb-0.5">সাধারণ নির্দেশনাবলী:</span>
@@ -187,23 +204,6 @@ export const BlankJobApplicationModal: React.FC<BlankJobApplicationModalProps> =
                     <span className="text-slate-600 font-bold text-[11px]">সেকশন/বিভাগ:</span>{' '}
                     <span className="text-slate-400 font-mono">............................................</span>
                   </div>
-                </div>
-              </div>
-
-              {/* Photos Boxes */}
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="w-22 h-26 border-2 border-dashed border-slate-400 rounded-sm bg-slate-50 flex flex-col items-center justify-center p-1 text-center">
-                  <User className="w-6 h-6 text-slate-400 mb-0.5" />
-                  <span className="text-[8.5px] font-bold text-slate-600 leading-tight">
-                    আবেদনকারীর পাসপোর্ট ছবি<br />(১ কপি আঠা দিয়ে লাগান)
-                  </span>
-                </div>
-
-                <div className="w-20 h-26 border-2 border-dashed border-slate-300 rounded-sm bg-slate-50 flex flex-col items-center justify-center p-1 text-center">
-                  <User className="w-5 h-5 text-slate-400 mb-0.5" />
-                  <span className="text-[8.5px] font-bold text-slate-500 leading-tight">
-                    অভিভাবকের ছবি<br />(১ কপি)
-                  </span>
                 </div>
               </div>
             </div>

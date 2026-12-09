@@ -1880,8 +1880,23 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                     </p>
                   </div>
 
-                  {/* ২য় পক্ষ: বিনিয়োগকারী */}
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row gap-4">
+                  {/* ২য় পক্ষ: বিনিয়োগকারী (ছবি বাম পাশে) */}
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-row items-start gap-4">
+                    {/* Investor Photo Box (LEFT SIDE) */}
+                    <div className="w-24 h-28 border-2 border-dashed border-slate-400 bg-white rounded-lg flex flex-col items-center justify-center shrink-0 self-start overflow-hidden">
+                      {selectedAgreementDoc.investorPhotoUrl ? (
+                        <img
+                          src={selectedAgreementDoc.investorPhotoUrl}
+                          alt={selectedAgreementDoc.investorName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-slate-400 text-center p-1">
+                          বিনিয়োগকারীর পাসপোর্ট সাইজ ছবি
+                        </span>
+                      )}
+                    </div>
+
                     <div className="flex-1 space-y-1">
                       <p className="font-black text-slate-950 mb-1 text-sm">
                         ২য় পক্ষ (বিনিয়োগকারী অংশীদার):
@@ -1907,21 +1922,6 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                       <p className="text-slate-700 mt-1 italic">
                         যিনি পরবর্তীতে এই চুক্তিতে <b>"২য় পক্ষ বা বিনিয়োগকারী"</b> হিসেবে গণ্য হইবেন।
                       </p>
-                    </div>
-
-                    {/* Investor Photo Box */}
-                    <div className="w-24 h-28 border-2 border-dashed border-slate-400 bg-white rounded-lg flex flex-col items-center justify-center shrink-0 self-center sm:self-start overflow-hidden">
-                      {selectedAgreementDoc.investorPhotoUrl ? (
-                        <img
-                          src={selectedAgreementDoc.investorPhotoUrl}
-                          alt={selectedAgreementDoc.investorName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-[10px] text-slate-400 text-center p-1">
-                          বিনিয়োগকারীর পাসপোর্ট সাইজ ছবি
-                        </span>
-                      )}
                     </div>
                   </div>
 
