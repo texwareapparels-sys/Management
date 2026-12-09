@@ -2769,30 +2769,7 @@ NID: ${emp.nid || '—'}
                     key={emp.id}
                     className="p-3.5 rounded-xl border border-slate-200/90 hover:border-slate-300 bg-white transition-colors"
                   >
-                    <div className="flex items-start gap-3">
-                      {emp.photoUrl ? (
-                        <img
-                          src={emp.photoUrl}
-                          alt={emp.name}
-                          className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <div className={`w-11 h-11 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 border ${
-                          emp.status === 'active'
-                            ? 'bg-slate-900 text-teal-300 border-slate-900'
-                            : emp.status === 'resigned'
-                            ? 'bg-rose-50 text-rose-800 border-rose-200'
-                            : emp.status === 'suspended'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-slate-100 text-slate-700 border-slate-200'
-                        }`}>
-                          {emp.name.charAt(0)}
-                        </div>
-                      )}
-
+                    <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap justify-between">
                           <div className="flex items-center gap-2 min-w-0">
@@ -3025,6 +3002,29 @@ NID: ${emp.nid || '—'}
                           </div>
                         )}
                       </div>
+
+                      {emp.photoUrl ? (
+                        <img
+                          src={emp.photoUrl}
+                          alt={emp.name}
+                          className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className={`w-11 h-11 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 border ${
+                          emp.status === 'active'
+                            ? 'bg-slate-900 text-teal-300 border-slate-900'
+                            : emp.status === 'resigned'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : emp.status === 'suspended'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
+                        }`}>
+                          {emp.name.charAt(0)}
+                        </div>
+                      )}
                     </div>
 
                     {/* Action Bar */}
@@ -4216,21 +4216,7 @@ NID: ${emp.nid || '—'}
               <label className="block font-bold text-slate-700">
                 শ্রমিকের ছবি (চুক্তিপত্র ও আইডি কার্ডে ব্যবহৃত হবে)
               </label>
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                {formPhotoUrl ? (
-                  <img
-                    src={formPhotoUrl}
-                    alt="Preview"
-                    className="w-16 h-16 rounded-full object-cover border-2 border-blue-400 shadow-xs shrink-0"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-slate-200 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
-                    <Camera className="w-6 h-6" />
-                  </div>
-                )}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex-1 w-full space-y-1.5">
                   <div className="flex items-center gap-2">
                     <label className="py-2 px-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 shadow-2xs">
@@ -4274,6 +4260,20 @@ NID: ${emp.nid || '—'}
                     className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
                   />
                 </div>
+                {formPhotoUrl ? (
+                  <img
+                    src={formPhotoUrl}
+                    alt="Preview"
+                    className="w-16 h-16 rounded-full object-cover border-2 border-blue-400 shadow-xs shrink-0"
+                    onError={(e) => {
+                      (e.target as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-full bg-slate-200 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
+                    <Camera className="w-6 h-6" />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -4599,7 +4599,7 @@ NID: ${emp.nid || '—'}
               ref={profilePrintRef}
               className="border border-slate-200 rounded-xl overflow-hidden shadow-xs bg-white"
             >
-              <div className="bg-gradient-to-b from-slate-50 to-white p-5 text-center border-b border-slate-200">
+              <div className="bg-gradient-to-b from-slate-50 to-white p-5 border-b border-slate-200">
                 {/* Hidden photo input */}
                 <input
                   type="file"
@@ -4617,50 +4617,54 @@ NID: ${emp.nid || '—'}
                   onChange={handleProfileSignatureUpload}
                 />
 
-                <div className="relative inline-block mx-auto mb-2 group">
-                  {selectedDetailEmp.photoUrl ? (
-                    <img
-                      src={selectedDetailEmp.photoUrl}
-                      alt={selectedDetailEmp.name}
-                      onClick={() => setZoomedPhotoEmp(selectedDetailEmp)}
-                      className="w-24 h-24 rounded-full object-cover border-3 border-white shadow-md cursor-pointer hover:scale-105 transition"
-                      title="ছবি বড় করে দেখতে চাপুন"
-                    />
-                  ) : (
-                    <div
-                      onClick={() => profilePhotoInputRef.current?.click()}
-                      className="w-24 h-24 rounded-full bg-slate-900 text-white text-3xl font-black flex items-center justify-center shadow-sm cursor-pointer hover:bg-slate-800 transition-colors"
-                      title="ছবি যোগ করতে চাপুন"
-                    >
-                      {selectedDetailEmp.name.charAt(0)}
+                <div className="flex items-center justify-between gap-4 text-left">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base sm:text-lg font-black text-slate-900">{selectedDetailEmp.name}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {selectedDetailEmp.designation} • {selectedDetailEmp.department || 'সাধারণ'}
+                    </p>
+                    <div className="mt-1.5">
+                      <span
+                        className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                          getStatusBadge(selectedDetailEmp.status).bg
+                        }`}
+                      >
+                        {getStatusBadge(selectedDetailEmp.status).label}
+                      </span>
                     </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => profilePhotoInputRef.current?.click()}
-                    className="no-print absolute bottom-0 right-0 p-1.5 rounded-full bg-slate-900 text-white hover:bg-black shadow-md border-2 border-white cursor-pointer transition active:scale-90"
-                    title="শ্রমিকের ছবি যুক্ত / পরিবর্তন করুন"
-                  >
-                    <Camera className="w-3.5 h-3.5 text-amber-400" />
-                  </button>
-                </div>
+                  </div>
 
-                <h3 className="text-base font-black text-slate-900">{selectedDetailEmp.name}</h3>
-                <p className="text-xs text-slate-500">
-                  {selectedDetailEmp.designation} • {selectedDetailEmp.department || 'সাধারণ'}
-                </p>
-                <div className="mt-1">
-                  <span
-                    className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                      getStatusBadge(selectedDetailEmp.status).bg
-                    }`}
-                  >
-                    {getStatusBadge(selectedDetailEmp.status).label}
-                  </span>
+                  <div className="relative inline-block shrink-0 group">
+                    {selectedDetailEmp.photoUrl ? (
+                      <img
+                        src={selectedDetailEmp.photoUrl}
+                        alt={selectedDetailEmp.name}
+                        onClick={() => setZoomedPhotoEmp(selectedDetailEmp)}
+                        className="w-24 h-24 rounded-full object-cover border-3 border-white shadow-md cursor-pointer hover:scale-105 transition"
+                        title="ছবি বড় করে দেখতে চাপুন"
+                      />
+                    ) : (
+                      <div
+                        onClick={() => profilePhotoInputRef.current?.click()}
+                        className="w-24 h-24 rounded-full bg-slate-900 text-white text-3xl font-black flex items-center justify-center shadow-sm cursor-pointer hover:bg-slate-800 transition-colors"
+                        title="ছবি যোগ করতে চাপুন"
+                      >
+                        {selectedDetailEmp.name.charAt(0)}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => profilePhotoInputRef.current?.click()}
+                      className="no-print absolute bottom-0 right-0 p-1.5 rounded-full bg-slate-900 text-white hover:bg-black shadow-md border-2 border-white cursor-pointer transition active:scale-90"
+                      title="শ্রমিকের ছবি যুক্ত / পরিবর্তন করুন"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-amber-400" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Quick actions for profile: photo, signature and contract letter */}
-                <div className="mt-3 flex items-center justify-center gap-2 flex-wrap no-print">
+                <div className="mt-3 flex items-center justify-start gap-2 flex-wrap no-print">
                   <button
                     type="button"
                     onClick={() => profilePhotoInputRef.current?.click()}

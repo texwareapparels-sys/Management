@@ -1136,26 +1136,8 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           {/* Worker Info */}
-          <div className="flex items-center gap-3.5">
-            <div
-              onClick={() => setShowPhotoModal(true)}
-              className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl bg-slate-800/90 border-2 border-blue-400/50 overflow-hidden shrink-0 flex items-center justify-center shadow-lg relative group cursor-pointer hover:border-amber-400 transition"
-              title="ছবি বড় করে ও পূর্ণাঙ্গ পরিচয়পত্র দেখতে চাপুন"
-            >
-              {loggedInWorker.photoUrl ? (
-                <img
-                  src={loggedInWorker.photoUrl}
-                  alt={loggedInWorker.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition"
-                />
-              ) : (
-                <User className="w-8 h-8 text-blue-300" />
-              )}
-              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white">
-                <Maximize2 className="w-4 h-4 text-white" />
-              </div>
-            </div>
-            <div>
+          <div className="flex items-center justify-between gap-3.5 flex-1 min-w-0">
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">{loggedInWorker.name}</h2>
                 <span className="font-mono font-black text-xs px-2.5 py-0.5 rounded-lg bg-[#1D63DC]/50 text-blue-100 border border-blue-400/40">
@@ -1189,6 +1171,24 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
                   <User className="w-3 h-3" />
                   <span>একনজরে পূর্ণাঙ্গ প্রোফাইল তথ্য</span>
                 </button>
+              </div>
+            </div>
+            <div
+              onClick={() => setShowPhotoModal(true)}
+              className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl bg-slate-800/90 border-2 border-blue-400/50 overflow-hidden shrink-0 flex items-center justify-center shadow-lg relative group cursor-pointer hover:border-amber-400 transition"
+              title="ছবি বড় করে ও পূর্ণাঙ্গ পরিচয়পত্র দেখতে চাপুন"
+            >
+              {loggedInWorker.photoUrl ? (
+                <img
+                  src={loggedInWorker.photoUrl}
+                  alt={loggedInWorker.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition"
+                />
+              ) : (
+                <User className="w-8 h-8 text-blue-300" />
+              )}
+              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white">
+                <Maximize2 className="w-4 h-4 text-white" />
               </div>
             </div>
           </div>

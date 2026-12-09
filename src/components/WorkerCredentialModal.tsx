@@ -361,22 +361,8 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
           </div>
         </div>
 
-        {/* Worker Summary Banner */}
-        <div className="bg-slate-50 border-b border-slate-200 p-4 flex items-center gap-3.5">
-          <div className="w-13 h-13 rounded-2xl bg-slate-200 border-2 border-white shadow-xs overflow-hidden shrink-0 flex items-center justify-center">
-            {employee.photoUrl ? (
-              <img
-                src={employee.photoUrl}
-                alt={employee.name}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-            ) : (
-              <User className="w-7 h-7 text-slate-400" />
-            )}
-          </div>
+        {/* Worker Summary Banner (Photo on Right Side) */}
+        <div className="bg-slate-50 border-b border-slate-200 p-4 flex items-center justify-between gap-3.5">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h4 className="font-black text-slate-900 text-sm">{employee.name}</h4>
@@ -391,6 +377,21 @@ export const WorkerCredentialModal: React.FC<WorkerCredentialModalProps> = ({
               <span>•</span>
               <span>বেতন: <b className="text-emerald-700">৳ {formatMoney(employee.salary)}</b></span>
             </div>
+          </div>
+
+          <div className="w-13 h-15 rounded-2xl bg-slate-200 border-2 border-white shadow-xs overflow-hidden shrink-0 flex items-center justify-center">
+            {employee.photoUrl ? (
+              <img
+                src={employee.photoUrl}
+                alt={employee.name}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = 'none';
+                }}
+              />
+            ) : (
+              <User className="w-7 h-7 text-slate-400" />
+            )}
           </div>
         </div>
 

@@ -266,15 +266,8 @@ export const JobApplicationApproveModal: React.FC<JobApplicationApproveModalProp
               </div>
             </div>
 
-            {/* Candidate Summary Card */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3 text-xs">
-              <div className="w-12 h-12 rounded-lg bg-slate-200 overflow-hidden shrink-0 border border-slate-300 flex items-center justify-center">
-                {application.photoUrl ? (
-                  <img src={application.photoUrl} alt="Photo" className="w-full h-full object-cover" />
-                ) : (
-                  <UserCheck className="w-6 h-6 text-slate-400" />
-                )}
-              </div>
+            {/* Candidate Summary Card (Photo on Right Side) */}
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-xs">
               <div className="flex-1">
                 <div className="font-black text-slate-900 text-sm">{application.name}</div>
                 <div className="text-slate-600 flex items-center gap-2 mt-0.5 flex-wrap">
@@ -282,6 +275,13 @@ export const JobApplicationApproveModal: React.FC<JobApplicationApproveModalProp
                   <span>•</span>
                   <span>বিভাগ: <b>{application.department || 'সুইং সেকশন'}</b></span>
                 </div>
+              </div>
+              <div className="w-12 h-14 rounded-lg bg-slate-200 overflow-hidden shrink-0 border border-slate-300 flex items-center justify-center">
+                {application.photoUrl ? (
+                  <img src={application.photoUrl} alt="Photo" className="w-full h-full object-cover" />
+                ) : (
+                  <UserCheck className="w-6 h-6 text-slate-400" />
+                )}
               </div>
             </div>
 

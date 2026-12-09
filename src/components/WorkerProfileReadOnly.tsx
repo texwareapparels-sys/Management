@@ -162,29 +162,9 @@ export const WorkerProfileReadOnly: React.FC<WorkerProfileReadOnlyProps> = ({
         
         {/* Top Profile Summary Strip */}
         <div className="p-4 sm:p-5 bg-gradient-to-b from-slate-50 to-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            {/* Photo with zoom trigger */}
-            <div
-              onClick={onOpenPhotoModal}
-              className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl bg-slate-100 border-2 border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-inner relative group cursor-pointer hover:border-blue-400 transition"
-              title="বড় করে দেখতে চাপুন"
-            >
-              {employee.photoUrl ? (
-                <img
-                  src={employee.photoUrl}
-                  alt={employee.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition"
-                />
-              ) : (
-                <User className="w-8 h-8 text-slate-400" />
-              )}
-              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white">
-                <Eye className="w-4 h-4 text-white" />
-              </div>
-            </div>
-
+          <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
             {/* Basic Info */}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="text-base sm:text-lg font-black text-slate-900">{employee.name}</h4>
                 <button
@@ -217,6 +197,26 @@ export const WorkerProfileReadOnly: React.FC<WorkerProfileReadOnlyProps> = ({
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
                   যোগদান: {formatDateBn(employee.joinDate)}
                 </span>
+              </div>
+            </div>
+
+            {/* Photo with zoom trigger */}
+            <div
+              onClick={onOpenPhotoModal}
+              className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl bg-slate-100 border-2 border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-inner relative group cursor-pointer hover:border-blue-400 transition"
+              title="বড় করে দেখতে চাপুন"
+            >
+              {employee.photoUrl ? (
+                <img
+                  src={employee.photoUrl}
+                  alt={employee.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition"
+                />
+              ) : (
+                <User className="w-8 h-8 text-slate-400" />
+              )}
+              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white">
+                <Eye className="w-4 h-4 text-white" />
               </div>
             </div>
           </div>

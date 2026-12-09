@@ -1116,11 +1116,40 @@ export const ContractLetterModal: React.FC<ContractLetterModalProps> = ({
 
             <div className="relative z-10 space-y-2">
               
-              {/* ================= 1. OFFICIAL FACTORY LETTERHEAD WITH TOP-LEFT PHOTO ================= */}
+              {/* ================= 1. OFFICIAL FACTORY LETTERHEAD WITH TOP-RIGHT PHOTO ================= */}
               <div className="border-b-2 border-slate-900 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   
-                  {/* TOP-LEFT CORNER: WORKER PASSPORT PHOTO (As requested: image on top left side) */}
+                  {/* Top Left: Seal Placeholder / Official Brand Logo */}
+                  <div className="shrink-0 flex flex-col items-center justify-center w-[74px] text-left">
+                    <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-black text-sm border border-slate-700 shadow-2xs mx-auto">
+                      TW
+                    </div>
+                    <span className="text-[7.5px] font-bold text-slate-500 mt-1 uppercase">ESTABLISHED</span>
+                  </div>
+
+                  {/* CENTER: OFFICIAL FACTORY NAME, ADDRESS, CONTACT */}
+                  <div className="flex-1 text-center px-1">
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase leading-tight">
+                      {factory.name}
+                    </h1>
+                    {factory.nameEn && (
+                      <div className="text-[10px] font-bold text-slate-700 tracking-wider uppercase mt-0.5">
+                        {factory.nameEn}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-slate-800 leading-tight mt-1">
+                      <MapPin className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
+                      {factory.address}
+                    </p>
+                    <p className="text-[9.5px] text-slate-700 mt-0.5">
+                      <Phone className="w-2.5 h-2.5 inline-block text-slate-500 mr-0.5" />
+                      ফোন: {factoryPhone || factory.phone}
+                      {factory.email ? ` | ইমেইল: ${factory.email}` : ''}
+                    </p>
+                  </div>
+
+                  {/* TOP-RIGHT CORNER: WORKER PASSPORT PHOTO */}
                   <div className="shrink-0 flex flex-col items-center">
                     <div className="w-[84px] h-[100px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
                       {employee.photoUrl ? (
@@ -1154,35 +1183,6 @@ export const ContractLetterModal: React.FC<ContractLetterModalProps> = ({
                       <Upload className="w-2.5 h-2.5" />
                       <span>{employee.photoUrl ? 'ছবি পরিবর্তন' : 'ছবি যোগ'}</span>
                     </button>
-                  </div>
-
-                  {/* CENTER & RIGHT: OFFICIAL FACTORY NAME, ADDRESS, CONTACT */}
-                  <div className="flex-1 text-center pr-2">
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase leading-tight">
-                      {factory.name}
-                    </h1>
-                    {factory.nameEn && (
-                      <div className="text-[10px] font-bold text-slate-700 tracking-wider uppercase mt-0.5">
-                        {factory.nameEn}
-                      </div>
-                    )}
-                    <p className="text-[10px] text-slate-800 leading-tight mt-1">
-                      <MapPin className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
-                      {factory.address}
-                    </p>
-                    <p className="text-[9.5px] text-slate-700 mt-0.5">
-                      <Phone className="w-2.5 h-2.5 inline-block text-slate-500 mr-0.5" />
-                      ফোন: {factoryPhone || factory.phone}
-                      {factory.email ? ` | ইমেইল: ${factory.email}` : ''}
-                    </p>
-                  </div>
-
-                  {/* Top Right: Seal Placeholder / Official Brand Logo */}
-                  <div className="shrink-0 flex flex-col items-center justify-center w-[74px] text-right">
-                    <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-black text-sm border border-slate-700 shadow-2xs mx-auto">
-                      TW
-                    </div>
-                    <span className="text-[7.5px] font-bold text-slate-500 mt-1 uppercase">ESTABLISHED</span>
                   </div>
 
                 </div>

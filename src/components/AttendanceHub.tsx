@@ -1267,18 +1267,7 @@ export const AttendanceHub: React.FC<AttendanceHubProps> = ({
                   >
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                       {/* Left: Worker Info */}
-                      <div className="flex items-center gap-3 min-w-[220px]">
-                        {emp.photoUrl ? (
-                          <img
-                            src={emp.photoUrl}
-                            alt={emp.name}
-                            className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-11 h-11 rounded-full bg-blue-600 text-white font-black flex items-center justify-center text-base shrink-0">
-                            {emp.name.charAt(0)}
-                          </div>
-                        )}
+                      <div className="flex items-center justify-between gap-3 min-w-[220px]">
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-black text-slate-900 text-sm">
@@ -1303,6 +1292,17 @@ export const AttendanceHub: React.FC<AttendanceHubProps> = ({
                             </button>
                           )}
                         </div>
+                        {emp.photoUrl ? (
+                          <img
+                            src={emp.photoUrl}
+                            alt={emp.name}
+                            className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-blue-600 text-white font-black flex items-center justify-center text-base shrink-0">
+                            {emp.name.charAt(0)}
+                          </div>
+                        )}
                       </div>
 
                       {/* Middle: Status Buttons */}
@@ -2136,29 +2136,29 @@ export const AttendanceHub: React.FC<AttendanceHubProps> = ({
 
                 {/* Selected Worker Info Card */}
                 {targetEmp && (
-                  <div className="p-2.5 bg-gradient-to-r from-blue-50/70 to-indigo-50/50 rounded-xl border border-blue-200 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2.5">
+                  <div className="p-2.5 bg-gradient-to-r from-blue-50/70 to-indigo-50/50 rounded-xl border border-blue-200 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-slate-900 truncate">{targetEmp.name}</div>
+                      <div className="text-[10px] text-slate-500">
+                        {targetEmp.workerId} • {targetEmp.designation} • {targetEmp.department || 'সাধারণ'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="text-right">
+                        <div className="text-[10px] text-slate-500">ওটি রেট:</div>
+                        <div className="font-bold text-indigo-700">{targetEmp.otRate || 0} ৳/ঘণ্টা</div>
+                      </div>
                       {targetEmp.photoUrl ? (
                         <img
                           src={targetEmp.photoUrl}
                           alt={targetEmp.name}
-                          className="w-9 h-9 rounded-full object-cover border border-blue-200"
+                          className="w-9 h-9 rounded-full object-cover border border-blue-200 shrink-0"
                         />
                       ) : (
-                        <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">
+                        <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm shrink-0">
                           {targetEmp.name.charAt(0)}
                         </div>
                       )}
-                      <div>
-                        <div className="font-bold text-slate-900">{targetEmp.name}</div>
-                        <div className="text-[10px] text-slate-500">
-                          {targetEmp.workerId} • {targetEmp.designation} • {targetEmp.department || 'সাধারণ'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[10px] text-slate-500">ওটি রেট:</div>
-                      <div className="font-bold text-indigo-700">{targetEmp.otRate || 0} ৳/ঘণ্টা</div>
                     </div>
                   </div>
                 )}

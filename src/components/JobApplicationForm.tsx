@@ -822,7 +822,59 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                {/* 1. Worker Photo Upload */}
+                {/* 1. Worker Signature Image Upload (LEFT) */}
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
+                  <span className="font-bold text-slate-800 mb-2 block">
+                    আবেদনকারীর স্বাক্ষর আপলোড <span className="text-rose-500">*</span>
+                  </span>
+
+                  <div className={`w-full h-36 border-2 border-dashed rounded-xl bg-white flex items-center justify-center p-2 mb-3 shadow-inner ${signatureUrl ? 'border-emerald-400' : 'border-rose-300'}`}>
+                    {signatureUrl ? (
+                      <img src={signatureUrl} alt="Signature" className="max-h-28 max-w-full object-contain" />
+                    ) : (
+                      <div className="text-slate-400 p-2 text-center">
+                        <Upload className="w-7 h-7 mx-auto mb-1 opacity-60" />
+                        <span className="text-[10px] block">স্বাক্ষরের ছবি নির্বাচন করুন *</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    id={workerSignatureId}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={handleSignatureFileUpload}
+                  />
+
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <label
+                      htmlFor={workerSignatureId}
+                      className={`px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition active:scale-95 select-none ${isUploadingSignature ? 'opacity-60 pointer-events-none' : ''}`}
+                    >
+                      {isUploadingSignature ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploadingSignature ? 'আপলোড হচ্ছে...' : signatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষরের ছবি আপলোড'}</span>
+                    </label>
+                    {signatureUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSignatureUrl('')}
+                        className="px-2.5 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                      >
+                        মুছুন
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-rose-600 font-semibold mt-1.5">
+                    সাদা কাগজে করা স্বাক্ষরের ছবি আপলোড করা বাধ্যতামূলক
+                  </span>
+                </div>
+
+                {/* 2. Worker Photo Upload (RIGHT) */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
                   <span className="font-bold text-slate-800 mb-2 block">
                     শ্রমিকের পাসপোর্ট সাইজ ছবি <span className="text-rose-500">*</span>
@@ -888,58 +940,6 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                   </div>
                   <span className="text-[10px] text-rose-600 font-semibold mt-1.5">
                     গ্যালারি/ফাইল থেকে অথবা ক্যামেরায় তুলে ছবি আপলোড করা বাধ্যতামূলক
-                  </span>
-                </div>
-
-                {/* 2. Worker Signature Image Upload */}
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
-                  <span className="font-bold text-slate-800 mb-2 block">
-                    আবেদনকারীর স্বাক্ষর আপলোড <span className="text-rose-500">*</span>
-                  </span>
-
-                  <div className={`w-full h-36 border-2 border-dashed rounded-xl bg-white flex items-center justify-center p-2 mb-3 shadow-inner ${signatureUrl ? 'border-emerald-400' : 'border-rose-300'}`}>
-                    {signatureUrl ? (
-                      <img src={signatureUrl} alt="Signature" className="max-h-28 max-w-full object-contain" />
-                    ) : (
-                      <div className="text-slate-400 p-2 text-center">
-                        <Upload className="w-7 h-7 mx-auto mb-1 opacity-60" />
-                        <span className="text-[10px] block">স্বাক্ষরের ছবি নির্বাচন করুন *</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <input
-                    id={workerSignatureId}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={handleSignatureFileUpload}
-                  />
-
-                  <div className="flex items-center justify-center gap-2 flex-wrap">
-                    <label
-                      htmlFor={workerSignatureId}
-                      className={`px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition active:scale-95 select-none ${isUploadingSignature ? 'opacity-60 pointer-events-none' : ''}`}
-                    >
-                      {isUploadingSignature ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="w-3.5 h-3.5" />
-                      )}
-                      <span>{isUploadingSignature ? 'আপলোড হচ্ছে...' : signatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষরের ছবি আপলোড'}</span>
-                    </label>
-                    {signatureUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setSignatureUrl('')}
-                        className="px-2.5 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
-                      >
-                        মুছুন
-                      </button>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-rose-600 font-semibold mt-1.5">
-                    সাদা কাগজে করা স্বাক্ষরের ছবি আপলোড করা বাধ্যতামূলক
                   </span>
                 </div>
               </div>
@@ -1033,52 +1033,53 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
                   />
                 </div>
 
-                {/* Guardian Photo Upload */}
+                {/* Guardian Photo Upload (Photo on Right Side) */}
                 <div className="sm:col-span-3 p-3 bg-teal-50/60 border border-teal-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-3">
-                    <div className="w-16 h-18 rounded-lg bg-white border border-teal-300 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
-                      {guardianPhotoUrl ? (
-                        <img src={guardianPhotoUrl} alt="Guardian" className="w-full h-full object-cover" />
-                      ) : (
-                        <User className="w-6 h-6 text-teal-400" />
-                      )}
-                    </div>
+                  <div className="space-y-2 flex-1 min-w-[200px]">
                     <div>
                       <span className="font-bold text-slate-900 block">অভিভাবকের ছবি</span>
                       <span className="text-[11px] text-slate-600 block">
                         শ্রমিকের অভিভাবক বা নমিনির ছবি সংযুক্ত করুন
                       </span>
                     </div>
+
+                    <input
+                      id={guardianPhotoId}
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={handleGuardianPhotoUpload}
+                    />
+
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor={guardianPhotoId}
+                        className={`px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95 select-none ${isUploadingGuardianPhoto ? 'opacity-60 pointer-events-none' : ''}`}
+                      >
+                        {isUploadingGuardianPhoto ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>{isUploadingGuardianPhoto ? 'আপলোড হচ্ছে...' : guardianPhotoUrl ? 'ছবি পরিবর্তন' : 'অভিভাবকের ছবি আপলোড'}</span>
+                      </label>
+                      {guardianPhotoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setGuardianPhotoUrl('')}
+                          className="px-2 py-1 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer"
+                        >
+                          মুছুন
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <input
-                    id={guardianPhotoId}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={handleGuardianPhotoUpload}
-                  />
-
-                  <div className="flex items-center gap-2">
-                    <label
-                      htmlFor={guardianPhotoId}
-                      className={`px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95 select-none ${isUploadingGuardianPhoto ? 'opacity-60 pointer-events-none' : ''}`}
-                    >
-                      {isUploadingGuardianPhoto ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="w-3.5 h-3.5" />
-                      )}
-                      <span>{isUploadingGuardianPhoto ? 'আপলোড হচ্ছে...' : guardianPhotoUrl ? 'ছবি পরিবর্তন' : 'অভিভাবকের ছবি আপলোড'}</span>
-                    </label>
-                    {guardianPhotoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setGuardianPhotoUrl('')}
-                        className="px-2 py-1 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer"
-                      >
-                        মুছুন
-                      </button>
+                  <div className="w-16 h-18 rounded-lg bg-white border border-teal-300 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+                    {guardianPhotoUrl ? (
+                      <img src={guardianPhotoUrl} alt="Guardian" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-6 h-6 text-teal-400" />
                     )}
                   </div>
                 </div>

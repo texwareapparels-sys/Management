@@ -698,25 +698,19 @@ export const SuspensionNoticeModal: React.FC<SuspensionNoticeModalProps> = ({
               <div className="border-b-2 border-slate-900 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   
-                  {/* WORKER PASSPORT PHOTO (TOP-LEFT CORNER) */}
+                  {/* OFFICIAL NOTICE STAMP / SEAL BOX (TOP-LEFT CORNER) */}
                   <div className="shrink-0 flex flex-col items-center">
-                    <div className="w-[82px] h-[98px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
-                      {safePhotoUrl ? (
-                        <img
-                          src={safePhotoUrl}
-                          alt={employee.name}
-                          crossOrigin="anonymous"
-                          className="w-full h-full object-cover rounded-xs"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-100 p-1 text-center">
-                          <Camera className="w-6 h-6 mb-1 text-slate-400" />
-                          <span className="text-[9px] font-bold leading-tight">শ্রমিকের পাসপোর্ট ছবি</span>
-                        </div>
-                      )}
+                    <div className="w-[82px] h-[98px] border-2 border-dashed border-amber-600 bg-amber-50/50 rounded p-1 flex flex-col items-center justify-center text-center">
+                      <ShieldAlert className="w-6 h-6 text-amber-700 mb-1" />
+                      <span className="text-[8.5px] font-bold text-amber-900 leading-tight">
+                        অফিসিয়াল আদেশ
+                      </span>
+                      <span className="text-[7.5px] text-amber-800 mt-0.5 font-sans font-bold">
+                        গোপনীয় ও জরুরি
+                      </span>
                     </div>
-                    <span className="text-[9px] font-bold text-slate-600 mt-0.5 tracking-tight">
-                      আইডি: {employee.workerId}
+                    <span className="text-[8.5px] font-bold text-amber-800 mt-0.5">
+                      শ্রম আইন ২৪ ধারা
                     </span>
                   </div>
 
@@ -747,19 +741,25 @@ export const SuspensionNoticeModal: React.FC<SuspensionNoticeModalProps> = ({
                     </p>
                   </div>
 
-                  {/* OFFICIAL NOTICE STAMP / SEAL BOX (TOP-RIGHT CORNER) */}
+                  {/* WORKER PASSPORT PHOTO (TOP-RIGHT CORNER) */}
                   <div className="shrink-0 flex flex-col items-center">
-                    <div className="w-[82px] h-[98px] border-2 border-dashed border-amber-600 bg-amber-50/50 rounded p-1 flex flex-col items-center justify-center text-center">
-                      <ShieldAlert className="w-6 h-6 text-amber-700 mb-1" />
-                      <span className="text-[8.5px] font-bold text-amber-900 leading-tight">
-                        অফিসিয়াল আদেশ
-                      </span>
-                      <span className="text-[7.5px] text-amber-800 mt-0.5 font-sans font-bold">
-                        গোপনীয় ও জরুরি
-                      </span>
+                    <div className="w-[82px] h-[98px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
+                      {safePhotoUrl ? (
+                        <img
+                          src={safePhotoUrl}
+                          alt={employee.name}
+                          crossOrigin="anonymous"
+                          className="w-full h-full object-cover rounded-xs"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-100 p-1 text-center">
+                          <Camera className="w-6 h-6 mb-1 text-slate-400" />
+                          <span className="text-[9px] font-bold leading-tight">শ্রমিকের পাসপোর্ট ছবি</span>
+                        </div>
+                      )}
                     </div>
-                    <span className="text-[8.5px] font-bold text-amber-800 mt-0.5">
-                      শ্রম আইন ২৪ ধারা
+                    <span className="text-[9px] font-bold text-slate-600 mt-0.5 tracking-tight">
+                      আইডি: {employee.workerId}
                     </span>
                   </div>
                 </div>

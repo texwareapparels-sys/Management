@@ -1325,20 +1325,21 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
         {/* 1. Official Letterhead Header */}
         <div className="border-b-2 border-slate-900 pb-2.5 mb-3">
           <div className="flex items-start justify-between gap-3">
-            {/* Worker Photo */}
-            <div className="shrink-0">
-              <div className="w-[64px] h-[76px] border border-slate-400 bg-slate-50 rounded overflow-hidden flex items-center justify-center">
-                {employee.photoUrl ? (
-                  <img
-                    src={employee.photoUrl}
-                    alt={employee.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-[9px] font-bold text-slate-500 text-center px-1">
-                    শ্রমিক ছবি
-                  </span>
-                )}
+            {/* Period & Status Meta Box (TOP-LEFT) */}
+            <div className="shrink-0 w-36 text-[9.5px] border border-slate-300 rounded p-1.5 bg-slate-50 space-y-0.5">
+              <div>
+                <span className="text-slate-500 block text-[8.5px]">হিসাবের মাস:</span>
+                <span className="font-black text-slate-900">
+                  {selectedMonth === 'all' ? 'সকল মাস' : `${selectedMonth} ${toBengaliNumber(selectedYear)}`}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[8.5px]">প্রিন্ট তারিখ:</span>
+                <span className="font-bold text-slate-800">{formatDateBn(todayStr)}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[8.5px]">বেতন অবস্থা:</span>
+                <span className="font-black text-emerald-800">{statusBadgeInfo.label}</span>
               </div>
             </div>
 
@@ -1360,21 +1361,20 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
               </div>
             </div>
 
-            {/* Period & Status Meta Box */}
-            <div className="shrink-0 w-36 text-[9.5px] border border-slate-300 rounded p-1.5 bg-slate-50 space-y-0.5">
-              <div>
-                <span className="text-slate-500 block text-[8.5px]">হিসাবের মাস:</span>
-                <span className="font-black text-slate-900">
-                  {selectedMonth === 'all' ? 'সকল মাস' : `${selectedMonth} ${toBengaliNumber(selectedYear)}`}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[8.5px]">প্রিন্ট তারিখ:</span>
-                <span className="font-bold text-slate-800">{formatDateBn(todayStr)}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[8.5px]">বেতন অবস্থা:</span>
-                <span className="font-black text-emerald-800">{statusBadgeInfo.label}</span>
+            {/* Worker Photo (TOP-RIGHT) */}
+            <div className="shrink-0">
+              <div className="w-[64px] h-[76px] border border-slate-400 bg-slate-50 rounded overflow-hidden flex items-center justify-center">
+                {employee.photoUrl ? (
+                  <img
+                    src={employee.photoUrl}
+                    alt={employee.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[9px] font-bold text-slate-500 text-center px-1">
+                    শ্রমিক ছবি
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -1659,20 +1659,21 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
         {/* 1. Official Factory Letterhead */}
         <div className="border-b-2 border-slate-900 pb-3 mb-4">
           <div className="flex items-start justify-between gap-3">
-            {/* Worker Photo */}
-            <div className="shrink-0">
-              <div className="w-[68px] h-[80px] border border-slate-400 bg-slate-50 rounded overflow-hidden flex items-center justify-center">
-                {employee.photoUrl ? (
-                  <img
-                    src={employee.photoUrl}
-                    alt={employee.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-[9px] font-bold text-slate-500 text-center px-1">
-                    শ্রমিক ছবি
-                  </span>
-                )}
+            {/* Statement Meta Box (TOP-LEFT) */}
+            <div className="shrink-0 w-40 text-[10px] border border-slate-300 rounded p-2 bg-slate-50 space-y-1">
+              <div>
+                <span className="text-slate-500 block text-[9px]">বেতন মাস ও বছর:</span>
+                <span className="font-black text-slate-950">
+                  {selectedMonth === 'all' ? 'সকল মাস' : `${selectedMonth} ${toBengaliNumber(selectedYear)}`}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[9px]">প্রিন্ট তারিখ:</span>
+                <span className="font-bold text-slate-800">{formatDateBn(todayStr)}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[9px]">বেতন অবস্থা:</span>
+                <span className="font-black text-emerald-800">{statusBadgeInfo.label}</span>
               </div>
             </div>
 
@@ -1694,21 +1695,20 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
               </div>
             </div>
 
-            {/* Statement Meta Box */}
-            <div className="shrink-0 w-40 text-[10px] border border-slate-300 rounded p-2 bg-slate-50 space-y-1">
-              <div>
-                <span className="text-slate-500 block text-[9px]">বেতন মাস ও বছর:</span>
-                <span className="font-black text-slate-950">
-                  {selectedMonth === 'all' ? 'সকল মাস' : `${selectedMonth} ${toBengaliNumber(selectedYear)}`}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[9px]">প্রিন্ট তারিখ:</span>
-                <span className="font-bold text-slate-800">{formatDateBn(todayStr)}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[9px]">বেতন অবস্থা:</span>
-                <span className="font-black text-emerald-800">{statusBadgeInfo.label}</span>
+            {/* Worker Photo (TOP-RIGHT) */}
+            <div className="shrink-0">
+              <div className="w-[68px] h-[80px] border border-slate-400 bg-slate-50 rounded overflow-hidden flex items-center justify-center">
+                {employee.photoUrl ? (
+                  <img
+                    src={employee.photoUrl}
+                    alt={employee.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[9px] font-bold text-slate-500 text-center px-1">
+                    শ্রমিক ছবি
+                  </span>
+                )}
               </div>
             </div>
           </div>

@@ -735,52 +735,7 @@ export const JobApplicationEditModal: React.FC<JobApplicationEditModalProps> = (
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              {/* Applicant Photo */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
-                <span className="font-bold text-slate-800 mb-2 block">
-                  শ্রমিকের পাসপোর্ট সাইজ ছবি
-                </span>
-                <div className="w-28 h-32 rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden flex items-center justify-center mb-3 shadow-inner">
-                  {photoUrl ? (
-                    <img src={photoUrl} alt="Applicant" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="text-slate-400 p-2 text-center">
-                      <Camera className="w-7 h-7 mx-auto mb-1 opacity-60" />
-                      <span className="text-[10px] block">ছবি নেই</span>
-                    </div>
-                  )}
-                </div>
-
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handlePhotoUpload}
-                />
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => photoInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>{photoUrl ? 'ছবি পরিবর্তন' : 'ছবি আপলোড'}</span>
-                  </button>
-                  {photoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setPhotoUrl('')}
-                      className="px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
-                    >
-                      মুছুন
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Signature */}
+              {/* Signature (LEFT) */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -882,6 +837,51 @@ export const JobApplicationEditModal: React.FC<JobApplicationEditModalProps> = (
                   )}
                 </div>
               </div>
+
+              {/* Applicant Photo (RIGHT) */}
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
+                <span className="font-bold text-slate-800 mb-2 block">
+                  শ্রমিকের পাসপোর্ট সাইজ ছবি
+                </span>
+                <div className="w-28 h-32 rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden flex items-center justify-center mb-3 shadow-inner">
+                  {photoUrl ? (
+                    <img src={photoUrl} alt="Applicant" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="text-slate-400 p-2 text-center">
+                      <Camera className="w-7 h-7 mx-auto mb-1 opacity-60" />
+                      <span className="text-[10px] block">ছবি নেই</span>
+                    </div>
+                  )}
+                </div>
+
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handlePhotoUpload}
+                />
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{photoUrl ? 'ছবি পরিবর্তন' : 'ছবি আপলোড'}</span>
+                  </button>
+                  {photoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoUrl('')}
+                      className="px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                    >
+                      মুছুন
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -961,47 +961,48 @@ export const JobApplicationEditModal: React.FC<JobApplicationEditModalProps> = (
               </div>
 
               <div className="sm:col-span-2 md:col-span-3 p-3 bg-teal-50/60 border border-teal-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-3">
-                  <div className="w-14 h-16 rounded-lg bg-white border border-teal-300 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
-                    {guardianPhotoUrl ? (
-                      <img src={guardianPhotoUrl} alt="Guardian" className="w-full h-full object-cover" />
-                    ) : (
-                      <User className="w-6 h-6 text-teal-400" />
-                    )}
-                  </div>
+                <div className="space-y-2 flex-1 min-w-[200px]">
                   <div>
                     <span className="font-bold text-slate-900 block">অভিভাবকের ছবি</span>
                     <span className="text-[11px] text-slate-600 block">
                       অভিভাবক বা নমিনির ছবি পরিবর্তন বা যুক্ত করুন
                     </span>
                   </div>
-                </div>
 
-                <input
-                  ref={guardianPhotoInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleGuardianPhotoUpload}
-                />
+                  <input
+                    ref={guardianPhotoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleGuardianPhotoUpload}
+                  />
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => guardianPhotoInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>{guardianPhotoUrl ? 'ছবি পরিবর্তন' : 'অভিভাবকের ছবি আপলোড'}</span>
-                  </button>
-                  {guardianPhotoUrl && (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setGuardianPhotoUrl('')}
-                      className="px-2 py-1 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer"
+                      onClick={() => guardianPhotoInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
                     >
-                      মুছুন
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{guardianPhotoUrl ? 'ছবি পরিবর্তন' : 'অভিভাবকের ছবি আপলোড'}</span>
                     </button>
+                    {guardianPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setGuardianPhotoUrl('')}
+                        className="px-2 py-1 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer"
+                      >
+                        মুছুন
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="w-14 h-16 rounded-lg bg-white border border-teal-300 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+                  {guardianPhotoUrl ? (
+                    <img src={guardianPhotoUrl} alt="Guardian" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-6 h-6 text-teal-400" />
                   )}
                 </div>
               </div>

@@ -594,20 +594,7 @@ export const WorkerProfileSettings: React.FC<WorkerProfileSettingsProps> = ({
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-            {/* Photo Preview */}
-            <div className="w-24 h-32 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden shrink-0 flex items-center justify-center relative shadow-inner group">
-              {photoPreview ? (
-                <img
-                  src={photoPreview}
-                  alt={employee.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-10 h-10 text-slate-400" />
-              )}
-            </div>
-
+          <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">
             <div className="space-y-2 text-center sm:text-left flex-1">
               <p className="text-xs text-slate-600">
                 স্পষ্ট পাসপোর্ট সাইজের ছবি আপলোড করুন। এটি আইডি কার্ড, হাজিরা রেজিস্টার এবং অ্যাডমিন প্যানেলে প্রদর্শিত হবে।
@@ -649,6 +636,19 @@ export const WorkerProfileSettings: React.FC<WorkerProfileSettingsProps> = ({
                 <span className="text-[11px] text-amber-700 font-bold block pt-1">
                   🔒 চলতি মাসে ছবি পরিবর্তন সীমা অতিক্রান্ত হয়েছে।
                 </span>
+              )}
+            </div>
+
+            {/* Photo Preview (RIGHT SIDE) */}
+            <div className="w-24 h-32 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden shrink-0 flex items-center justify-center relative shadow-inner group">
+              {photoPreview ? (
+                <img
+                  src={photoPreview}
+                  alt={employee.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-10 h-10 text-slate-400" />
               )}
             </div>
           </div>

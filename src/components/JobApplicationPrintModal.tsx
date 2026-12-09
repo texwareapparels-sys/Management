@@ -311,44 +311,8 @@ export const JobApplicationPrintModal: React.FC<JobApplicationPrintModalProps> =
               </div>
             </div>
 
-            {/* Applicant Photo & Top Vital Box (Photos on Left Side) */}
+            {/* Applicant Photo & Top Vital Box (Photos on Right Side) */}
             <div className="flex flex-row gap-5 items-start justify-between mb-5 pb-4 border-b border-slate-200">
-              {/* Photos Corner: Applicant & Guardian (LEFT SIDE) */}
-              <div className="flex items-center gap-3 shrink-0 self-start">
-                {/* Applicant Photo */}
-                <div className="text-center">
-                  <div className="w-28 h-32 border-2 border-slate-400 rounded-sm overflow-hidden bg-slate-50 flex items-center justify-center p-0.5 shadow-xs">
-                    {application.photoUrl ? (
-                      <img
-                        src={application.photoUrl}
-                        alt="Applicant"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-center p-2 text-slate-400">
-                        <User className="w-8 h-8 mx-auto mb-1 opacity-50" />
-                        <span className="text-[10px] font-semibold block">শ্রমিকের ছবি</span>
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-600 mt-1 block">শ্রমিকের ছবি</span>
-                </div>
-
-                {/* Guardian Photo (if available) */}
-                {application.guardianPhotoUrl && (
-                  <div className="text-center">
-                    <div className="w-24 h-28 border-2 border-dashed border-slate-400 rounded-sm overflow-hidden bg-slate-50 flex items-center justify-center p-0.5 shadow-xs">
-                      <img
-                        src={application.guardianPhotoUrl}
-                        alt="Guardian"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-600 mt-1 block">অভিভাবকের ছবি</span>
-                  </div>
-                )}
-              </div>
-
               <div className="flex-1 space-y-2 text-xs">
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
                   <div>
@@ -391,6 +355,42 @@ export const JobApplicationPrintModal: React.FC<JobApplicationPrintModalProps> =
                     </span>
                   )}
                 </div>
+              </div>
+
+              {/* Photos Corner: Applicant & Guardian (RIGHT SIDE) */}
+              <div className="flex items-center gap-3 shrink-0 self-start">
+                {/* Applicant Photo */}
+                <div className="text-center">
+                  <div className="w-28 h-32 border-2 border-slate-400 rounded-sm overflow-hidden bg-slate-50 flex items-center justify-center p-0.5 shadow-xs">
+                    {application.photoUrl ? (
+                      <img
+                        src={application.photoUrl}
+                        alt="Applicant"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-center p-2 text-slate-400">
+                        <User className="w-8 h-8 mx-auto mb-1 opacity-50" />
+                        <span className="text-[10px] font-semibold block">শ্রমিকের ছবি</span>
+                      </div>
+                    )}
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-600 mt-1 block">শ্রমিকের ছবি</span>
+                </div>
+
+                {/* Guardian Photo (if available) */}
+                {application.guardianPhotoUrl && (
+                  <div className="text-center">
+                    <div className="w-24 h-28 border-2 border-dashed border-slate-400 rounded-sm overflow-hidden bg-slate-50 flex items-center justify-center p-0.5 shadow-xs">
+                      <img
+                        src={application.guardianPhotoUrl}
+                        alt="Guardian"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-600 mt-1 block">অভিভাবকের ছবি</span>
+                  </div>
+                )}
               </div>
             </div>
 

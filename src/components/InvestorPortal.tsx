@@ -846,22 +846,8 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
           <div className="absolute left-1/3 bottom-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-amber-400/60 overflow-hidden bg-slate-800 shrink-0 shadow-lg">
-                {loggedInInvestor.investorPhotoUrl ? (
-                  <img
-                    src={loggedInInvestor.investorPhotoUrl}
-                    alt={loggedInInvestor.investorName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-amber-300 text-2xl font-black">
-                    {loggedInInvestor.investorName.charAt(0)}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-1">
+            <div className="flex items-center justify-between gap-4 flex-1 w-full">
+              <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg sm:text-2xl font-black text-white">
                     {loggedInInvestor.investorName}
@@ -875,6 +861,20 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
                   <p>চুক্তি নং: <b className="text-amber-300 font-mono">{loggedInInvestor.agreementNo}</b> | মোবাইল: <b className="text-white font-mono">{loggedInInvestor.investorMobile}</b></p>
                   <p>বিনিয়োগের তারিখ: {formatDateBn(loggedInInvestor.investmentDate)} | নমিনি: <b>{loggedInInvestor.nomineeName} ({loggedInInvestor.nomineeRelation})</b></p>
                 </div>
+              </div>
+
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-amber-400/60 overflow-hidden bg-slate-800 shrink-0 shadow-lg">
+                {loggedInInvestor.investorPhotoUrl ? (
+                  <img
+                    src={loggedInInvestor.investorPhotoUrl}
+                    alt={loggedInInvestor.investorName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-amber-300 text-2xl font-black">
+                    {loggedInInvestor.investorName.charAt(0)}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2209,6 +2209,12 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
                     <p className="text-slate-800"><b>{factory.name}</b>, ঠিকানা: {factory.address}</p>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-row items-start gap-4">
+                    <div className="flex-1 space-y-1">
+                      <p className="font-black text-slate-950">২য় পক্ষ (বিনিয়োগকারী অংশীদার):</p>
+                      <p className="text-slate-900"><b>নাম:</b> {selectedAgreementDoc.investorName} | <b>পিতা/স্বামী:</b> {selectedAgreementDoc.investorFatherOrSpouse || '—'}</p>
+                      <p className="text-slate-800"><b>মোবাইল:</b> {selectedAgreementDoc.investorMobile} | <b>NID:</b> {selectedAgreementDoc.investorNid}</p>
+                      <p className="text-slate-800"><b>ঠিকানা:</b> {selectedAgreementDoc.investorPresentAddress}</p>
+                    </div>
                     {selectedAgreementDoc.investorPhotoUrl && (
                       <div className="w-20 h-24 border border-slate-300 rounded-lg overflow-hidden shrink-0 self-start bg-white">
                         <img
@@ -2218,12 +2224,6 @@ export const InvestorPortal: React.FC<InvestorPortalProps> = ({
                         />
                       </div>
                     )}
-                    <div className="flex-1 space-y-1">
-                      <p className="font-black text-slate-950">২য় পক্ষ (বিনিয়োগকারী অংশীদার):</p>
-                      <p className="text-slate-900"><b>নাম:</b> {selectedAgreementDoc.investorName} | <b>পিতা/স্বামী:</b> {selectedAgreementDoc.investorFatherOrSpouse || '—'}</p>
-                      <p className="text-slate-800"><b>মোবাইল:</b> {selectedAgreementDoc.investorMobile} | <b>NID:</b> {selectedAgreementDoc.investorNid}</p>
-                      <p className="text-slate-800"><b>ঠিকানা:</b> {selectedAgreementDoc.investorPresentAddress}</p>
-                    </div>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <p className="font-black text-slate-950">মনোনীত নমিনি (উত্তরাধিকারী):</p>

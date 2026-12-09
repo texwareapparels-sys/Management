@@ -666,7 +666,41 @@ export const ResignationLetterModal: React.FC<ResignationLetterModalProps> = ({
               <div className="border-b-2 border-slate-900 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   
-                  {/* WORKER PASSPORT PHOTO (TOP-LEFT CORNER) */}
+                  {/* LEFT CORNER: MEMO & DATE BOX */}
+                  <div className="shrink-0 w-36 text-left text-[10px] space-y-1">
+                    <div className="border border-slate-300 rounded p-1 bg-slate-50 text-left">
+                      <div className="text-[9px] text-slate-500 font-bold">স্মারক নং:</div>
+                      <div className="font-mono font-bold text-slate-800 text-[9.5px]">{refNo}</div>
+                      <div className="text-[9px] text-slate-500 font-bold mt-1">আবেদনের তারিখ:</div>
+                      <div className="font-bold text-slate-900">{appDateStr}</div>
+                    </div>
+                  </div>
+
+                  {/* CENTER: FACTORY NAME, ADDRESS, CONTACT */}
+                  <div className="flex-1 text-center px-1">
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase leading-tight">
+                      {factory.name}
+                    </h1>
+                    {factory.nameEn && (
+                      <div className="text-[10px] font-bold text-slate-700 tracking-wider uppercase mt-0.5">
+                        {factory.nameEn}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-slate-800 leading-tight mt-1">
+                      <MapPin className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
+                      {factory.address}
+                    </p>
+                    <p className="text-[9.5px] text-slate-700 mt-0.5">
+                      <Phone className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
+                      ফোন: {factory.phone}
+                      {factory.email && ` • ইমেইল: ${factory.email}`}
+                    </p>
+                    <div className="mt-1 text-[9px] text-slate-600 font-bold tracking-wide">
+                      মানবসম্পদ ও প্রশাসন বিভাগ (Human Resources & Administration Dept.)
+                    </div>
+                  </div>
+
+                  {/* WORKER PASSPORT PHOTO (TOP-RIGHT CORNER) */}
                   <div className="shrink-0 flex flex-col items-center">
                     <div className="w-[82px] h-[98px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
                       {employee.photoUrl ? (
@@ -700,40 +734,6 @@ export const ResignationLetterModal: React.FC<ResignationLetterModalProps> = ({
                       <Upload className="w-2.5 h-2.5" />
                       <span>{employee.photoUrl ? 'ছবি পরিবর্তন' : 'ছবি যোগ'}</span>
                     </button>
-                  </div>
-
-                  {/* CENTER: FACTORY NAME, ADDRESS, CONTACT */}
-                  <div className="flex-1 text-center pr-1">
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase leading-tight">
-                      {factory.name}
-                    </h1>
-                    {factory.nameEn && (
-                      <div className="text-[10px] font-bold text-slate-700 tracking-wider uppercase mt-0.5">
-                        {factory.nameEn}
-                      </div>
-                    )}
-                    <p className="text-[10px] text-slate-800 leading-tight mt-1">
-                      <MapPin className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
-                      {factory.address}
-                    </p>
-                    <p className="text-[9.5px] text-slate-700 mt-0.5">
-                      <Phone className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
-                      ফোন: {factory.phone}
-                      {factory.email && ` • ইমেইল: ${factory.email}`}
-                    </p>
-                    <div className="mt-1 text-[9px] text-slate-600 font-bold tracking-wide">
-                      মানবসম্পদ ও প্রশাসন বিভাগ (Human Resources & Administration Dept.)
-                    </div>
-                  </div>
-
-                  {/* RIGHT CORNER: MEMO & DATE BOX */}
-                  <div className="shrink-0 w-36 text-right text-[10px] space-y-1">
-                    <div className="border border-slate-300 rounded p-1 bg-slate-50 text-left">
-                      <div className="text-[9px] text-slate-500 font-bold">স্মারক নং:</div>
-                      <div className="font-mono font-bold text-slate-800 text-[9.5px]">{refNo}</div>
-                      <div className="text-[9px] text-slate-500 font-bold mt-1">আবেদনের তারিখ:</div>
-                      <div className="font-bold text-slate-900">{appDateStr}</div>
-                    </div>
                   </div>
                 </div>
 

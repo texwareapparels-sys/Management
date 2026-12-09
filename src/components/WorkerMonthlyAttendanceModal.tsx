@@ -662,7 +662,39 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
               <div className="border-b-2 border-slate-900 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   
-                  {/* WORKER PHOTO (TOP-LEFT) */}
+                  {/* LEFT: MONTH & PRINT DATE BOX */}
+                  <div className="shrink-0 w-36 text-left text-[10px] space-y-1">
+                    <div className="border border-slate-300 rounded p-1 bg-slate-50 text-left">
+                      <div className="text-[9px] text-slate-500 font-bold">হাজিরা মাস:</div>
+                      <div className="font-bold text-blue-900 text-xs">
+                        {selectedMonth} {toBengaliNumber(selectedYear)}
+                      </div>
+                      <div className="text-[9px] text-slate-500 font-bold mt-1">প্রিন্ট তারিখ:</div>
+                      <div className="font-bold text-slate-800">{formatDateBn(new Date().toISOString().split('T')[0])}</div>
+                    </div>
+                  </div>
+
+                  {/* CENTER: FACTORY NAME, ADDRESS, CONTACT */}
+                  <div className="flex-1 text-center px-1">
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase leading-tight">
+                      {factory.name}
+                    </h1>
+                    {factory.nameEn && (
+                      <div className="text-[10px] font-bold text-slate-700 tracking-wider uppercase mt-0.5">
+                        {factory.nameEn}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-slate-800 leading-tight mt-1">
+                      <MapPin className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
+                      {factory.address}
+                    </p>
+                    <p className="text-[9.5px] text-slate-700 mt-0.5">
+                      <Phone className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
+                      ফোন: {factory.phone}
+                    </p>
+                  </div>
+
+                  {/* WORKER PHOTO (TOP-RIGHT) */}
                   <div className="shrink-0 flex flex-col items-center">
                     <div className="w-[74px] h-[88px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
                       {employee.photoUrl ? (
@@ -683,38 +715,6 @@ export const WorkerMonthlyAttendanceModal: React.FC<WorkerMonthlyAttendanceModal
                           </span>
                         </div>
                       )}
-                    </div>
-                  </div>
-
-                  {/* CENTER: FACTORY NAME, ADDRESS, CONTACT */}
-                  <div className="flex-1 text-center pr-1">
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase leading-tight">
-                      {factory.name}
-                    </h1>
-                    {factory.nameEn && (
-                      <div className="text-[10px] font-bold text-slate-700 tracking-wider uppercase mt-0.5">
-                        {factory.nameEn}
-                      </div>
-                    )}
-                    <p className="text-[10px] text-slate-800 leading-tight mt-1">
-                      <MapPin className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
-                      {factory.address}
-                    </p>
-                    <p className="text-[9.5px] text-slate-700 mt-0.5">
-                      <Phone className="w-2.5 h-2.5 inline-block text-slate-600 mr-0.5" />
-                      ফোন: {factory.phone}
-                    </p>
-                  </div>
-
-                  {/* RIGHT: MONTH & PRINT DATE BOX */}
-                  <div className="shrink-0 w-36 text-right text-[10px] space-y-1">
-                    <div className="border border-slate-300 rounded p-1 bg-slate-50 text-left">
-                      <div className="text-[9px] text-slate-500 font-bold">হাজিরা মাস:</div>
-                      <div className="font-bold text-blue-900 text-xs">
-                        {selectedMonth} {toBengaliNumber(selectedYear)}
-                      </div>
-                      <div className="text-[9px] text-slate-500 font-bold mt-1">প্রিন্ট তারিখ:</div>
-                      <div className="font-bold text-slate-800">{formatDateBn(new Date().toISOString().split('T')[0])}</div>
                     </div>
                   </div>
                 </div>

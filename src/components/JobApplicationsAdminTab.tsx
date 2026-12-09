@@ -427,18 +427,9 @@ export const JobApplicationsAdminTab: React.FC<JobApplicationsAdminTabProps> = (
 
                 {/* Candidate Main Content */}
                 <div className="flex flex-col sm:flex-row gap-4 items-start justify-between">
-                  {/* Photo & Vital Details */}
-                  <div className="flex items-start gap-3.5 flex-1">
-                    {/* Applicant Photo */}
-                    <div className="w-16 h-20 rounded-xl bg-slate-100 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center shadow-xs">
-                      {app.photoUrl ? (
-                        <img src={app.photoUrl} alt="Photo" className="w-full h-full object-cover" />
-                      ) : (
-                        <User className="w-7 h-7 text-slate-400" />
-                      )}
-                    </div>
-
-                    <div className="space-y-1 text-xs">
+                  {/* Vital Details & Photo (Photo on Right Side) */}
+                  <div className="flex items-start justify-between gap-3.5 flex-1 w-full">
+                    <div className="space-y-1 text-xs flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="font-black text-base text-slate-900">{app.name}</h4>
                         {app.age && (
@@ -478,6 +469,15 @@ export const JobApplicationsAdminTab: React.FC<JobApplicationsAdminTabProps> = (
                         <span className="font-bold text-slate-700">অভিভাবক:</span>
                         <span>{app.guardianName} ({app.guardianRelation}) — {app.guardianMobile}</span>
                       </div>
+                    </div>
+
+                    {/* Applicant Photo (RIGHT SIDE) */}
+                    <div className="w-16 h-20 rounded-xl bg-slate-100 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center shadow-xs">
+                      {app.photoUrl ? (
+                        <img src={app.photoUrl} alt="Photo" className="w-full h-full object-cover" />
+                      ) : (
+                        <User className="w-7 h-7 text-slate-400" />
+                      )}
                     </div>
                   </div>
 

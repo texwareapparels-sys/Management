@@ -709,25 +709,19 @@ export const TerminationNoticeModal: React.FC<TerminationNoticeModalProps> = ({
               <div className="border-b-2 border-slate-900 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   
-                  {/* WORKER PASSPORT PHOTO (TOP-LEFT CORNER) */}
+                  {/* OFFICIAL NOTICE STAMP / SEAL BOX (TOP-LEFT CORNER) */}
                   <div className="shrink-0 flex flex-col items-center">
-                    <div className="w-[82px] h-[98px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
-                      {safePhotoUrl ? (
-                        <img
-                          src={safePhotoUrl}
-                          alt={employee.name}
-                          crossOrigin="anonymous"
-                          className="w-full h-full object-cover rounded-xs"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-100 p-1 text-center">
-                          <Camera className="w-6 h-6 mb-1 text-slate-400" />
-                          <span className="text-[9px] font-bold leading-tight">শ্রমিকের পাসপোর্ট ছবি</span>
-                        </div>
-                      )}
+                    <div className="w-[82px] h-[98px] border-2 border-dashed border-red-600 bg-red-50/50 rounded p-1 flex flex-col items-center justify-center text-center">
+                      <RotateCcw className="w-6 h-6 text-red-700 mb-1" />
+                      <span className="text-[8.5px] font-bold text-red-900 leading-tight">
+                        চূড়ান্ত অফিস আদেশ
+                      </span>
+                      <span className="text-[7.5px] text-red-800 mt-0.5 font-sans font-bold">
+                        অব্যাহতি ও বরখাস্ত
+                      </span>
                     </div>
-                    <span className="text-[9px] font-bold text-slate-600 mt-0.5 tracking-tight">
-                      আইডি: {employee.workerId}
+                    <span className="text-[8.5px] font-bold text-red-800 mt-0.5">
+                      কার্যকর আদেশ
                     </span>
                   </div>
 
@@ -758,19 +752,25 @@ export const TerminationNoticeModal: React.FC<TerminationNoticeModalProps> = ({
                     </p>
                   </div>
 
-                  {/* OFFICIAL NOTICE STAMP / SEAL BOX (TOP-RIGHT CORNER) */}
+                  {/* WORKER PASSPORT PHOTO (TOP-RIGHT CORNER) */}
                   <div className="shrink-0 flex flex-col items-center">
-                    <div className="w-[82px] h-[98px] border-2 border-dashed border-red-600 bg-red-50/50 rounded p-1 flex flex-col items-center justify-center text-center">
-                      <RotateCcw className="w-6 h-6 text-red-700 mb-1" />
-                      <span className="text-[8.5px] font-bold text-red-900 leading-tight">
-                        চূড়ান্ত অফিস আদেশ
-                      </span>
-                      <span className="text-[7.5px] text-red-800 mt-0.5 font-sans font-bold">
-                        অব্যাহতি ও বরখাস্ত
-                      </span>
+                    <div className="w-[82px] h-[98px] border-2 border-slate-800 bg-slate-50 rounded p-0.5 shadow-xs flex flex-col items-center justify-center relative overflow-hidden">
+                      {safePhotoUrl ? (
+                        <img
+                          src={safePhotoUrl}
+                          alt={employee.name}
+                          crossOrigin="anonymous"
+                          className="w-full h-full object-cover rounded-xs"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-100 p-1 text-center">
+                          <Camera className="w-6 h-6 mb-1 text-slate-400" />
+                          <span className="text-[9px] font-bold leading-tight">শ্রমিকের পাসপোর্ট ছবি</span>
+                        </div>
+                      )}
                     </div>
-                    <span className="text-[8.5px] font-bold text-red-800 mt-0.5">
-                      কার্যকর আদেশ
+                    <span className="text-[9px] font-bold text-slate-600 mt-0.5 tracking-tight">
+                      আইডি: {employee.workerId}
                     </span>
                   </div>
                 </div>

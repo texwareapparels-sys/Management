@@ -717,22 +717,8 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
               >
                 {/* Top Row: Investor & Amount */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-slate-100 gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-                      {inv.investorPhotoUrl ? (
-                        <img
-                          src={inv.investorPhotoUrl}
-                          alt={inv.investorName}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <User className="w-6 h-6 text-slate-400" />
-                      )}
-                    </div>
-                    <div>
+                  <div className="flex items-start justify-between gap-3 flex-1 min-w-0">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-black text-slate-900 text-base">{inv.investorName}</h3>
                         <span className="font-mono font-bold text-xs px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200">
@@ -770,6 +756,20 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                         <span>•</span>
                         <span>তারিখ: {formatDateBn(inv.investmentDate)}</span>
                       </div>
+                    </div>
+                    <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                      {inv.investorPhotoUrl ? (
+                        <img
+                          src={inv.investorPhotoUrl}
+                          alt={inv.investorName}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <User className="w-6 h-6 text-slate-400" />
+                      )}
                     </div>
                   </div>
 
@@ -1511,21 +1511,6 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                       />
 
                       <div className="flex items-center gap-3">
-                        {investorPhotoUrl ? (
-                          <div className="w-16 h-20 rounded-lg border-2 border-blue-500 overflow-hidden bg-slate-100 shrink-0 shadow-xs">
-                            <img
-                              src={investorPhotoUrl}
-                              alt="Investor Photo"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div className="w-16 h-20 rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 bg-slate-50 shrink-0">
-                            <Camera className="w-6 h-6 mb-1 text-slate-300" />
-                            <span className="text-[9px]">ছবি নেই</span>
-                          </div>
-                        )}
-
                         <div className="flex-1 space-y-1.5">
                           <button
                             type="button"
@@ -1543,6 +1528,21 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                             className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[10.5px] outline-none focus:bg-white focus:ring-1 focus:ring-blue-500"
                           />
                         </div>
+
+                        {investorPhotoUrl ? (
+                          <div className="w-16 h-20 rounded-lg border-2 border-blue-500 overflow-hidden bg-slate-100 shrink-0 shadow-xs">
+                            <img
+                              src={investorPhotoUrl}
+                              alt="Investor Photo"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-20 rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 bg-slate-50 shrink-0">
+                            <Camera className="w-6 h-6 mb-1 text-slate-300" />
+                            <span className="text-[9px]">ছবি নেই</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1880,23 +1880,8 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                     </p>
                   </div>
 
-                  {/* ২য় পক্ষ: বিনিয়োগকারী (ছবি বাম পাশে) */}
+                  {/* ২য় পক্ষ: বিনিয়োগকারী (ছবি ডান পাশে) */}
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-row items-start gap-4">
-                    {/* Investor Photo Box (LEFT SIDE) */}
-                    <div className="w-24 h-28 border-2 border-dashed border-slate-400 bg-white rounded-lg flex flex-col items-center justify-center shrink-0 self-start overflow-hidden">
-                      {selectedAgreementDoc.investorPhotoUrl ? (
-                        <img
-                          src={selectedAgreementDoc.investorPhotoUrl}
-                          alt={selectedAgreementDoc.investorName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-[10px] text-slate-400 text-center p-1">
-                          বিনিয়োগকারীর পাসপোর্ট সাইজ ছবি
-                        </span>
-                      )}
-                    </div>
-
                     <div className="flex-1 space-y-1">
                       <p className="font-black text-slate-950 mb-1 text-sm">
                         ২য় পক্ষ (বিনিয়োগকারী অংশীদার):
@@ -1922,6 +1907,21 @@ export const InvestmentHub: React.FC<InvestmentHubProps> = ({
                       <p className="text-slate-700 mt-1 italic">
                         যিনি পরবর্তীতে এই চুক্তিতে <b>"২য় পক্ষ বা বিনিয়োগকারী"</b> হিসেবে গণ্য হইবেন।
                       </p>
+                    </div>
+
+                    {/* Investor Photo Box (RIGHT SIDE) */}
+                    <div className="w-24 h-28 border-2 border-dashed border-slate-400 bg-white rounded-lg flex flex-col items-center justify-center shrink-0 self-start overflow-hidden">
+                      {selectedAgreementDoc.investorPhotoUrl ? (
+                        <img
+                          src={selectedAgreementDoc.investorPhotoUrl}
+                          alt={selectedAgreementDoc.investorName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-slate-400 text-center p-1">
+                          বিনিয়োগকারীর পাসপোর্ট সাইজ ছবি
+                        </span>
+                      )}
                     </div>
                   </div>
 

@@ -941,22 +941,7 @@ ${c.isResignationSettlement ? '★ অন্তিম দেনা-পাওন�
           {/* Selected Employee Summary Card */}
           {selectedEmployee && (
             <div className="bg-gradient-to-br from-blue-50/70 to-indigo-50/50 border border-blue-200/80 rounded-xl p-3.5 text-xs text-slate-800 space-y-2">
-              <div className="flex items-start gap-3">
-                {selectedEmployee.photoUrl ? (
-                  <img
-                    src={selectedEmployee.photoUrl}
-                    alt={selectedEmployee.name}
-                    className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-xs"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-xs">
-                    {selectedEmployee.name.charAt(0)}
-                  </div>
-                )}
-
+              <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-sm text-slate-900 truncate">
@@ -980,6 +965,21 @@ ${c.isResignationSettlement ? '★ অন্তিম দেনা-পাওন�
                     সেকশন: <b className="text-slate-800">{selectedEmployee.department || 'সাধারণ'}</b>
                   </div>
                 </div>
+
+                {selectedEmployee.photoUrl ? (
+                  <img
+                    src={selectedEmployee.photoUrl}
+                    alt={selectedEmployee.name}
+                    className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-xs shrink-0"
+                    onError={(e) => {
+                      (e.target as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
+                    {selectedEmployee.name.charAt(0)}
+                  </div>
+                )}
               </div>
 
               {/* Salary details pill row */}
