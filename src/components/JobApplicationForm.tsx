@@ -344,7 +344,7 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 relative z-10">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-white p-0.5 border border-white/20 flex items-center justify-center shrink-0 shadow-inner overflow-hidden">
-              <img src="/logo.png" alt="টেক্স ওয়ার লোগো" className="w-full h-full object-contain rounded-xl" />
+              <img src="/logo.png" alt="টেক্স ওয়ার লোগো" width={48} height={48} className="w-full h-full object-contain rounded-xl" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">

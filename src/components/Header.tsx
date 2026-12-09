@@ -195,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onTabChange('dashboard')}
             className="lg:hidden flex items-center gap-2 shrink-0 cursor-pointer"
           >
-            <img src="/logo.png" alt="Logo" className="w-7 h-7 rounded-lg object-contain bg-white p-0.5" />
+            <img src="/logo.png" alt="Logo" width={28} height={28} className="w-7 h-7 rounded-lg object-contain bg-white p-0.5" />
           </button>
 
           <div className="hidden sm:flex items-center gap-2 min-w-0 text-xs">

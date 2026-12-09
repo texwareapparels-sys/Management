@@ -266,7 +266,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
           <div className="flex items-center gap-3 pr-8">
             <div className="w-13 h-13 rounded-2xl bg-white p-1 flex items-center justify-center border-2 border-amber-400 shadow-md overflow-hidden shrink-0">
-              <img src="/logo.png" alt="App Logo" className="w-full h-full object-contain rounded-xl" />
+              <img src="/logo.png" alt="App Logo" width={48} height={48} className="w-full h-full object-contain rounded-xl" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -452,7 +452,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           <div className="p-3.5 bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 rounded-2xl border border-teal-800/40 text-white flex items-center gap-3.5 shadow-sm">
             <div className="relative shrink-0">
               <div className="w-14 h-14 rounded-2xl bg-white p-1 border-2 border-amber-400 shadow-md flex items-center justify-center overflow-hidden">
-                <img src="/logo.png" alt="টেক্স ওয়ার কারখানার লোগো" className="w-full h-full object-contain rounded-xl" />
+                <img src="/logo.png" alt="টেক্স ওয়ার কারখানার লোগো" width={48} height={48} className="w-full h-full object-contain rounded-xl" />
               </div>
               <span className="absolute -top-1.5 -right-1.5 bg-emerald-500 text-[9px] font-black px-1.5 py-0.2 rounded-full border border-white">
                 {targetMeta.shortName}

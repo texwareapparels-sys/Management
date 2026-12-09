@@ -950,7 +950,7 @@ export const WorkerPortal: React.FC<WorkerPortalProps> = ({
           <div className="bg-gradient-to-r from-[#08142E] via-[#0F2149] to-[#132B63] text-white p-6 text-center relative overflow-hidden">
             <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl pointer-events-none" />
             <div className="w-18 h-18 rounded-3xl bg-white p-1 border-2 border-white/30 flex items-center justify-center mx-auto mb-3 shadow-lg overflow-hidden">
-              <img src="/logo.png" alt="টেক্স ওয়ার লোগো" className="w-full h-full object-contain rounded-2xl" />
+              <img src="/logo.png" alt="টেক্স ওয়ার লোগো" width={64} height={64} className="w-full h-full object-contain rounded-2xl" />
             </div>
 
             {targetWorker ? (

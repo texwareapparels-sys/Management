@@ -545,7 +545,7 @@ export default function App() {
             {currentTab === 'user' && isStandaloneUserApp && (
               <div className="mb-4 rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-3.5 sm:p-4 text-white shadow-lg flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img src="/logo.png" alt="Texware Logo" className="w-10 h-10 rounded-xl bg-white p-1 object-contain border border-amber-300" />
+                  <img src="/logo.png" alt="Texware Logo" width={40} height={40} className="w-10 h-10 rounded-xl bg-white p-1 object-contain border border-amber-300" />
                   <div>
                     <h1 className="text-sm sm:text-base font-black leading-tight">টেক্স ওয়ার ইউজার অ্যাপ</h1>
                     <p className="text-[11px] text-blue-100">বেতন ক্যালকুলেটর, পে-স্লিপ ও হাজিরা রিপোর্ট</p>

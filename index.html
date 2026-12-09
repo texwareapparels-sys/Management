@@ -27,9 +27,9 @@
           } catch(err) {}
         });
 
-        // Register Service Worker immediately for Chromium PWA installability & offline support
+        // Register Service Worker & update actively for Chromium PWA installability & clean asset sync
         if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('/sw.js', { scope: '/' })
+          navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
             .then(function(reg) {
               if (reg.update) reg.update();
             })
@@ -37,6 +37,62 @@
               console.warn('PWA SW registration warning:', err);
             });
         }
+
+        // Self-heal unstyled pages if CSS asset failed to load or got stale after a deployment
+        window.addEventListener('load', function() {
+          setTimeout(function() {
+            try {
+              var origin = window.location.origin;
+              var links = Array.prototype.slice.call(document.querySelectorAll('link[rel="stylesheet"]'));
+              var sameOriginCss = links.filter(function(link) {
+                var href = link.getAttribute('href') || '';
+                return href.indexOf('.css') !== -1 && (href.charAt(0) === '/' || href.indexOf(origin) === 0);
+              });
+
+              var missingSheet = sameOriginCss.some(function(link) {
+                return !link.sheet;
+              });
+
+              var bodyStyle = window.getComputedStyle(document.body);
+              var hasViteDevStyle = !!document.querySelector('style[data-vite-dev-id]');
+              var missingTailwindPreflight =
+                !hasViteDevStyle &&
+                sameOriginCss.length > 0 &&
+                bodyStyle &&
+                bodyStyle.marginTop !== '0px';
+
+              if (!missingSheet && !missingTailwindPreflight) {
+                sessionStorage.removeItem('__tw_css_recover');
+                return;
+              }
+
+              if (navigator.onLine === false) return;
+
+              var attempts = parseInt(sessionStorage.getItem('__tw_css_recover') || '0', 10) || 0;
+              if (attempts >= 2) return;
+              sessionStorage.setItem('__tw_css_recover', String(attempts + 1));
+
+              var cleanupTasks = [];
+              if ('caches' in window) {
+                cleanupTasks.push(
+                  caches.keys().then(function(keys) {
+                    return Promise.all(keys.map(function(k) { return caches.delete(k); }));
+                  })
+                );
+              }
+              if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+                cleanupTasks.push(
+                  navigator.serviceWorker.getRegistrations().then(function(regs) {
+                    return Promise.all(regs.map(function(r) { return r.update().catch(function(){}); }));
+                  })
+                );
+              }
+              Promise.all(cleanupTasks).finally(function() {
+                window.location.reload();
+              });
+            } catch (e) {}
+          }, 350);
+        });
 
         var p = (window.location.pathname || '').toLowerCase();
         var h = (window.location.hash || '').toLowerCase();

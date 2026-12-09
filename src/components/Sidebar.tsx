@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
         >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
-            <img src="/logo.png" alt="টেক্স ওয়ার অ্যাপারেলস" className="w-full h-full object-contain rounded-md bg-white/95" />
+            <img src="/logo.png" alt="টেক্স ওয়ার অ্যাপারেলস" width={32} height={32} className="w-full h-full object-contain rounded-md bg-white/95" />
           </div>
           <div className="min-w-0">
             <div className="text-[13.5px] font-bold text-white tracking-tight truncate group-hover:text-amber-300 transition-colors">

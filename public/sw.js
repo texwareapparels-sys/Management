@@ -1,11 +1,7 @@
-const CACHE_NAME = 'texware-pwa-v10';
+const CACHE_NAME = 'texware-pwa-v11';
 
+// Precache ONLY static icons, logos, and manifests (never precache HTML shells so deploys never desync hashed CSS/JS)
 const PRECACHE_ASSETS = [
-  '/',
-  '/apply',
-  '/worker',
-  '/user',
-  '/investor',
   '/admin-manifest.webmanifest',
   '/worker-manifest.webmanifest',
   '/user-manifest.webmanifest',
@@ -23,33 +19,67 @@ const PRECACHE_ASSETS = [
   '/apple-touch-icon.png'
 ];
 
-// Install: Precache shell assets & skip waiting
+// Install: Precache static brand assets & activate immediately
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('PWA Precache warning (some assets failed, continuing):', err);
-      });
-    }).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll(PRECACHE_ASSETS).catch((err) => {
+          console.warn('PWA Precache warning (some assets failed, continuing):', err);
+        })
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
-// Activate: Clean up old caches & claim clients
+// Activate: Wipe all legacy/poisoned caches & claim clients immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.map((key) => {
+            if (key !== CACHE_NAME) {
+              return caches.delete(key);
+            }
+          })
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch: Network-first for navigation & API, Stale-While-Revalidate for images & manifests
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+function isHtmlContentType(res) {
+  const ct = (res && res.headers && res.headers.get('content-type')) || '';
+  return ct.toLowerCase().includes('text/html');
+}
+
+function getNavigationCacheKey(url) {
+  const path = (url.pathname || '').toLowerCase();
+  const search = (url.search || '').toLowerCase();
+  if (path.includes('/apply') || search.includes('mode=apply') || search.includes('tab=apply')) {
+    return '/apply';
+  }
+  if (path === '/worker' || path === '/worker/' || path.includes('texwareworker')) {
+    return '/worker';
+  }
+  if (path === '/user' || path === '/user/' || path.includes('texwareuser')) {
+    return '/user';
+  }
+  if (path === '/investor' || path === '/investor/' || path.includes('texwareinvestment')) {
+    return '/investor';
+  }
+  return '/';
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
@@ -59,34 +89,77 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.hostname.includes('firebaseio.com') || url.hostname.includes('googleapis.com')) return;
 
-  // Navigation requests: Network-first with route-aware cache fallback
+  // 1. Navigation HTML requests: Always fetch fresh HTML (no-store) so CSS/JS hashes stay synced after deploys
   if (req.mode === 'navigate') {
+    const cacheKey = getNavigationCacheKey(url);
     event.respondWith(
-      fetch(req).catch(() => {
-        if (url.pathname.includes('/apply') || url.search.includes('mode=apply') || url.search.includes('tab=apply')) {
-          return caches.match('/apply').then((res) => res || caches.match('/') || caches.match(req));
+      fetch(req, { cache: 'no-store' })
+        .then((networkRes) => {
+          if (networkRes && networkRes.ok && isHtmlContentType(networkRes)) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('/', clone.clone());
+              if (cacheKey !== '/') {
+                cache.put(cacheKey, clone);
+              }
+            });
+          }
+          return networkRes;
+        })
+        .catch(() =>
+          caches.match(cacheKey).then((res) => res || caches.match('/') || caches.match(req))
+        )
+    );
+    return;
+  }
+
+  // 2. Vite hashed CSS/JS assets & stylesheets/scripts:
+  //    Cache-first once validly cached (instant on slow 2G), and strictly reject HTML MIME fallback responses
+  const isCodeAsset =
+    url.pathname.startsWith('/assets/') ||
+    req.destination === 'style' ||
+    req.destination === 'script' ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.mjs');
+
+  if (isCodeAsset) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached && cached.ok && !isHtmlContentType(cached)) {
+          return cached;
         }
-        if (url.pathname === '/worker' || url.pathname === '/worker/' || url.pathname.includes('texwareworker')) {
-          return caches.match('/worker').then((res) => res || caches.match('/'));
-        }
-        if (url.pathname === '/user' || url.pathname === '/user/' || url.pathname.includes('texwareuser')) {
-          return caches.match('/user').then((res) => res || caches.match('/'));
-        }
-        if (url.pathname === '/investor' || url.pathname === '/investor/' || url.pathname.includes('texwareinvestment')) {
-          return caches.match('/investor').then((res) => res || caches.match('/'));
-        }
-        return caches.match('/').then((res) => res || caches.match(req));
+        return fetch(req, { cache: 'no-store' })
+          .then((networkRes) => {
+            // Never cache or return an HTML page when CSS/JS was requested
+            if (!networkRes || !networkRes.ok || isHtmlContentType(networkRes)) {
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.delete(req);
+                cache.delete('/');
+              });
+              return Response.error();
+            }
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+            return networkRes;
+          })
+          .catch(() => {
+            if (cached && cached.ok && !isHtmlContentType(cached)) {
+              return cached;
+            }
+            return Response.error();
+          });
       })
     );
     return;
   }
 
-  // Manifests: Always network-first so manifest updates propagate cleanly
+  // 3. Manifests: Always network-first so manifest updates propagate cleanly
   if (url.pathname.endsWith('.webmanifest') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((networkRes) => {
-          if (networkRes && networkRes.status === 200) {
+          if (networkRes && networkRes.ok && !isHtmlContentType(networkRes)) {
             const clone = networkRes.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
           }
@@ -97,35 +170,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static images, fonts, icons: Stale-While-Revalidate
+  // 4. Static images, fonts, icons: Cache-first / Stale-While-Revalidate (verify non-HTML)
   if (
     req.destination === 'image' ||
     req.destination === 'font' ||
     url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.svg')
+    url.pathname.endsWith('.jpg') ||
+    url.pathname.endsWith('.jpeg') ||
+    url.pathname.endsWith('.webp') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.ico')
   ) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const fetchPromise = fetch(req)
           .then((networkRes) => {
-            if (networkRes && networkRes.status === 200) {
+            if (networkRes && networkRes.ok && !isHtmlContentType(networkRes)) {
               const clone = networkRes.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
             }
             return networkRes;
           })
           .catch(() => cached);
-        return cached || fetchPromise;
+        return (cached && !isHtmlContentType(cached)) ? cached : fetchPromise;
       })
     );
     return;
   }
 
-  // Default: Network-first with fallback to cache
+  // 5. Default same-origin GET: Network-first, validate before caching
   event.respondWith(
     fetch(req)
       .then((networkRes) => {
-        if (networkRes && networkRes.status === 200 && req.url.startsWith(self.location.origin)) {
+        if (networkRes && networkRes.ok && !isHtmlContentType(networkRes)) {
           const clone = networkRes.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         }

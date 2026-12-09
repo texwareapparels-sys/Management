@@ -249,6 +249,8 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
               <img
                 src="/logo.png"
                 alt="টেক্স ওয়ার অ্যাপারেলস"
+                width={44}
+                height={44}
                 className="w-full h-full object-contain"
               />
             </div>
