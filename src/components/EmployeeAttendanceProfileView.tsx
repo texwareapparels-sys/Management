@@ -325,6 +325,15 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
     const dailyRate = totalOfficeDays > 0 ? Math.round((basicSalary / totalOfficeDays) * 100) / 100 : 0;
     const attendanceCutAmount = isAllPeriod || isMidMonthJoiner ? 0 : Math.max(0, basicSalary - presentSalary);
 
+    const absentPenaltyDays =
+      hasFinalizedRecord && matchedSalaryRecord?.absentPenaltyDays !== undefined
+        ? matchedSalaryRecord.absentPenaltyDays
+        : penalties.absentPenaltyDays;
+    const latePenaltyDays =
+      hasFinalizedRecord && matchedSalaryRecord?.latePenaltyDays !== undefined
+        ? matchedSalaryRecord.latePenaltyDays
+        : penalties.latePenaltyDays;
+
     return {
       basicSalary,
       dailyRate,
@@ -336,9 +345,9 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
       presentDays,
       absentDays,
       lateDays,
-      totalPenaltyDays: penalties.totalPenaltyDays,
-      absentPenaltyDays: penalties.absentPenaltyDays,
-      latePenaltyDays: penalties.latePenaltyDays,
+      totalPenaltyDays: absentPenaltyDays + latePenaltyDays,
+      absentPenaltyDays,
+      latePenaltyDays,
       effectivePresentDays,
       presentSalary,
       attendanceCutAmount,

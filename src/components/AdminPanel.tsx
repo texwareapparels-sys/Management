@@ -306,8 +306,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [editRecPresentDays, setEditRecPresentDays] = useState<number>(26);
   const [editRecAbsentDays, setEditRecAbsentDays] = useState<number>(0);
   const [editRecLateDays, setEditRecLateDays] = useState<number>(0);
+  const [editRecAbsentPenaltyDays, setEditRecAbsentPenaltyDays] = useState<number>(0);
+  const [editRecLatePenaltyDays, setEditRecLatePenaltyDays] = useState<number>(0);
+  const [editRecEffectivePresentDays, setEditRecEffectivePresentDays] = useState<number>(26);
+  const [editRecPresentSalary, setEditRecPresentSalary] = useState<number>(0);
   const [editRecOtHours, setEditRecOtHours] = useState<number>(0);
   const [editRecOtRate, setEditRecOtRate] = useState<number>(0);
+  const [editRecOtPay, setEditRecOtPay] = useState<number>(0);
   const [editRecBonus, setEditRecBonus] = useState<number>(0);
   const [editRecAdvance, setEditRecAdvance] = useState<number>(0);
   const [editRecDeduction, setEditRecDeduction] = useState<number>(0);
@@ -1385,20 +1390,130 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   }, [salaryMonthFilter]);
 
   /* ================= EDIT WORKER'S SALARY HANDLERS ================= */
+  const computeEditNetPayable = (
+    pSalary: number,
+    oPay: number,
+    bon: number,
+    adv: number,
+    ded: number
+  ) => Math.max(0, Math.round(pSalary + oPay + bon - adv - ded));
+
+  const syncEditNetAndPaid = (
+    nextPresentSalary: number,
+    nextOtPay: number,
+    nextBonus: number,
+    nextAdvance: number,
+    nextDeduction: number
+  ) => {
+    const nextNet = computeEditNetPayable(
+      nextPresentSalary,
+      nextOtPay,
+      nextBonus,
+      nextAdvance,
+      nextDeduction
+    );
+    setEditRecNetPayable(nextNet);
+    if (editRecProgressStatus === 'disbursed' || editRecPaymentStatus === 'paid') {
+      setEditRecPaidAmount(nextNet);
+    }
+  };
+
   const handleOpenEditSalaryRecord = (rec: SalaryDisbursementRecord) => {
+    const emp = employees.find(
+      (e) =>
+        (e.id && e.id === rec.employeeId) ||
+        (e.workerId && e.workerId === rec.workerId)
+    );
+    const joinPolicy = getNewJoinerSalaryPolicy(emp?.joinDate, rec.month, rec.year);
+    const isMidMonthJoiner = Boolean(rec.isNewJoinerMidMonth || joinPolicy.isNewJoinerMidMonth);
+    const attStats = emp
+      ? calculateEmployeeAttendanceStats(
+          emp.id,
+          attendanceRecords,
+          rec.month,
+          rec.year,
+          emp.workerId,
+          emp.name,
+          emp.joinDate
+        )
+      : null;
+
+    const basicSalary = rec.salary ?? emp?.salary ?? 0;
+    const totalDays = rec.totalDays || 26;
+    const presentDays =
+      rec.presentDays !== undefined
+        ? rec.presentDays
+        : attStats && attStats.totalRecords > 0
+        ? attStats.presentCount
+        : 0;
+    const absentDays =
+      rec.absentDays !== undefined
+        ? rec.absentDays
+        : attStats && attStats.totalRecords > 0
+        ? attStats.absentCount
+        : Math.max(0, totalDays - presentDays);
+    const lateDays =
+      rec.lateDays !== undefined
+        ? rec.lateDays
+        : attStats
+        ? attStats.lateCount
+        : 0;
+
+    const { absentPenaltyDays: calcAbsentPen, latePenaltyDays: calcLatePen } =
+      calculateCombinedPenaltyDays(absentDays, lateDays, isMidMonthJoiner);
+    const absentPenaltyDays = rec.absentPenaltyDays ?? calcAbsentPen;
+    const latePenaltyDays = rec.latePenaltyDays ?? calcLatePen;
+    const effectivePresentDays =
+      rec.effectivePresentDays !== undefined
+        ? rec.effectivePresentDays
+        : isMidMonthJoiner
+        ? presentDays
+        : Math.max(0, presentDays - (absentPenaltyDays + latePenaltyDays));
+
+    const otHours =
+      rec.otHours !== undefined
+        ? rec.otHours
+        : attStats
+        ? attStats.totalOtHours
+        : 0;
+    const otRate =
+      rec.otRate !== undefined
+        ? rec.otRate
+        : emp?.otRate || (basicSalary ? Math.round((basicSalary / (26 * 8)) * 2) : 0);
+    const otPay =
+      rec.otPay !== undefined ? rec.otPay : Math.round(otHours * otRate);
+    const bonus = rec.bonus ?? 0;
+    const presentSalary =
+      rec.presentSalary !== undefined
+        ? rec.presentSalary
+        : totalDays > 0
+        ? Math.round((basicSalary / totalDays) * effectivePresentDays)
+        : 0;
+    const advance = rec.advance ?? 0;
+    const deduction = rec.deduction ?? 0;
+    const netPayable =
+      rec.netPayable !== undefined
+        ? rec.netPayable
+        : computeEditNetPayable(presentSalary, otPay, bonus, advance, deduction);
+
     setEditingSalaryRecord(rec);
-    setEditRecBasicSalary(rec.salary || 0);
-    setEditRecTotalDays(rec.totalDays || 26);
-    setEditRecPresentDays(rec.presentDays || 0);
-    setEditRecAbsentDays(rec.absentDays ?? Math.max(0, (rec.totalDays || 26) - (rec.presentDays || 0)));
-    setEditRecLateDays(rec.lateDays || 0);
-    setEditRecOtHours(rec.otHours || 0);
-    setEditRecOtRate(rec.otRate || 0);
-    setEditRecBonus(rec.bonus || 0);
-    setEditRecAdvance(rec.advance || 0);
-    setEditRecDeduction(rec.deduction || 0);
+    setEditRecBasicSalary(basicSalary);
+    setEditRecTotalDays(totalDays);
+    setEditRecPresentDays(presentDays);
+    setEditRecAbsentDays(absentDays);
+    setEditRecLateDays(lateDays);
+    setEditRecAbsentPenaltyDays(absentPenaltyDays);
+    setEditRecLatePenaltyDays(latePenaltyDays);
+    setEditRecEffectivePresentDays(effectivePresentDays);
+    setEditRecPresentSalary(presentSalary);
+    setEditRecOtHours(otHours);
+    setEditRecOtRate(otRate);
+    setEditRecOtPay(otPay);
+    setEditRecBonus(bonus);
+    setEditRecAdvance(advance);
+    setEditRecDeduction(deduction);
     setEditRecDeductionReason(rec.deductionReason || '');
-    setEditRecNetPayable(rec.netPayable || 0);
+    setEditRecNetPayable(netPayable);
     setEditRecPaidAmount(rec.paidAmount || 0);
     setEditRecPaymentMethod(rec.paymentMethod || 'cash');
     setEditRecPaymentStatus(rec.paymentStatus || 'pending');
@@ -1406,32 +1521,100 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setEditRecNote(rec.note || '');
   };
 
+  const handleRecalculateEditFromAttendance = () => {
+    if (!editingSalaryRecord) return;
+    const emp = employees.find(
+      (e) =>
+        (e.id && e.id === editingSalaryRecord.employeeId) ||
+        (e.workerId && e.workerId === editingSalaryRecord.workerId)
+    );
+    const joinPolicy = getNewJoinerSalaryPolicy(
+      emp?.joinDate,
+      editingSalaryRecord.month,
+      editingSalaryRecord.year
+    );
+    const isMidMonthJoiner = Boolean(
+      editingSalaryRecord.isNewJoinerMidMonth || joinPolicy.isNewJoinerMidMonth
+    );
+    const attStats = emp
+      ? calculateEmployeeAttendanceStats(
+          emp.id,
+          attendanceRecords,
+          editingSalaryRecord.month,
+          editingSalaryRecord.year,
+          emp.workerId,
+          emp.name,
+          emp.joinDate
+        )
+      : null;
+
+    const totalDays = editRecTotalDays || 26;
+    const basicSalary = editRecBasicSalary || emp?.salary || 0;
+
+    let presentDays = editRecPresentDays;
+    let absentDays = editRecAbsentDays;
+    let lateDays = editRecLateDays;
+    let otHours = editRecOtHours;
+
+    if (attStats && attStats.totalRecords > 0) {
+      if (isMidMonthJoiner) {
+        presentDays = attStats.presentCount;
+        absentDays = 0;
+        lateDays = 0;
+      } else {
+        presentDays = attStats.presentCount;
+        absentDays = attStats.absentCount;
+        lateDays = attStats.lateCount;
+      }
+      otHours = attStats.totalOtHours;
+    }
+
+    const { absentPenaltyDays, latePenaltyDays, totalPenaltyDays } =
+      calculateCombinedPenaltyDays(absentDays, lateDays, isMidMonthJoiner);
+    const effectivePresentDays = isMidMonthJoiner
+      ? presentDays
+      : Math.max(0, presentDays - totalPenaltyDays);
+    const presentSalary =
+      totalDays > 0 ? Math.round((basicSalary / totalDays) * effectivePresentDays) : 0;
+    const otPay = Math.round(otHours * editRecOtRate);
+    const bonus = isMidMonthJoiner
+      ? 0
+      : attStats && attStats.totalRecords > 0 && absentDays === 0 && lateDays <= 2
+      ? 500
+      : editRecBonus;
+
+    setEditRecBasicSalary(basicSalary);
+    setEditRecPresentDays(presentDays);
+    setEditRecAbsentDays(absentDays);
+    setEditRecLateDays(lateDays);
+    setEditRecAbsentPenaltyDays(absentPenaltyDays);
+    setEditRecLatePenaltyDays(latePenaltyDays);
+    setEditRecEffectivePresentDays(effectivePresentDays);
+    setEditRecPresentSalary(presentSalary);
+    setEditRecOtHours(otHours);
+    setEditRecOtPay(otPay);
+    setEditRecBonus(bonus);
+    syncEditNetAndPaid(presentSalary, otPay, bonus, editRecAdvance, editRecDeduction);
+    showToast('✓ হাজিরা অনুযায়ী সকল হিসাব পুনরায় আপডেট করা হয়েছে');
+  };
+
   const handleSaveEditedSalaryRecord = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSalaryRecord) return;
     setIsEditingSalarySaving(true);
     try {
-      const emp = employees.find(
-        (e) =>
-          (e.id && e.id === editingSalaryRecord.employeeId) ||
-          (e.workerId && e.workerId === editingSalaryRecord.workerId)
-      );
-      const joinPolicy = getNewJoinerSalaryPolicy(emp?.joinDate, editingSalaryRecord.month, editingSalaryRecord.year);
-      const isMidMonthJoiner = Boolean(editingSalaryRecord.isNewJoinerMidMonth || joinPolicy.isNewJoinerMidMonth);
+      const absentPenaltyDays = Math.max(0, Number(editRecAbsentPenaltyDays) || 0);
+      const latePenaltyDays = Math.max(0, Number(editRecLatePenaltyDays) || 0);
+      const effectivePresentDays = Math.max(0, Number(editRecEffectivePresentDays) || 0);
+      const presentSalary = Math.max(0, Math.round(Number(editRecPresentSalary) || 0));
+      const otPay = Math.max(0, Math.round(Number(editRecOtPay) || 0));
+      const bonus = Math.max(0, Math.round(Number(editRecBonus) || 0));
+      const netPayable = Math.max(0, Math.round(Number(editRecNetPayable) || 0));
 
-      const { absentPenaltyDays, latePenaltyDays, totalPenaltyDays } = calculateCombinedPenaltyDays(editRecAbsentDays, editRecLateDays, isMidMonthJoiner);
-      const effectivePresentDays = isMidMonthJoiner ? editRecPresentDays : Math.max(0, editRecPresentDays - totalPenaltyDays);
-      const presentSalary = editRecTotalDays > 0 ? Math.round((editRecBasicSalary / editRecTotalDays) * effectivePresentDays) : 0;
-      const otPay = Math.round(editRecOtHours * editRecOtRate);
-      const bonus = isMidMonthJoiner ? 0 : editRecBonus;
-
-      const netPayable = editRecNetPayable > 0 
-        ? editRecNetPayable 
-        : Math.max(0, presentSalary + otPay + bonus - editRecAdvance - editRecDeduction);
-      
-      let paidAmount = editRecPaidAmount;
+      let paidAmount = Math.max(0, Math.round(Number(editRecPaidAmount) || 0));
       let paymentStatus = editRecPaymentStatus;
-      if (paymentStatus === 'paid') {
+      if (paymentStatus === 'paid' || editRecProgressStatus === 'disbursed') {
+        paymentStatus = 'paid';
         paidAmount = netPayable;
       } else if (paidAmount >= netPayable && netPayable > 0) {
         paymentStatus = 'paid';
@@ -1457,7 +1640,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         otHours: editRecOtHours,
         otRate: editRecOtRate,
         otPay,
-        bonus: editRecBonus,
+        bonus,
         advance: editRecAdvance,
         deduction: editRecDeduction,
         deductionReason: editRecDeductionReason,
@@ -1472,6 +1655,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         note: editRecNote,
         paidAt: Date.now(),
       };
+      delete (updatedRecord as unknown as { isDraft?: boolean }).isDraft;
 
       // Remove any dismissed draft key so this saved record remains visible
       const dKey1 = `${(editingSalaryRecord.workerId || '').toLowerCase()}_${editingSalaryRecord.month}_${editingSalaryRecord.year}`;
@@ -1729,19 +1913,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       const totalDays = savedRec.totalDays || masterTotalDays;
       const presentDays = savedRec.presentDays ?? 0;
-      const absentDays = isMidMonthJoiner ? 0 : (savedRec.absentDays ?? Math.max(0, totalDays - presentDays));
-      const lateDays = isMidMonthJoiner ? 0 : (savedRec.lateDays ?? 0);
-      const { absentPenaltyDays: calcAbsentPenalty, latePenaltyDays: calcLatePenalty, totalPenaltyDays: calcTotalPenalty } =
+      const absentDays = savedRec.absentDays !== undefined ? savedRec.absentDays : (isMidMonthJoiner ? 0 : Math.max(0, totalDays - presentDays));
+      const lateDays = savedRec.lateDays !== undefined ? savedRec.lateDays : 0;
+      const { absentPenaltyDays: calcAbsentPenalty, latePenaltyDays: calcLatePenalty } =
         calculateCombinedPenaltyDays(absentDays, lateDays, isMidMonthJoiner);
-      const absentPenaltyDays = isMidMonthJoiner ? 0 : (savedRec.absentPenaltyDays ?? calcAbsentPenalty);
-      const latePenaltyDays = isMidMonthJoiner ? 0 : (savedRec.latePenaltyDays ?? calcLatePenalty);
-      const effectivePresentDays = isMidMonthJoiner
-        ? presentDays
-        : (savedRec.effectivePresentDays ?? Math.max(0, presentDays - (absentPenaltyDays + latePenaltyDays)));
+      const absentPenaltyDays = savedRec.absentPenaltyDays !== undefined ? savedRec.absentPenaltyDays : (isMidMonthJoiner ? 0 : calcAbsentPenalty);
+      const latePenaltyDays = savedRec.latePenaltyDays !== undefined ? savedRec.latePenaltyDays : (isMidMonthJoiner ? 0 : calcLatePenalty);
+      const effectivePresentDays = savedRec.effectivePresentDays !== undefined
+        ? savedRec.effectivePresentDays
+        : (isMidMonthJoiner ? presentDays : Math.max(0, presentDays - (absentPenaltyDays + latePenaltyDays)));
       const otHours = savedRec.otHours ?? 0;
       const otRate = savedRec.otRate || emp?.otRate || 0;
       const otPay = savedRec.otPay ?? 0;
-      const attendanceBonus = isMidMonthJoiner ? 0 : (savedRec.bonus ?? 0);
+      const attendanceBonus = savedRec.bonus !== undefined ? savedRec.bonus : 0;
       const presentSalary = savedRec.presentSalary ?? 0;
       const advance = savedRec.advance ?? 0;
       const deduction = savedRec.deduction ?? 0;
@@ -6342,11 +6526,11 @@ NID: ${emp.nid || '—'}
 
       {/* ================= SALARY RECORD EDIT MODAL ================= */}
       {editingSalaryRecord && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150 my-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-slate-900 text-teal-300 flex items-center justify-center font-bold">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150 my-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-slate-900 text-teal-300 flex items-center justify-center font-bold shrink-0">
                   <Edit className="w-4 h-4" />
                 </div>
                 <div>
@@ -6358,99 +6542,319 @@ NID: ${emp.nid || '—'}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setEditingSalaryRecord(null)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRecalculateEditFromAttendance}
+                  className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+                  title="হাজিরা খাতা থেকে উপস্থিতি, অনুপস্থিতি, লেট, কর্তন ও ওটি পুনরায় হিসাব করুন"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>হাজিরা থেকে পুনঃহিসাব</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingSalaryRecord(null)}
+                  className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
-            <form onSubmit={handleSaveEditedSalaryRecord} className="space-y-3 text-xs text-slate-800">
-              {/* Row 1: Basic Salary, Total Days, Present Days */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">মূল বেতন (৳)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    value={editRecBasicSalary}
-                    onChange={(e) => setEditRecBasicSalary(Number(e.target.value) || 0)}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                  />
+            <form onSubmit={handleSaveEditedSalaryRecord} className="space-y-3.5 text-xs text-slate-800">
+              {/* Section 1: মূল বেতন ও উপস্থিতি হিসাব */}
+              <div className="p-3 bg-slate-50/90 rounded-xl border border-slate-200 space-y-2.5">
+                <div className="text-[11px] font-black text-slate-700 uppercase tracking-wide">
+                  ১. মূল বেতন ও উপস্থিতি হিসাব
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">মোট কার্যদিবস</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={31}
-                    required
-                    value={editRecTotalDays}
-                    onChange={(e) => setEditRecTotalDays(Number(e.target.value) || 26)}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">উপস্থিত দিন</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={editRecTotalDays}
-                    required
-                    value={editRecPresentDays}
-                    onChange={(e) => setEditRecPresentDays(Number(e.target.value) || 0)}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                  />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">মূল বেতন (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={editRecBasicSalary}
+                      onChange={(e) => {
+                        const nextBasic = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecBasicSalary(nextBasic);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((nextBasic / editRecTotalDays) * editRecEffectivePresentDays)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">মোট দিন (কার্যদিবস)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={31}
+                      required
+                      value={editRecTotalDays}
+                      onChange={(e) => {
+                        const nextTotal = Math.max(1, Math.min(31, Number(e.target.value) || 26));
+                        setEditRecTotalDays(nextTotal);
+                        const nextPresSalary = Math.round(
+                          (editRecBasicSalary / nextTotal) * editRecEffectivePresentDays
+                        );
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">উপস্থিতি (দিন)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      step={0.5}
+                      required
+                      value={editRecPresentDays}
+                      onChange={(e) => {
+                        const nextPresent = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecPresentDays(nextPresent);
+                        const nextEff = Math.max(
+                          0,
+                          nextPresent - editRecAbsentPenaltyDays - editRecLatePenaltyDays
+                        );
+                        setEditRecEffectivePresentDays(nextEff);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((editRecBasicSalary / editRecTotalDays) * nextEff)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-blue-700 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">প্রদেয় দিন</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      step={0.5}
+                      value={editRecEffectivePresentDays}
+                      onChange={(e) => {
+                        const nextEff = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecEffectivePresentDays(nextEff);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((editRecBasicSalary / editRecTotalDays) * nextEff)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-teal-50 border border-teal-300 rounded-lg font-black text-teal-800 focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">অনুপস্থিতি (দিন)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      value={editRecAbsentDays}
+                      onChange={(e) => {
+                        const nextAbsent = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecAbsentDays(nextAbsent);
+                        const { absentPenaltyDays: nextAbsPen, latePenaltyDays: nextLatePen } =
+                          calculateCombinedPenaltyDays(nextAbsent, editRecLateDays, false);
+                        setEditRecAbsentPenaltyDays(nextAbsPen);
+                        setEditRecLatePenaltyDays(nextLatePen);
+                        const nextEff = Math.max(0, editRecPresentDays - nextAbsPen - nextLatePen);
+                        setEditRecEffectivePresentDays(nextEff);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((editRecBasicSalary / editRecTotalDays) * nextEff)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-rose-700 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">অনুপস্থিত কর্তন (দিন)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      step={0.5}
+                      value={editRecAbsentPenaltyDays}
+                      onChange={(e) => {
+                        const nextAbsPen = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecAbsentPenaltyDays(nextAbsPen);
+                        const nextEff = Math.max(0, editRecPresentDays - nextAbsPen - editRecLatePenaltyDays);
+                        setEditRecEffectivePresentDays(nextEff);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((editRecBasicSalary / editRecTotalDays) * nextEff)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-rose-50/70 border border-rose-200 rounded-lg font-bold text-rose-700 focus:ring-2 focus:ring-rose-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">লেট (দিন)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      value={editRecLateDays}
+                      onChange={(e) => {
+                        const nextLate = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecLateDays(nextLate);
+                        const { absentPenaltyDays: nextAbsPen, latePenaltyDays: nextLatePen } =
+                          calculateCombinedPenaltyDays(editRecAbsentDays, nextLate, false);
+                        setEditRecAbsentPenaltyDays(nextAbsPen);
+                        setEditRecLatePenaltyDays(nextLatePen);
+                        const nextEff = Math.max(0, editRecPresentDays - nextAbsPen - nextLatePen);
+                        setEditRecEffectivePresentDays(nextEff);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((editRecBasicSalary / editRecTotalDays) * nextEff)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-amber-700 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">লেট কর্তন (দিন)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      step={0.5}
+                      value={editRecLatePenaltyDays}
+                      onChange={(e) => {
+                        const nextLatePen = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecLatePenaltyDays(nextLatePen);
+                        const nextEff = Math.max(0, editRecPresentDays - editRecAbsentPenaltyDays - nextLatePen);
+                        setEditRecEffectivePresentDays(nextEff);
+                        const nextPresSalary =
+                          editRecTotalDays > 0
+                            ? Math.round((editRecBasicSalary / editRecTotalDays) * nextEff)
+                            : 0;
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-amber-50/70 border border-amber-200 rounded-lg font-bold text-amber-800 focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Row 2: OT Hours, OT Rate, Bonus */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">ওভারটাইম ঘণ্টা</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    value={editRecOtHours}
-                    onChange={(e) => setEditRecOtHours(Number(e.target.value) || 0)}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                  />
+              {/* Section 2: ওটি, হাজিরা বোনাস ও অর্জিত বেতন */}
+              <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-200 space-y-2.5">
+                <div className="text-[11px] font-black text-emerald-900 uppercase tracking-wide">
+                  ২. ওটি, হাজিরা বোনাস ও অর্জিত বেতন
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">ওটি দর (৳)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={editRecOtRate}
-                    onChange={(e) => setEditRecOtRate(Number(e.target.value) || 0)}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">বোনাস (৳)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={editRecBonus}
-                    onChange={(e) => setEditRecBonus(Number(e.target.value) || 0)}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-amber-700 focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                  />
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">ওটি ঘণ্টা</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      value={editRecOtHours}
+                      onChange={(e) => {
+                        const nextOtH = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecOtHours(nextOtH);
+                        const nextOtPay = Math.round(nextOtH * editRecOtRate);
+                        setEditRecOtPay(nextOtPay);
+                        syncEditNetAndPaid(editRecPresentSalary, nextOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">ওটি দর (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editRecOtRate}
+                      onChange={(e) => {
+                        const nextRate = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecOtRate(nextRate);
+                        const nextOtPay = Math.round(editRecOtHours * nextRate);
+                        setEditRecOtPay(nextOtPay);
+                        syncEditNetAndPaid(editRecPresentSalary, nextOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">ওটি টাকা (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editRecOtPay}
+                      onChange={(e) => {
+                        const nextOtPay = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecOtPay(nextOtPay);
+                        syncEditNetAndPaid(editRecPresentSalary, nextOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-emerald-300 rounded-lg font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">হাজিরা বোনাস (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editRecBonus}
+                      onChange={(e) => {
+                        const nextBonus = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecBonus(nextBonus);
+                        syncEditNetAndPaid(editRecPresentSalary, editRecOtPay, nextBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-amber-300 rounded-lg font-bold text-amber-700 focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">অর্জিত বেতন (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editRecPresentSalary}
+                      onChange={(e) => {
+                        const nextPresSalary = Math.max(0, Number(e.target.value) || 0);
+                        setEditRecPresentSalary(nextPresSalary);
+                        syncEditNetAndPaid(nextPresSalary, editRecOtPay, editRecBonus, editRecAdvance, editRecDeduction);
+                      }}
+                      className="w-full p-2 bg-white border border-teal-300 rounded-lg font-black text-teal-800 focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Row 3: Advance, Deduction, Deduction Reason */}
-              <div className="grid grid-cols-3 gap-2.5">
+              {/* Section 3: অগ্রিম ও অন্যান্য কর্তন */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">অগ্রিম কর্তন (৳)</label>
                   <input
                     type="number"
                     min={0}
                     value={editRecAdvance}
-                    onChange={(e) => setEditRecAdvance(Number(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const nextAdv = Math.max(0, Number(e.target.value) || 0);
+                      setEditRecAdvance(nextAdv);
+                      syncEditNetAndPaid(editRecPresentSalary, editRecOtPay, editRecBonus, nextAdv, editRecDeduction);
+                    }}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-rose-700 focus:ring-2 focus:ring-blue-500 focus:bg-white"
                   />
                 </div>
@@ -6460,7 +6864,11 @@ NID: ${emp.nid || '—'}
                     type="number"
                     min={0}
                     value={editRecDeduction}
-                    onChange={(e) => setEditRecDeduction(Number(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const nextDed = Math.max(0, Number(e.target.value) || 0);
+                      setEditRecDeduction(nextDed);
+                      syncEditNetAndPaid(editRecPresentSalary, editRecOtPay, editRecBonus, editRecAdvance, nextDed);
+                    }}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-rose-700 focus:ring-2 focus:ring-blue-500 focus:bg-white"
                   />
                 </div>
@@ -6476,16 +6884,22 @@ NID: ${emp.nid || '—'}
                 </div>
               </div>
 
-              {/* Row 4: Net Payable & Paid Amount & Auto Due */}
-              <div className="grid grid-cols-3 gap-2.5 p-2.5 bg-blue-50/60 rounded-xl border border-blue-200">
+              {/* Section 4: নিট প্রদেয়, পরিশোধ ও বকেয়া */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 bg-blue-50/60 rounded-xl border border-blue-200">
                 <div>
-                  <label className="block text-[11px] font-black text-blue-900 mb-1">সর্বমোট নিট বেতন (৳)</label>
+                  <label className="block text-[11px] font-black text-blue-900 mb-1">নিট প্রদেয় (সর্বমোট ৳)</label>
                   <input
                     type="number"
                     min={0}
                     required
                     value={editRecNetPayable}
-                    onChange={(e) => setEditRecNetPayable(Number(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const nextNet = Math.max(0, Number(e.target.value) || 0);
+                      setEditRecNetPayable(nextNet);
+                      if (editRecPaymentStatus === 'paid' || editRecProgressStatus === 'disbursed') {
+                        setEditRecPaidAmount(nextNet);
+                      }
+                    }}
                     className="w-full p-2 bg-white border border-blue-300 rounded-lg font-black text-blue-950 text-sm focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -6496,12 +6910,21 @@ NID: ${emp.nid || '—'}
                     min={0}
                     value={editRecPaidAmount}
                     onChange={(e) => {
-                      const paid = Number(e.target.value) || 0;
+                      const paid = Math.max(0, Number(e.target.value) || 0);
                       setEditRecPaidAmount(paid);
                       if (paid >= editRecNetPayable && editRecNetPayable > 0) {
                         setEditRecPaymentStatus('paid');
+                        setEditRecProgressStatus('disbursed');
                       } else if (paid > 0) {
                         setEditRecPaymentStatus('partial');
+                        if (editRecProgressStatus === 'disbursed') {
+                          setEditRecProgressStatus('ready');
+                        }
+                      } else {
+                        setEditRecPaymentStatus('due');
+                        if (editRecProgressStatus === 'disbursed') {
+                          setEditRecProgressStatus('calculated');
+                        }
                       }
                     }}
                     className="w-full p-2 bg-white border border-emerald-300 rounded-lg font-black text-emerald-700 text-sm focus:ring-2 focus:ring-emerald-500"
@@ -6515,8 +6938,8 @@ NID: ${emp.nid || '—'}
                 </div>
               </div>
 
-              {/* Row 5: Payment Method & Payment Status */}
-              <div className="grid grid-cols-2 gap-2.5">
+              {/* Section 5: পেমেন্ট মাধ্যম ও স্ট্যাটাস */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
                   <select
@@ -6553,7 +6976,9 @@ NID: ${emp.nid || '—'}
                         setEditRecPaymentStatus('due');
                         setEditRecPaidAmount(0);
                       } else {
-                        setEditRecPaymentStatus('pending');
+                        setEditRecPaymentStatus(
+                          editRecPaidAmount > 0 && editRecPaidAmount < editRecNetPayable ? 'partial' : 'pending'
+                        );
                       }
                     }}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-800 focus:ring-2 focus:ring-blue-500"
