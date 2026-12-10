@@ -5180,6 +5180,7 @@ NID: ${emp.nid || '—'}
                   employees={employees}
                   showToast={showToast}
                   allowQuickMark={true}
+                  onEditSalary={(record) => handleOpenEditSalaryRecord(record)}
                 />
               </div>
 
@@ -6526,7 +6527,7 @@ NID: ${emp.nid || '—'}
 
       {/* ================= SALARY RECORD EDIT MODAL ================= */}
       {editingSalaryRecord && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150 my-auto">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -7357,8 +7358,68 @@ NID: ${emp.nid || '—'}
                         <td className="p-1 border border-slate-300 text-center font-semibold">{toBengaliNumber(row.sl)}</td>
                         <td className="p-1 border border-slate-300 text-center font-bold text-slate-800">{row.workerId}</td>
                         <td className="p-1 border border-slate-300 text-left">
-                          <div className="font-bold text-slate-900 leading-tight">{row.name}</div>
-                          <div className="text-[8px] text-slate-600 leading-tight">{row.designation}</div>
+                          <div className="flex items-center justify-between gap-1">
+                            <div>
+                              <div className="font-bold text-slate-900 leading-tight">{row.name}</div>
+                              <div className="text-[8px] text-slate-600 leading-tight">{row.designation}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const matchingRec =
+                                  uniqueSalaryRecords.find(
+                                    (r) =>
+                                      ((r.workerId && r.workerId === row.workerId) ||
+                                        (r.employeeId && r.employeeId === row.employeeId)) &&
+                                      (masterA4Month === 'all' || r.month === masterA4Month) &&
+                                      (!masterA4Year || Number(r.year) === Number(masterA4Year))
+                                  ) || {
+                                    id: `sal_${row.employeeId}_${masterA4Month === 'all' ? BENGALI_MONTHS[new Date().getMonth()] : masterA4Month}_${masterA4Year}`,
+                                    employeeId: row.employeeId,
+                                    employeeName: row.name,
+                                    workerId: row.workerId,
+                                    designation: row.designation,
+                                    department: row.department,
+                                    month:
+                                      masterA4Month === 'all'
+                                        ? BENGALI_MONTHS[new Date().getMonth()]
+                                        : masterA4Month,
+                                    year: masterA4Year,
+                                    salary: row.basicSalary,
+                                    presentDays: row.presentDays,
+                                    totalDays: row.totalDays,
+                                    absentDays: row.absentDays,
+                                    lateDays: row.lateDays,
+                                    absentPenaltyDays: row.absentPenaltyDays,
+                                    latePenaltyDays: row.latePenaltyDays,
+                                    effectivePresentDays: row.effectivePresentDays,
+                                    presentSalary: row.presentSalary,
+                                    otHours: row.otHours,
+                                    otRate: row.otRate,
+                                    otPay: row.otPay,
+                                    bonus: row.attendanceBonus,
+                                    advance: row.advance,
+                                    deduction: row.deduction,
+                                    deductionReason: '',
+                                    netPayable: row.netPayable,
+                                    paidAmount: row.paidAmount,
+                                    dueAmount: row.dueAmount,
+                                    paymentMethod: (row.paymentMethod || 'cash') as PaymentMethod,
+                                    paymentStatus: (row.paymentStatus || 'due') as 'paid' | 'due' | 'pending' | 'partial',
+                                    progressStatus: (row.paymentStatus === 'paid' ? 'disbursed' : 'calculated') as SalaryProgressStatus,
+                                    statusUpdatedAt: Date.now(),
+                                    statusUpdatedDate: new Date().toISOString().split('T')[0],
+                                    paidAt: Date.now(),
+                                    note: '',
+                                  };
+                                handleOpenEditSalaryRecord(matchingRec);
+                              }}
+                              className="no-print p-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer shrink-0"
+                              title="এই শ্রমিকের হিসাব এডিট করুন"
+                            >
+                              <Edit className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
                         </td>
                         <td className="p-1 border border-slate-300 text-center text-[8.5px] text-slate-700">{row.department}</td>
                         <td className="p-1 border border-slate-300 text-right font-semibold">{formatMoney(row.basicSalary)}</td>
@@ -7698,6 +7759,7 @@ NID: ${emp.nid || '—'}
         }
         autoPrintOnOpen={fourUpAutoPrint}
         showToast={showToast}
+        onEditPayslip={(record) => handleOpenEditSalaryRecord(record)}
       />
     </div>
   );

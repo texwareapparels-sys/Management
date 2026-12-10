@@ -15,6 +15,7 @@ import { printElement } from '../lib/printer';
 import {
   CheckSquare,
   Download,
+  Edit,
   FileText,
   Printer,
   Scissors,
@@ -70,8 +71,11 @@ export interface FourUpPayslipItem {
   paymentStatus: 'paid' | 'pending' | 'partial' | 'due';
   progressStatusLabel: string;
   paymentMethodLabel: string;
+  absentPenaltyDays: number;
+  latePenaltyDays: number;
   isMidMonthJoiner: boolean;
   isSavedRecord: boolean;
+  recordToEdit: SalaryDisbursementRecord;
 }
 
 interface A4FourUpPayslipModalProps {
@@ -85,6 +89,7 @@ interface A4FourUpPayslipModalProps {
   initialYear?: number;
   autoPrintOnOpen?: boolean;
   showToast?: (msg: string) => void;
+  onEditPayslip?: (record: SalaryDisbursementRecord) => void;
 }
 
 function getPaymentMethodBn(method?: string): string {
@@ -133,6 +138,7 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
   initialYear,
   autoPrintOnOpen = false,
   showToast,
+  onEditPayslip,
 }) => {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const currentMonthName = BENGALI_MONTHS[new Date().getMonth()];
@@ -243,27 +249,37 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
           ? attStats.presentCount
           : totalDays;
 
-      const absentDays = isMidMonthJoiner
-        ? 0
-        : savedRec?.absentDays !== undefined
-        ? savedRec.absentDays
-        : attStats.totalRecords > 0
-        ? attStats.absentCount
-        : 0;
+      const absentDays =
+        savedRec?.absentDays !== undefined
+          ? savedRec.absentDays
+          : isMidMonthJoiner
+          ? 0
+          : attStats.totalRecords > 0
+          ? attStats.absentCount
+          : 0;
 
-      const lateDays = isMidMonthJoiner
-        ? 0
-        : savedRec?.lateDays !== undefined
-        ? savedRec.lateDays
-        : attStats.totalRecords > 0
-        ? attStats.lateCount
-        : 0;
+      const lateDays =
+        savedRec?.lateDays !== undefined
+          ? savedRec.lateDays
+          : isMidMonthJoiner
+          ? 0
+          : attStats.totalRecords > 0
+          ? attStats.lateCount
+          : 0;
 
-      const { totalPenaltyDays } = calculateCombinedPenaltyDays(
-        absentDays,
-        lateDays,
-        isMidMonthJoiner
-      );
+      const {
+        absentPenaltyDays: calcAbsentPen,
+        latePenaltyDays: calcLatePen,
+      } = calculateCombinedPenaltyDays(absentDays, lateDays, isMidMonthJoiner);
+      const absentPenaltyDays =
+        savedRec?.absentPenaltyDays !== undefined
+          ? savedRec.absentPenaltyDays
+          : calcAbsentPen;
+      const latePenaltyDays =
+        savedRec?.latePenaltyDays !== undefined
+          ? savedRec.latePenaltyDays
+          : calcLatePen;
+      const totalPenaltyDays = absentPenaltyDays + latePenaltyDays;
       const effectivePresentDays =
         savedRec?.effectivePresentDays !== undefined
           ? savedRec.effectivePresentDays
@@ -325,6 +341,67 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
         ? 'pending'
         : 'due';
 
+      const recordToEdit: SalaryDisbursementRecord = savedRec
+        ? {
+            ...savedRec,
+            salary: basicSalary,
+            totalDays,
+            presentDays,
+            absentDays,
+            lateDays,
+            absentPenaltyDays,
+            latePenaltyDays,
+            effectivePresentDays,
+            presentSalary,
+            otHours,
+            otRate,
+            otPay,
+            bonus,
+            advance,
+            deduction,
+            netPayable,
+            paidAmount,
+            dueAmount,
+            paymentStatus,
+          }
+        : {
+            id: `sal_${emp.id}_${selectedMonth}_${selectedYear}`,
+            employeeId: emp.id,
+            employeeName: emp.name,
+            workerId: emp.workerId,
+            designation: emp.designation,
+            department: dept,
+            month: selectedMonth,
+            year: selectedYear,
+            salary: basicSalary,
+            presentDays,
+            totalDays,
+            absentDays,
+            lateDays,
+            absentPenaltyDays,
+            latePenaltyDays,
+            effectivePresentDays,
+            presentSalary,
+            otHours,
+            otRate,
+            otPay,
+            bonus,
+            advance,
+            deduction,
+            deductionReason: '',
+            netPayable,
+            paidAmount,
+            dueAmount,
+            paymentMethod: 'cash',
+            paymentStatus,
+            progressStatus: paymentStatus === 'paid' ? 'disbursed' : 'due',
+            statusUpdatedAt: Date.now(),
+            statusUpdatedDate: new Date().toISOString().split('T')[0],
+            paidAt: Date.now(),
+            note: '',
+            isNewJoinerMidMonth: isMidMonthJoiner,
+          };
+
       rows.push({
         sl: rows.length + 1,
         employeeId: emp.id,
@@ -356,8 +433,11 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
         paymentStatus,
         progressStatusLabel: getStatusLabelBn(savedRec?.progressStatus, paymentStatus),
         paymentMethodLabel: getPaymentMethodBn(savedRec?.paymentMethod),
+        absentPenaltyDays,
+        latePenaltyDays,
         isMidMonthJoiner,
         isSavedRecord: Boolean(savedRec),
+        recordToEdit,
       });
     });
 
@@ -381,6 +461,17 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
           : paidAmount > 0
           ? 'pending'
           : 'due';
+
+        const {
+          absentPenaltyDays: calcAbsentPen2,
+          latePenaltyDays: calcLatePen2,
+        } = calculateCombinedPenaltyDays(
+          savedRec.absentDays ?? 0,
+          savedRec.lateDays ?? 0,
+          Boolean(savedRec.isNewJoinerMidMonth)
+        );
+        const absentPenaltyDays2 = savedRec.absentPenaltyDays ?? calcAbsentPen2;
+        const latePenaltyDays2 = savedRec.latePenaltyDays ?? calcLatePen2;
 
         rows.push({
           sl: rows.length + 1,
@@ -417,8 +508,11 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
           paymentStatus,
           progressStatusLabel: getStatusLabelBn(savedRec.progressStatus, paymentStatus),
           paymentMethodLabel: getPaymentMethodBn(savedRec.paymentMethod),
+          absentPenaltyDays: absentPenaltyDays2,
+          latePenaltyDays: latePenaltyDays2,
           isMidMonthJoiner: Boolean(savedRec.isNewJoinerMidMonth),
           isSavedRecord: true,
+          recordToEdit: { ...savedRec },
         });
       });
     }
@@ -515,6 +609,9 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
           logging: false,
           backgroundColor: '#ffffff',
           windowWidth: node.scrollWidth || 794,
+          ignoreElements: (el) =>
+            el.classList?.contains('no-print') ||
+            el.getAttribute?.('data-no-pdf') === 'true',
         });
         const imgData = canvas.toDataURL('image/jpeg', 0.96);
         const scale = Math.min(usableW / canvas.width, usableH / canvas.height);
@@ -856,12 +953,26 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
                                 মাসিক বেতন পে-স্লিপ
                               </p>
                             </div>
-                            <div className="text-right shrink-0">
-                              <div className="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9.5px] font-black leading-tight">
-                                {item.month} {toBengaliNumber(item.year)}
-                              </div>
-                              <div className="text-[8.5px] font-bold text-slate-600 mt-0.5">
-                                স্লিপ #{toBengaliNumber(item.sl)}
+                            <div className="text-right shrink-0 flex items-start gap-1.5">
+                              {onEditPayslip && (
+                                <button
+                                  type="button"
+                                  data-no-pdf="true"
+                                  onClick={() => onEditPayslip(item.recordToEdit)}
+                                  className="no-print px-1.5 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                                  title={`${item.name}-এর পে-স্লিপ ও বেতন হিসাব এডিট করুন`}
+                                >
+                                  <Edit className="w-2.5 h-2.5" />
+                                  <span>এডিট</span>
+                                </button>
+                              )}
+                              <div>
+                                <div className="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9.5px] font-black leading-tight">
+                                  {item.month} {toBengaliNumber(item.year)}
+                                </div>
+                                <div className="text-[8.5px] font-bold text-slate-600 mt-0.5">
+                                  স্লিপ #{toBengaliNumber(item.sl)}
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -950,7 +1061,14 @@ export const A4FourUpPayslipModal: React.FC<A4FourUpPayslipModalProps> = ({
                             </div>
                             {item.attendanceCutAmount > 0 && (
                               <div className="flex justify-between px-2 py-0.5 bg-rose-50/40 text-rose-800">
-                                <span>অনুপস্থিতি / লেট কর্তন (-)</span>
+                                <span>
+                                  অনুপস্থিতি / লেট কর্তন (-)
+                                  {(item.absentPenaltyDays + item.latePenaltyDays) > 0 && (
+                                    <span className="ml-1 text-[8.5px] opacity-85">
+                                      ({toBengaliNumber(item.absentPenaltyDays + item.latePenaltyDays)} দিন)
+                                    </span>
+                                  )}
+                                </span>
                                 <span className="font-bold tabular-nums">
                                   - ৳ {formatMoney(item.attendanceCutAmount)}
                                 </span>

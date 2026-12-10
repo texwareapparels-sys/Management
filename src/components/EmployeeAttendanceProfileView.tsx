@@ -50,7 +50,8 @@ import {
   Send,
   DollarSign,
   Receipt,
-  Loader2
+  Loader2,
+  Edit
 } from 'lucide-react';
 
 interface EmployeeAttendanceProfileViewProps {
@@ -59,6 +60,7 @@ interface EmployeeAttendanceProfileViewProps {
   employees?: Employee[];
   showToast?: (msg: string) => void;
   allowQuickMark?: boolean;
+  onEditSalary?: (record: SalaryDisbursementRecord) => void;
 }
 
 const BENGALI_MONTHS = [
@@ -71,6 +73,7 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
   records,
   showToast,
   allowQuickMark = true,
+  onEditSalary,
 }) => {
   const individualPrintRef = useRef<HTMLDivElement>(null);
   const salaryOnlyPrintRef = useRef<HTMLDivElement>(null);
@@ -670,6 +673,61 @@ export const EmployeeAttendanceProfileView: React.FC<EmployeeAttendanceProfileVi
               <Calculator className="w-3.5 h-3.5 text-emerald-200" />
               <span>{isCalculating ? 'হিসাব হচ্ছে...' : 'হিসাব করুন'}</span>
             </button>
+
+            {onEditSalary && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetM = selectedMonth === 'all' ? currentCalMonth : selectedMonth;
+                  const targetY = currentCalYear;
+                  const recToEdit: SalaryDisbursementRecord = matchedSalaryRecord
+                    ? { ...matchedSalaryRecord }
+                    : {
+                        id: `sal_${employee.id}_${targetM}_${targetY}`,
+                        employeeId: employee.id,
+                        employeeName: employee.name,
+                        workerId: employee.workerId,
+                        designation: employee.designation,
+                        department: employee.department || 'সাধারণ',
+                        month: targetM,
+                        year: targetY,
+                        salary: payrollSummary.basicSalary,
+                        presentDays: payrollSummary.presentDays,
+                        totalDays: payrollSummary.totalOfficeDays || 26,
+                        absentDays: payrollSummary.absentDays,
+                        lateDays: payrollSummary.lateDays,
+                        absentPenaltyDays: payrollSummary.absentPenaltyDays,
+                        latePenaltyDays: payrollSummary.latePenaltyDays,
+                        effectivePresentDays: payrollSummary.effectivePresentDays,
+                        presentSalary: payrollSummary.presentSalary,
+                        otHours: payrollSummary.totalOtHours,
+                        otRate: payrollSummary.otRate,
+                        otPay: payrollSummary.otPay,
+                        bonus: payrollSummary.bonus,
+                        advance: payrollSummary.advance,
+                        deduction: payrollSummary.otherDeduction,
+                        deductionReason: '',
+                        netPayable: payrollSummary.netPayable,
+                        paidAmount: 0,
+                        dueAmount: payrollSummary.netPayable,
+                        paymentMethod: 'cash',
+                        paymentStatus: 'due',
+                        progressStatus: 'due',
+                        statusUpdatedAt: Date.now(),
+                        statusUpdatedDate: new Date().toISOString().split('T')[0],
+                        paidAt: Date.now(),
+                        note: '',
+                        isNewJoinerMidMonth: payrollSummary.isMidMonthJoiner,
+                      };
+                  onEditSalary(recToEdit);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition cursor-pointer active:scale-95"
+                title="এই শ্রমিকের পে-স্লিপ ও বেতনের সকল তথ্য এডিট করুন"
+              >
+                <Edit className="w-3.5 h-3.5" />
+                <span>বেতন / স্লিপ এডিট</span>
+              </button>
+            )}
 
             {/* বেতন স্ট্যাটাস পরিবর্তন বাটন */}
             <button
