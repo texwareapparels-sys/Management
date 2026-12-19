@@ -5,7 +5,7 @@
 
 import { Employee, InvestmentRecord } from '../types';
 
-export const OFFICIAL_PUBLIC_ORIGIN = 'https://management.texwareapparels.com';
+export const OFFICIAL_PUBLIC_ORIGIN = 'https://texwareofficial.store';
 
 /**
  * Returns the canonical public app origin so all Worker Apply, Worker Login,
@@ -16,8 +16,8 @@ export function getPublicAppOrigin(customOrigin?: string): string {
   if (typeof window !== 'undefined') {
     const host = (window.location.hostname || '').toLowerCase();
     if (
-      host === 'management.texwareapparels.com' ||
-      host.endsWith('.texwareapparels.com') ||
+      host === 'texwareofficial.store' ||
+      host.endsWith('.texwareofficial.store') ||
       host === 'localhost' ||
       host === '127.0.0.1'
     ) {
