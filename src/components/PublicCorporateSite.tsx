@@ -987,141 +987,171 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
 
         {/* Owner / Managing Director Message + Management Team Grid (Toggleable from Admin) */}
         {(showManagement || (showTeam && visibleTeamMembers.length > 0)) && (
-          <section id="management" className="py-16 sm:py-20 bg-white border-t border-slate-200 scroll-mt-16">
+          <section
+            id="management"
+            className={`py-16 sm:py-24 ${theme.primaryBg} border-t ${theme.borderDark} scroll-mt-16`}
+          >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
               {showManagement && (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                  {showManagementImage && (
-                    <div className="lg:col-span-4">
-                      <div className="relative aspect-[4/3] lg:aspect-[4/5] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                        {content.managementImageUrl && !brokenImages['management'] ? (
-                          <>
-                            <img
-                              src={content.managementImageUrl}
-                              alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
-                              draggable={false}
-                              referrerPolicy="no-referrer"
-                              onError={() => markImageBroken('management')}
-                              className="w-full h-full object-cover object-top"
-                            />
-                            {renderImageShield(true)}
-                          </>
-                        ) : (
-                          <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-6 text-center`}>
-                            <User className="w-12 h-12 mb-2 opacity-80" />
-                            <span className="text-xs font-medium">মালিকের ছবি যুক্ত করুন</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className={`${showManagementImage ? 'lg:col-span-8' : 'lg:col-span-10'} space-y-5`}>
-                    <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
+                <div className="space-y-8">
+                  <div className="max-w-2xl mx-auto text-center space-y-2.5">
+                    <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.eyebrowDark}`}>
                       {content.managementEyebrow || 'পরিচালনা পর্ষদ ও নেতৃত্ব'}
                     </p>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance">
                       {content.managementTitle || 'ব্যবস্থাপনা পরিচালকের বার্তা'}
                     </h2>
-                    <p className="text-[16px] text-slate-700 leading-relaxed whitespace-pre-line">
-                      {content.managementMessage}
-                    </p>
-                    <div className="pt-4 border-t border-slate-200">
-                      <div className="text-[16px] font-bold text-slate-900">
-                        {content.managementLeaderName}
-                      </div>
-                      <div className="text-[13px] font-medium text-slate-500">
-                        {content.managementLeaderRole}
-                      </div>
-                    </div>
                   </div>
+
+                  <article className="max-w-3xl mx-auto bg-white rounded-2xl border border-white/20 shadow-xl overflow-hidden flex flex-col">
+                    <div className="px-6 sm:px-10 pt-10 pb-8 flex flex-col items-center text-center">
+                      {showManagementImage && (
+                        <div className="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full overflow-hidden ring-4 ring-slate-100 border border-slate-200 bg-slate-100 shadow-md shrink-0">
+                          {content.managementImageUrl && !brokenImages['management'] ? (
+                            <>
+                              <img
+                                src={content.managementImageUrl}
+                                alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
+                                draggable={false}
+                                referrerPolicy="no-referrer"
+                                onError={() => markImageBroken('management')}
+                                className="w-full h-full object-cover object-top"
+                              />
+                              {renderImageShield(true)}
+                            </>
+                          ) : (
+                            <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-4 text-center`}>
+                              <User className="w-12 h-12 mb-1.5 opacity-80" />
+                              <span className="text-[11px] font-medium leading-tight">মালিকের ছবি যুক্ত করুন</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {content.managementLeaderName && (
+                        <h3 className={`${showManagementImage ? 'mt-6' : ''} text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-snug`}>
+                          {content.managementLeaderName}
+                        </h3>
+                      )}
+                      {content.managementLeaderRole && (
+                        <p className={`mt-1 text-[14px] sm:text-[15px] font-semibold ${theme.accentText}`}>
+                          {content.managementLeaderRole}
+                        </p>
+                      )}
+
+                      {content.managementMessage && (
+                        <>
+                          <div className="w-14 h-0.5 bg-slate-200 mx-auto my-5 rounded-full" />
+                          <p className="text-[15px] sm:text-[16px] text-slate-600 leading-relaxed whitespace-pre-line max-w-2xl text-center">
+                            {content.managementMessage}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                    <div className={`h-2 w-full ${theme.accentBg}`} />
+                  </article>
                 </div>
               )}
 
               {/* Team Members (Managers, Supervisors, Officers) displayed beneath Owner */}
               {showTeam && visibleTeamMembers.length > 0 && (
-                <div className={showManagement ? 'pt-14 border-t border-slate-200' : ''}>
-                  <div className="max-w-2xl mb-9 space-y-2">
-                    <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
+                <div className={showManagement ? `pt-14 border-t ${theme.borderDark}` : ''}>
+                  <div className="max-w-2xl mx-auto text-center mb-10 space-y-2.5">
+                    <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.eyebrowDark}`}>
                       {content.teamSectionEyebrow || 'আমাদের দায়িত্বশীল টিম'}
                     </p>
-                    <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                    <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance">
                       {content.teamSectionTitle || 'ম্যানেজমেন্ট ও কর্মকর্তাবৃন্দ'}
                     </h3>
                     {content.teamSectionSubtitle && (
-                      <p className="text-[14px] text-slate-600 leading-relaxed">
+                      <p className="text-[14.5px] text-slate-300 leading-relaxed">
                         {content.teamSectionSubtitle}
                       </p>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div
+                    className={`grid gap-7 items-stretch ${
+                      visibleTeamMembers.length === 1
+                        ? 'grid-cols-1 max-w-sm mx-auto'
+                        : visibleTeamMembers.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
                     {visibleTeamMembers.map((member) => {
                       const imgKey = `team-${member.id}`;
-                      const roleLine = [member.role, member.department].filter(Boolean).join(' · ');
                       return (
                         <article
                           key={member.id}
-                          className="flex flex-col bg-[#F8FAFC] border border-slate-200 rounded-xl overflow-hidden"
+                          className="flex flex-col bg-white border border-white/20 rounded-2xl shadow-lg hover:shadow-xl transition-shadow overflow-hidden"
                         >
-                          <div className="relative aspect-[4/3] w-full bg-slate-200 overflow-hidden border-b border-slate-200">
-                            {member.photoUrl && !brokenImages[imgKey] ? (
-                              <>
-                                <img
-                                  src={member.photoUrl}
-                                  alt={member.name}
-                                  draggable={false}
-                                  referrerPolicy="no-referrer"
-                                  onError={() => markImageBroken(imgKey)}
-                                  className="w-full h-full object-cover object-top"
-                                />
-                                {renderImageShield(true)}
-                              </>
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400">
-                                <User className="w-11 h-11 mb-1.5" />
-                                <span className="text-[11px] font-medium">ছবি যুক্ত করুন</span>
-                              </div>
-                            )}
-                          </div>
+                          <div className="flex-1 px-6 pt-9 pb-7 flex flex-col items-center text-center">
+                            <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden ring-4 ring-slate-100 border border-slate-200 bg-slate-100 shadow-sm shrink-0">
+                              {member.photoUrl && !brokenImages[imgKey] ? (
+                                <>
+                                  <img
+                                    src={member.photoUrl}
+                                    alt={member.name}
+                                    draggable={false}
+                                    referrerPolicy="no-referrer"
+                                    onError={() => markImageBroken(imgKey)}
+                                    className="w-full h-full object-cover object-top"
+                                  />
+                                  {renderImageShield(true)}
+                                </>
+                              ) : (
+                                <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-3 text-center">
+                                  <User className="w-11 h-11 mb-1" />
+                                  <span className="text-[11px] font-medium leading-tight">ছবি যুক্ত করুন</span>
+                                </div>
+                              )}
+                            </div>
 
-                          <div className="flex-1 p-5 flex flex-col gap-2">
-                            <h4 className="text-[16px] font-bold text-slate-900 leading-snug">
+                            <h4 className="mt-5 text-[18px] sm:text-[19px] font-extrabold text-slate-900 leading-snug tracking-tight">
                               {member.name}
                             </h4>
-                            {roleLine && (
-                              <p className={`text-[12.5px] font-semibold ${theme.accentText}`}>
-                                {roleLine}
+                            {member.role && (
+                              <p className={`mt-1 text-[13.5px] font-semibold ${theme.accentText}`}>
+                                {member.role}
+                              </p>
+                            )}
+                            {member.department && (
+                              <p className="mt-0.5 text-[12.5px] font-medium text-slate-500">
+                                {member.department}
                               </p>
                             )}
                             {member.bio && (
-                              <p className="text-[13px] text-slate-600 leading-relaxed flex-1 pt-0.5">
+                              <p className="mt-3 text-[13px] text-slate-600 leading-relaxed max-w-xs">
                                 {member.bio}
                               </p>
                             )}
-                            {(member.phone || member.email) && (
-                              <div className="pt-3 mt-1 border-t border-slate-200/80 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px]">
-                                {member.phone && (
-                                  <a
-                                    href={`tel:${member.phone.replace(/[^\d+]/g, '')}`}
-                                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 hover:underline tabular-nums"
-                                  >
-                                    <Phone className="w-3.5 h-3.5" />
-                                    <span>{member.phone}</span>
-                                  </a>
-                                )}
-                                {member.email && (
-                                  <a
-                                    href={`mailto:${member.email}`}
-                                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 hover:underline break-all"
-                                  >
-                                    <Mail className="w-3.5 h-3.5" />
-                                    <span>{member.email}</span>
-                                  </a>
-                                )}
-                              </div>
-                            )}
                           </div>
+
+                          {member.phone || member.email ? (
+                            <div className={`mt-auto ${theme.accentBg} px-4 py-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-white`}>
+                              {member.phone && (
+                                <a
+                                  href={`tel:${member.phone.replace(/[^\d+]/g, '')}`}
+                                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white hover:underline tabular-nums"
+                                >
+                                  <Phone className="w-3.5 h-3.5 shrink-0" />
+                                  <span>{member.phone}</span>
+                                </a>
+                              )}
+                              {member.email && (
+                                <a
+                                  href={`mailto:${member.email}`}
+                                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white hover:underline break-all"
+                                >
+                                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                                  <span>{member.email}</span>
+                                </a>
+                              )}
+                            </div>
+                          ) : (
+                            <div className={`mt-auto h-2 w-full ${theme.accentBg}`} />
+                          )}
                         </article>
                       );
                     })}
