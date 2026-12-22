@@ -127,6 +127,21 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   showInquiryForm: true,
   showInstallAppLink: true,
 
+  // Content & Image Protection (Anti-Download)
+  protectContent: true,
+  blockPrint: true,
+  showImageWatermark: false,
+  imageWatermarkText: '© texwareofficial.store',
+  showProtectionNotice: true,
+  protectionNoticeText: 'এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — ডাউনলোড বা কপি করা নিষিদ্ধ।',
+
+  // Standalone Image Visibility
+  showLogo: true,
+  showHeroImage: true,
+  showAboutImage: true,
+  showManagementImage: true,
+  showSustainabilityImage: true,
+
   // Hero
   heroEyebrow: 'টেক্স ওয়ার অ্যাপারেলস · বাংলাদেশ',
   heroTitle: 'মানসম্মত তৈরি পোশাক ও গার্মেন্টস উৎপাদনে আপনার বিশ্বস্ত অংশীদার',

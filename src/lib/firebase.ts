@@ -3790,6 +3790,42 @@ function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undef
       typeof raw.showUserAppLink === 'boolean'
         ? raw.showUserAppLink
         : DEFAULT_WEBSITE_CONTENT.showUserAppLink,
+    protectContent:
+      typeof raw.protectContent === 'boolean'
+        ? raw.protectContent
+        : DEFAULT_WEBSITE_CONTENT.protectContent,
+    blockPrint:
+      typeof raw.blockPrint === 'boolean'
+        ? raw.blockPrint
+        : DEFAULT_WEBSITE_CONTENT.blockPrint,
+    showImageWatermark:
+      typeof raw.showImageWatermark === 'boolean'
+        ? raw.showImageWatermark
+        : DEFAULT_WEBSITE_CONTENT.showImageWatermark,
+    showProtectionNotice:
+      typeof raw.showProtectionNotice === 'boolean'
+        ? raw.showProtectionNotice
+        : DEFAULT_WEBSITE_CONTENT.showProtectionNotice,
+    showLogo:
+      typeof raw.showLogo === 'boolean'
+        ? raw.showLogo
+        : DEFAULT_WEBSITE_CONTENT.showLogo,
+    showHeroImage:
+      typeof raw.showHeroImage === 'boolean'
+        ? raw.showHeroImage
+        : DEFAULT_WEBSITE_CONTENT.showHeroImage,
+    showAboutImage:
+      typeof raw.showAboutImage === 'boolean'
+        ? raw.showAboutImage
+        : DEFAULT_WEBSITE_CONTENT.showAboutImage,
+    showManagementImage:
+      typeof raw.showManagementImage === 'boolean'
+        ? raw.showManagementImage
+        : DEFAULT_WEBSITE_CONTENT.showManagementImage,
+    showSustainabilityImage:
+      typeof raw.showSustainabilityImage === 'boolean'
+        ? raw.showSustainabilityImage
+        : DEFAULT_WEBSITE_CONTENT.showSustainabilityImage,
   };
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -84,18 +84,154 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     setBrokenImages((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   };
 
+  const protectContent = content.protectContent !== false;
+  const blockPrint = content.blockPrint !== false;
+  const showImageWatermark = Boolean(content.showImageWatermark);
+  const watermarkText = (content.imageWatermarkText || content.brandName || 'texwareofficial.store').trim();
+  const showProtectionNotice = content.showProtectionNotice !== false;
+  const protectionNoticeText =
+    content.protectionNoticeText?.trim() ||
+    'এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — ডাউনলোড বা কপি করা নিষিদ্ধ।';
+
+  const lastNoticeAtRef = useRef<number>(0);
+  const triggerProtectionNotice = useCallback(() => {
+    if (!protectContent || !showProtectionNotice) return;
+    const now = Date.now();
+    if (now - lastNoticeAtRef.current < 2200) return;
+    lastNoticeAtRef.current = now;
+    showToast(protectionNoticeText);
+  }, [protectContent, showProtectionNotice, protectionNoticeText, showToast]);
+
+  const isEditableTarget = (target: EventTarget | null): boolean => {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  };
+
+  useEffect(() => {
+    if (!protectContent || typeof window === 'undefined') return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+      if (key === 'f12') {
+        e.preventDefault();
+        triggerProtectionNotice();
+        return;
+      }
+      if (ctrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) {
+        e.preventDefault();
+        triggerProtectionNotice();
+        return;
+      }
+      if (ctrlOrMeta && e.altKey && (key === 'i' || key === 'j' || key === 'c' || key === 'u')) {
+        e.preventDefault();
+        triggerProtectionNotice();
+        return;
+      }
+      if (ctrlOrMeta && (key === 's' || key === 'u' || (blockPrint && key === 'p'))) {
+        e.preventDefault();
+        triggerProtectionNotice();
+        return;
+      }
+      if (ctrlOrMeta && key === 'c' && !isEditableTarget(e.target)) {
+        e.preventDefault();
+        triggerProtectionNotice();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
+    };
+  }, [protectContent, blockPrint, triggerProtectionNotice]);
+
+  const handleProtectedContextMenu = (e: React.MouseEvent) => {
+    if (!protectContent || isEditableTarget(e.target)) return;
+    e.preventDefault();
+    triggerProtectionNotice();
+  };
+
+  const handleProtectedDragStart = (e: React.DragEvent) => {
+    if (!protectContent) return;
+    e.preventDefault();
+  };
+
+  const handleProtectedCopy = (e: React.ClipboardEvent) => {
+    if (!protectContent || isEditableTarget(e.target)) return;
+    e.preventDefault();
+    triggerProtectionNotice();
+  };
+
+  const renderImageShield = (showWatermarkHere: boolean = true) => {
+    if (!protectContent && !(showImageWatermark && showWatermarkHere)) return null;
+    return (
+      <div
+        aria-hidden="true"
+        onContextMenu={(e) => {
+          if (protectContent) {
+            e.preventDefault();
+            triggerProtectionNotice();
+          }
+        }}
+        onDragStart={(e) => {
+          if (protectContent) e.preventDefault();
+        }}
+        className={`absolute inset-0 z-10 select-none flex items-center justify-center overflow-hidden ${
+          showImageWatermark && showWatermarkHere ? 'tw-watermark-pattern' : ''
+        }`}
+      >
+        {showImageWatermark && showWatermarkHere && watermarkText && (
+          <span className="text-white/25 font-bold text-xs sm:text-sm tracking-widest uppercase -rotate-24 whitespace-nowrap px-3 py-1 drop-shadow-sm pointer-events-none select-none">
+            {watermarkText}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // Filtered visible items (admin can hide any individual item without deleting it)
+  const visibleMetrics = useMemo(
+    () => (content.metrics || []).filter((m) => !m.hidden),
+    [content.metrics]
+  );
+  const visibleProducts = useMemo(
+    () => (content.products || []).filter((p) => !p.hidden),
+    [content.products]
+  );
+  const visibleGalleryItems = useMemo(
+    () => (content.galleryItems || []).filter((g) => !g.hidden),
+    [content.galleryItems]
+  );
+  const visibleSustainabilityPoints = useMemo(
+    () => (content.sustainabilityPoints || []).filter((s) => !s.hidden),
+    [content.sustainabilityPoints]
+  );
+  const visibleCertifications = useMemo(
+    () => (content.certifications || []).filter((c) => !c.hidden),
+    [content.certifications]
+  );
+  const visibleClients = useMemo(
+    () => (content.clients || []).filter((c) => !c.hidden),
+    [content.clients]
+  );
+  const visibleTeamMembers = useMemo(
+    () => (content.teamMembers || []).filter((m) => !m.hidden),
+    [content.teamMembers]
+  );
+
   const allFilterLabel = (content.productsAllFilterLabel || 'সবগুলো').trim();
 
   const categories = useMemo(() => {
     const list = Array.from(
       new Set(
-        (content.products || [])
+        visibleProducts
           .map((p) => (p.category || '').trim())
           .filter(Boolean)
       )
     );
     return [allFilterLabel, ...list];
-  }, [content.products, allFilterLabel]);
+  }, [visibleProducts, allFilterLabel]);
 
   useEffect(() => {
     if (!categories.includes(activeCategory)) {
@@ -104,10 +240,9 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   }, [categories, activeCategory, allFilterLabel]);
 
   const filteredProducts = useMemo(() => {
-    const items = content.products || [];
-    if (activeCategory === allFilterLabel) return items;
-    return items.filter((p) => (p.category || '').trim() === activeCategory);
-  }, [content.products, activeCategory, allFilterLabel]);
+    if (activeCategory === allFilterLabel) return visibleProducts;
+    return visibleProducts.filter((p) => (p.category || '').trim() === activeCategory);
+  }, [visibleProducts, activeCategory, allFilterLabel]);
 
   const showHero = content.showHeroSection !== false;
   const showMetrics = content.showMetricsSection !== false;
@@ -123,7 +258,11 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   const showInquiryForm = content.showInquiryForm !== false;
   const showHeaderCta = content.showHeaderCta !== false;
   const showInstallLink = content.showInstallAppLink !== false && Boolean(onOpenInstallModal);
-  const teamMembers = content.teamMembers || [];
+  const showLogo = content.showLogo !== false;
+  const showHeroImage = content.showHeroImage !== false;
+  const showAboutImage = content.showAboutImage !== false;
+  const showManagementImage = content.showManagementImage !== false;
+  const showSustainabilityImage = content.showSustainabilityImage !== false;
 
   // Dynamically build nav links based on visible sections & Admin labels (max 5 links)
   const navItems = useMemo(() => {
@@ -242,7 +381,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     !content.contactEmail.includes('অ্যাডমিন থেকে') &&
     content.contactEmail.includes('@');
 
-  const metricsCount = (content.metrics || []).length;
+  const metricsCount = visibleMetrics.length;
   const metricsGridCols =
     metricsCount === 1
       ? 'grid-cols-1'
@@ -252,10 +391,16 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
       ? 'grid-cols-1 sm:grid-cols-3'
       : 'grid-cols-2 lg:grid-cols-4';
 
-  const galleryItems = content.galleryItems || [];
-
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+    <div
+      onContextMenu={handleProtectedContextMenu}
+      onDragStart={handleProtectedDragStart}
+      onCopy={handleProtectedCopy}
+      onCut={handleProtectedCopy}
+      className={`min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col ${
+        protectContent ? 'tw-protected-site' : ''
+      } ${blockPrint ? 'tw-no-print-protected' : ''}`}
+    >
       {/* Quiet Preview Bar when authenticated Admin previews live site */}
       {isAdminPreview && onExitPreview && (
         <div className={`${theme.primaryBg} text-white px-4 py-2 text-xs border-b ${theme.borderDark} sticky top-0 z-50`}>
@@ -309,16 +454,20 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
             }}
             className="flex items-center gap-2.5 min-w-0 whitespace-nowrap shrink-0 group"
           >
-            {content.logoUrl && !brokenImages['brand-logo'] ? (
-              <img
-                src={content.logoUrl}
-                alt={content.brandName}
-                width={36}
-                height={36}
-                referrerPolicy="no-referrer"
-                onError={() => markImageBroken('brand-logo')}
-                className="w-9 h-9 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0"
-              />
+            {showLogo && content.logoUrl && !brokenImages['brand-logo'] ? (
+              <span className="relative w-9 h-9 rounded-lg overflow-hidden border border-slate-200 bg-white p-0.5 shrink-0 block">
+                <img
+                  src={content.logoUrl}
+                  alt={content.brandName}
+                  width={36}
+                  height={36}
+                  draggable={false}
+                  referrerPolicy="no-referrer"
+                  onError={() => markImageBroken('brand-logo')}
+                  className="w-full h-full object-contain"
+                />
+                {renderImageShield(false)}
+              </span>
             ) : (
               <span
                 className={`w-9 h-9 rounded-lg ${theme.primaryBg} text-white font-extrabold text-xs flex items-center justify-center shrink-0`}
@@ -409,10 +558,11 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         {/* Hero Showcase */}
         {showHero && (
           <section className={`relative ${theme.primaryBg} text-white overflow-hidden`}>
-            {content.heroImageUrl && !brokenImages['hero'] ? (
+            {showHeroImage && content.heroImageUrl && !brokenImages['hero'] ? (
               <img
                 src={content.heroImageUrl}
                 alt={content.brandName}
+                draggable={false}
                 referrerPolicy="no-referrer"
                 onError={() => markImageBroken('hero')}
                 className="absolute inset-0 w-full h-full object-cover object-center"
@@ -424,6 +574,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
             <div
               className={`absolute inset-0 bg-gradient-to-r ${theme.scrimFrom} ${theme.scrimVia} ${theme.scrimTo}`}
             />
+            {renderImageShield(showHeroImage && Boolean(content.heroImageUrl))}
 
             <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
               <div className="max-w-2xl space-y-5">
@@ -473,11 +624,11 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         )}
 
         {/* Full-Width Key Metrics Strip */}
-        {showMetrics && content.metrics && content.metrics.length > 0 && (
+        {showMetrics && visibleMetrics.length > 0 && (
           <section className="bg-white border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className={`grid ${metricsGridCols} divide-y lg:divide-y-0 lg:divide-x divide-slate-200`}>
-                {content.metrics.map((metric, idx) => (
+                {visibleMetrics.map((metric, idx) => (
                   <div
                     key={metric.id || idx}
                     className="py-7 sm:py-8 px-4 sm:px-6 first:lg:pl-0 last:lg:pr-0"
@@ -505,26 +656,32 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           <section id="about" className="py-16 sm:py-24 bg-[#F8FAFC] scroll-mt-16">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
-                <div className="lg:col-span-6 flex">
-                  <div className="relative w-full min-h-[300px] sm:min-h-[380px] rounded-xl overflow-hidden bg-slate-200 border border-slate-200">
-                    {content.aboutImageUrl && !brokenImages['about'] ? (
-                      <img
-                        src={content.aboutImageUrl}
-                        alt={content.aboutTitle}
-                        referrerPolicy="no-referrer"
-                        onError={() => markImageBroken('about')}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-8 text-center`}>
-                        <Building2 className={`w-12 h-12 ${theme.eyebrowDark} mb-3`} />
-                        <span className="text-sm font-semibold">{content.brandName}</span>
-                      </div>
-                    )}
+                {showAboutImage && (
+                  <div className="lg:col-span-6 flex">
+                    <div className="relative w-full min-h-[300px] sm:min-h-[380px] rounded-xl overflow-hidden bg-slate-200 border border-slate-200">
+                      {content.aboutImageUrl && !brokenImages['about'] ? (
+                        <>
+                          <img
+                            src={content.aboutImageUrl}
+                            alt={content.aboutTitle}
+                            draggable={false}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageBroken('about')}
+                            className="w-full h-full object-cover"
+                          />
+                          {renderImageShield(true)}
+                        </>
+                      ) : (
+                        <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-8 text-center`}>
+                          <Building2 className={`w-12 h-12 ${theme.eyebrowDark} mb-3`} />
+                          <span className="text-sm font-semibold">{content.brandName}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+                <div className={`${showAboutImage ? 'lg:col-span-6' : 'lg:col-span-10'} flex flex-col justify-center space-y-6`}>
                   <div className="space-y-3">
                     <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
                       {content.aboutEyebrow || 'প্রতিষ্ঠান পরিচিতি'}
@@ -572,31 +729,37 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         )}
 
         {/* Owner / Managing Director Message + Management Team Grid (Toggleable from Admin) */}
-        {(showManagement || (showTeam && teamMembers.length > 0)) && (
+        {(showManagement || (showTeam && visibleTeamMembers.length > 0)) && (
           <section id="management" className="py-16 sm:py-20 bg-white border-t border-slate-200 scroll-mt-16">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
               {showManagement && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                  <div className="lg:col-span-4">
-                    <div className="aspect-[4/3] lg:aspect-[4/5] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                      {content.managementImageUrl && !brokenImages['management'] ? (
-                        <img
-                          src={content.managementImageUrl}
-                          alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
-                          referrerPolicy="no-referrer"
-                          onError={() => markImageBroken('management')}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-6 text-center`}>
-                          <User className="w-12 h-12 mb-2 opacity-80" />
-                          <span className="text-xs font-medium">মালিকের ছবি যুক্ত করুন</span>
-                        </div>
-                      )}
+                  {showManagementImage && (
+                    <div className="lg:col-span-4">
+                      <div className="relative aspect-[4/3] lg:aspect-[4/5] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                        {content.managementImageUrl && !brokenImages['management'] ? (
+                          <>
+                            <img
+                              src={content.managementImageUrl}
+                              alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
+                              draggable={false}
+                              referrerPolicy="no-referrer"
+                              onError={() => markImageBroken('management')}
+                              className="w-full h-full object-cover object-top"
+                            />
+                            {renderImageShield(true)}
+                          </>
+                        ) : (
+                          <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-6 text-center`}>
+                            <User className="w-12 h-12 mb-2 opacity-80" />
+                            <span className="text-xs font-medium">মালিকের ছবি যুক্ত করুন</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="lg:col-span-8 space-y-5">
+                  <div className={`${showManagementImage ? 'lg:col-span-8' : 'lg:col-span-10'} space-y-5`}>
                     <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
                       {content.managementEyebrow || 'পরিচালনা পর্ষদ ও নেতৃত্ব'}
                     </p>
@@ -619,7 +782,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
               )}
 
               {/* Team Members (Managers, Supervisors, Officers) displayed beneath Owner */}
-              {showTeam && teamMembers.length > 0 && (
+              {showTeam && visibleTeamMembers.length > 0 && (
                 <div className={showManagement ? 'pt-14 border-t border-slate-200' : ''}>
                   <div className="max-w-2xl mb-9 space-y-2">
                     <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
@@ -636,7 +799,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {teamMembers.map((member) => {
+                    {visibleTeamMembers.map((member) => {
                       const imgKey = `team-${member.id}`;
                       const roleLine = [member.role, member.department].filter(Boolean).join(' · ');
                       return (
@@ -644,17 +807,21 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                           key={member.id}
                           className="flex flex-col bg-[#F8FAFC] border border-slate-200 rounded-xl overflow-hidden"
                         >
-                          <div className="aspect-[4/3] w-full bg-slate-200 overflow-hidden border-b border-slate-200">
+                          <div className="relative aspect-[4/3] w-full bg-slate-200 overflow-hidden border-b border-slate-200">
                             {member.photoUrl && !brokenImages[imgKey] ? (
-                              <img
-                                src={member.photoUrl}
-                                alt={member.name}
-                                referrerPolicy="no-referrer"
-                                onError={() => markImageBroken(imgKey)}
-                                className="w-full h-full object-cover object-top"
-                              />
+                              <>
+                                <img
+                                  src={member.photoUrl}
+                                  alt={member.name}
+                                  draggable={false}
+                                  referrerPolicy="no-referrer"
+                                  onError={() => markImageBroken(imgKey)}
+                                  className="w-full h-full object-cover object-top"
+                                />
+                                {renderImageShield(true)}
+                              </>
                             ) : (
-                              <div className={`w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400`}>
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400">
                                 <User className="w-11 h-11 mb-1.5" />
                                 <span className="text-[11px] font-medium">ছবি যুক্ত করুন</span>
                               </div>
@@ -768,15 +935,19 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                         key={product.id}
                         className="flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-slate-300 transition-colors"
                       >
-                        <div className="aspect-[4/3] w-full bg-slate-100 overflow-hidden border-b border-slate-200">
+                        <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden border-b border-slate-200">
                           {product.imageUrl && !brokenImages[imgKey] ? (
-                            <img
-                              src={product.imageUrl}
-                              alt={product.title}
-                              referrerPolicy="no-referrer"
-                              onError={() => markImageBroken(imgKey)}
-                              className="w-full h-full object-cover"
-                            />
+                            <>
+                              <img
+                                src={product.imageUrl}
+                                alt={product.title}
+                                draggable={false}
+                                referrerPolicy="no-referrer"
+                                onError={() => markImageBroken(imgKey)}
+                                className="w-full h-full object-cover"
+                              />
+                              {renderImageShield(true)}
+                            </>
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center text-slate-400">
                               <Package className="w-9 h-9 mb-2" />
@@ -827,7 +998,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
-                <div className="lg:col-span-6 flex flex-col justify-between space-y-8">
+                <div className={`${showSustainabilityImage ? 'lg:col-span-6' : 'lg:col-span-10'} flex flex-col justify-between space-y-8`}>
                   <div className="space-y-3">
                     <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.eyebrowDark}`}>
                       {content.sustainabilityEyebrow || 'কর্মপরিবেশ ও গুণগত মান'}
@@ -840,43 +1011,51 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                     </p>
                   </div>
 
-                  <div className="divide-y divide-white/15 border-y border-white/15">
-                    {(content.sustainabilityPoints || []).map((pt, idx) => (
-                      <div key={pt.id || idx} className="py-4 space-y-1">
-                        <h3 className="text-[15px] font-bold text-white">{pt.title}</h3>
-                        <p className="text-[13.5px] text-slate-300 leading-relaxed">
-                          {pt.description}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                  {visibleSustainabilityPoints.length > 0 && (
+                    <div className="divide-y divide-white/15 border-y border-white/15">
+                      {visibleSustainabilityPoints.map((pt, idx) => (
+                        <div key={pt.id || idx} className="py-4 space-y-1">
+                          <h3 className="text-[15px] font-bold text-white">{pt.title}</h3>
+                          <p className="text-[13.5px] text-slate-300 leading-relaxed">
+                            {pt.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <div className="lg:col-span-6 flex">
-                  <div className={`relative w-full min-h-[300px] sm:min-h-[420px] rounded-xl overflow-hidden bg-slate-900 border border-white/10`}>
-                    {content.sustainabilityImageUrl && !brokenImages['sustainability'] ? (
-                      <img
-                        src={content.sustainabilityImageUrl}
-                        alt={content.sustainabilityTitle}
-                        referrerPolicy="no-referrer"
-                        onError={() => markImageBroken('sustainability')}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-slate-300">
-                        <ShieldCheck className={`w-12 h-12 ${theme.eyebrowDark} mb-3`} />
-                        <span className="text-sm font-semibold">{content.sustainabilityTitle}</span>
-                      </div>
-                    )}
+                {showSustainabilityImage && (
+                  <div className="lg:col-span-6 flex">
+                    <div className="relative w-full min-h-[300px] sm:min-h-[420px] rounded-xl overflow-hidden bg-slate-900 border border-white/10">
+                      {content.sustainabilityImageUrl && !brokenImages['sustainability'] ? (
+                        <>
+                          <img
+                            src={content.sustainabilityImageUrl}
+                            alt={content.sustainabilityTitle}
+                            draggable={false}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageBroken('sustainability')}
+                            className="w-full h-full object-cover"
+                          />
+                          {renderImageShield(true)}
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-slate-300">
+                          <ShieldCheck className={`w-12 h-12 ${theme.eyebrowDark} mb-3`} />
+                          <span className="text-sm font-semibold">{content.sustainabilityTitle}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </section>
         )}
 
         {/* Factory Photo Gallery (Toggleable from Admin) */}
-        {showGallery && galleryItems.length > 0 && (
+        {showGallery && visibleGalleryItems.length > 0 && (
           <section id="gallery" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-16">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="max-w-2xl mb-10 space-y-2">
@@ -894,19 +1073,23 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {galleryItems.map((item) => {
+                {visibleGalleryItems.map((item) => {
                   const key = `gal-${item.id}`;
                   return (
                     <figure key={item.id} className="space-y-2.5">
-                      <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                      <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
                         {item.imageUrl && !brokenImages[key] ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            onError={() => markImageBroken(key)}
-                            className="w-full h-full object-cover"
-                          />
+                          <>
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title}
+                              draggable={false}
+                              referrerPolicy="no-referrer"
+                              onError={() => markImageBroken(key)}
+                              className="w-full h-full object-cover"
+                            />
+                            {renderImageShield(true)}
+                          </>
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-slate-400">
                             <ImageIcon className="w-8 h-8" />
@@ -928,7 +1111,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         )}
 
         {/* Certifications & Compliance */}
-        {showCertifications && content.certifications && content.certifications.length > 0 && (
+        {showCertifications && visibleCertifications.length > 0 && (
           <section className="py-16 sm:py-20 bg-[#F8FAFC] border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="max-w-2xl mb-10 space-y-2">
@@ -941,7 +1124,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {content.certifications.map((cert) => (
+                {visibleCertifications.map((cert) => (
                   <div
                     key={cert.id}
                     className="bg-white border border-slate-200 rounded-xl p-6 space-y-2.5"
@@ -968,7 +1151,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         )}
 
         {/* Clients / Buyers Section */}
-        {showClients && ((content.clients && content.clients.length > 0) || isAdminPreview) && (
+        {showClients && (visibleClients.length > 0 || isAdminPreview) && (
           <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="max-w-2xl mb-9 space-y-2">
@@ -985,9 +1168,9 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                 )}
               </div>
 
-              {content.clients && content.clients.length > 0 ? (
+              {visibleClients.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {content.clients.map((client) => (
+                  {visibleClients.map((client) => (
                     <div
                       key={client.id}
                       className="border border-slate-200 rounded-xl px-5 py-4 bg-[#F8FAFC] flex flex-col justify-center gap-1"
@@ -1290,15 +1473,19 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
             <div className="md:col-span-5 space-y-3">
               <div className="flex items-center gap-2.5">
-                {content.logoUrl && !brokenImages['brand-logo'] ? (
-                  <img
-                    src={content.logoUrl}
-                    alt={content.brandName}
-                    width={34}
-                    height={34}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-lg bg-white p-0.5 object-contain"
-                  />
+                {showLogo && content.logoUrl && !brokenImages['brand-logo'] ? (
+                  <span className="relative w-8 h-8 rounded-lg overflow-hidden bg-white p-0.5 block shrink-0">
+                    <img
+                      src={content.logoUrl}
+                      alt={content.brandName}
+                      width={34}
+                      height={34}
+                      draggable={false}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-contain"
+                    />
+                    {renderImageShield(false)}
+                  </span>
                 ) : (
                   <span className="w-8 h-8 rounded-lg bg-white/10 text-white font-bold text-xs flex items-center justify-center">
                     TW

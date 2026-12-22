@@ -5,6 +5,7 @@ import {
   Building2,
   CheckCircle2,
   Eye,
+  EyeOff,
   Globe,
   Image as ImageIcon,
   Inbox,
@@ -84,6 +85,8 @@ interface ImageFieldProps {
   maxWidth?: number;
   maxHeight?: number;
   showToast: (msg: string) => void;
+  visible?: boolean;
+  onToggleVisible?: (nextVisible: boolean) => void;
 }
 
 const ImageField: React.FC<ImageFieldProps> = ({
@@ -93,6 +96,8 @@ const ImageField: React.FC<ImageFieldProps> = ({
   maxWidth = 1200,
   maxHeight = 800,
   showToast,
+  visible,
+  onToggleVisible,
 }) => {
   const [uploading, setUploading] = useState(false);
 
@@ -103,6 +108,7 @@ const ImageField: React.FC<ImageFieldProps> = ({
     try {
       const dataUrl = await compressImageFile(file, maxWidth, maxHeight, 0.78);
       onChange(dataUrl);
+      if (onToggleVisible && visible === false) onToggleVisible(true);
       showToast('✓ ছবি সফলভাবে যুক্ত হয়েছে — লাইভ করতে "সংরক্ষণ করুন" চাপুন');
     } catch {
       showToast('ছবি প্রসেস করতে সমস্যা হয়েছে। ছোট আকারের ছবি চেষ্টা করুন।');
@@ -112,22 +118,64 @@ const ImageField: React.FC<ImageFieldProps> = ({
     }
   };
 
+  const isHidden = visible === false;
+
   return (
-    <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+    <div
+      className={`space-y-2.5 p-3.5 rounded-xl border transition ${
+        isHidden ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50 border-slate-200'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12px] font-bold text-slate-800 inline-flex items-center gap-1.5">
           <ImageIcon className="w-3.5 h-3.5 text-blue-700" />
           <span>{label}</span>
+          {isHidden && (
+            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+              হাইড করা
+            </span>
+          )}
         </span>
 
-        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#08142E] hover:bg-[#132856] text-white text-[11.5px] font-semibold cursor-pointer transition">
-          <Upload className="w-3.5 h-3.5" />
-          <span>{uploading ? 'আপলোড হচ্ছে...' : 'ছবি আপলোড'}</span>
-          <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
-        </label>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onToggleVisible && (
+            <button
+              type="button"
+              onClick={() => onToggleVisible(isHidden)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11.5px] font-semibold cursor-pointer transition ${
+                isHidden
+                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+              }`}
+            >
+              {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>{isHidden ? 'দেখান' : 'হাইড করুন'}</span>
+            </button>
+          )}
+
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange('');
+                showToast('ছবি সরানো হয়েছে — লাইভ করতে "সংরক্ষণ করুন" চাপুন');
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11.5px] font-semibold cursor-pointer transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>বাদ দিন</span>
+            </button>
+          )}
+
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#08142E] hover:bg-[#132856] text-white text-[11.5px] font-semibold cursor-pointer transition">
+            <Upload className="w-3.5 h-3.5" />
+            <span>{uploading ? 'আপলোড হচ্ছে...' : 'ছবি আপলোড'}</span>
+            <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
+          </label>
+        </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 items-start">
+      <div className={`flex flex-col sm:flex-row gap-3 items-start ${isHidden ? 'opacity-60' : ''}`}>
         <div className="w-full sm:w-36 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0 flex items-center justify-center">
           {value ? (
             <img
@@ -177,6 +225,8 @@ interface ReorderControlsProps {
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
+  hidden?: boolean;
+  onToggleHide?: () => void;
 }
 
 const ReorderControls: React.FC<ReorderControlsProps> = ({
@@ -185,8 +235,25 @@ const ReorderControls: React.FC<ReorderControlsProps> = ({
   onMoveUp,
   onMoveDown,
   onRemove,
+  hidden = false,
+  onToggleHide,
 }) => (
   <div className="inline-flex items-center gap-1 shrink-0">
+    {onToggleHide && (
+      <button
+        type="button"
+        onClick={onToggleHide}
+        title={hidden ? 'ওয়েবসাইটে দেখান' : 'সাময়িকভাবে হাইড করুন'}
+        className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+          hidden
+            ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+            : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+        }`}
+      >
+        {hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+        <span className="hidden sm:inline">{hidden ? 'দেখান' : 'হাইড'}</span>
+      </button>
+    )}
     <button
       type="button"
       disabled={index === 0}
@@ -685,6 +752,112 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               </div>
             </div>
 
+            {/* Security & Anti-Download Protection */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-extrabold text-[#08142E] inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                  <span>ছবি ও তথ্য ডাউনলোড প্রতিরোধ (Content Protection)</span>
+                </h3>
+                <p className="text-xs text-slate-500">
+                  ভিজিটররা যেন মালিকের ছবি, টিম বা পণ্যের ছবি এবং লেখা ডাউনলোড বা কপি করতে না পারে তার নিরাপত্তা নিয়ন্ত্রণ।
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.protectContent !== false}
+                    onChange={(e) => updateField('protectContent', e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      ছবি ও কন্টেন্ট ডাউনলোড প্রতিরোধ চালু রাখুন
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      রাইট-ক্লিক, মোবাইলে লং-প্রেস সেভ, ড্র্যাগ, টেক্সট কপি ও সেভ/সোর্স শর্টকাট বন্ধ থাকবে।
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.blockPrint !== false}
+                    onChange={(e) => updateField('blockPrint', e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      পাবলিক সাইট প্রিন্ট / PDF সেভ বন্ধ রাখুন
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      অ্যাডমিন রিপোর্ট ও পে-স্লিপ প্রিন্ট আগের মতোই চালু থাকবে।
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.showImageWatermark)}
+                    onChange={(e) => updateField('showImageWatermark', e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      সকল ছবির ওপর হালকা ওয়াটারমার্ক দেখান
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      মালিক, টিম, পণ্য ও গ্যালারির ছবির ওপর প্রতিষ্ঠানের নাম হালকাভাবে থাকবে।
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.showProtectionNotice !== false}
+                    onChange={(e) => updateField('showProtectionNotice', e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      ডাউনলোড/কপি চেষ্টায় সতর্কবার্তা দেখান
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      কেউ রাইট-ক্লিক বা কপি করতে চাইলে নিচে সতর্কবার্তা দেখাবে।
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>ওয়াটারমার্কের লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.imageWatermarkText || ''}
+                    onChange={(e) => updateField('imageWatermarkText', e.target.value)}
+                    placeholder="© texwareofficial.store"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>সতর্কবার্তার লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.protectionNoticeText || ''}
+                    onChange={(e) => updateField('protectionNoticeText', e.target.value)}
+                    placeholder="এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — ডাউনলোড বা কপি করা নিষিদ্ধ।"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+            </div>
+
             {/* Top Announcement Banner */}
             <div className="pt-4 border-t border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -875,6 +1048,8 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               onChange={(url) => updateField('logoUrl', url)}
               maxWidth={400}
               maxHeight={400}
+              visible={draft.showLogo !== false}
+              onToggleVisible={(next) => updateField('showLogo', next)}
               showToast={showToast}
             />
 
@@ -955,6 +1130,8 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 onChange={(url) => updateField('heroImageUrl', url)}
                 maxWidth={1400}
                 maxHeight={900}
+                visible={draft.showHeroImage !== false}
+                onToggleVisible={(next) => updateField('showHeroImage', next)}
                 showToast={showToast}
               />
             </div>
@@ -977,15 +1154,24 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 {draft.metrics.map((m, idx) => (
                   <div
                     key={m.id || idx}
-                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5"
+                    className={`p-3.5 rounded-xl border space-y-2.5 transition ${
+                      m.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'bg-slate-50 border-slate-200'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-slate-500">
-                        পরিসংখ্যান #{toBengaliNumber(idx + 1)}
+                      <span className="text-[11px] font-bold text-slate-500 inline-flex items-center gap-1.5">
+                        <span>পরিসংখ্যান #{toBengaliNumber(idx + 1)}</span>
+                        {m.hidden && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                            হাইড করা
+                          </span>
+                        )}
                       </span>
                       <ReorderControls
                         index={idx}
                         length={draft.metrics.length}
+                        hidden={Boolean(m.hidden)}
+                        onToggleHide={() => updateMetric(idx, { hidden: !m.hidden })}
                         onMoveUp={() => updateField('metrics', moveItem(draft.metrics, idx, -1))}
                         onMoveDown={() => updateField('metrics', moveItem(draft.metrics, idx, 1))}
                         onRemove={() => removeMetric(idx)}
@@ -1075,6 +1261,8 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               onChange={(url) => updateField('aboutImageUrl', url)}
               maxWidth={1000}
               maxHeight={750}
+              visible={draft.showAboutImage !== false}
+              onToggleVisible={(next) => updateField('showAboutImage', next)}
               showToast={showToast}
             />
 
@@ -1190,6 +1378,8 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 onChange={(url) => updateField('managementImageUrl', url)}
                 maxWidth={900}
                 maxHeight={1000}
+                visible={draft.showManagementImage !== false}
+                onToggleVisible={(next) => updateField('showManagementImage', next)}
                 showToast={showToast}
               />
             </div>
@@ -1267,15 +1457,26 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   {teamMembers.map((member, idx) => (
                     <div
                       key={member.id}
-                      className="p-4 rounded-xl bg-slate-50/70 border border-slate-200 space-y-3"
+                      className={`p-4 rounded-xl border space-y-3 transition ${
+                        member.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'bg-slate-50/70 border-slate-200'
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#08142E]">
-                          সদস্য #{toBengaliNumber(idx + 1)} — {member.name || 'নাম নেই'}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#08142E] inline-flex items-center gap-2">
+                          <span>সদস্য #{toBengaliNumber(idx + 1)} — {member.name || 'নাম নেই'}</span>
+                          {member.hidden && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                              হাইড করা
+                            </span>
+                          )}
                         </span>
                         <ReorderControls
                           index={idx}
                           length={teamMembers.length}
+                          hidden={Boolean(member.hidden)}
+                          onToggleHide={() =>
+                            updateTeamMember(member.id, { hidden: !member.hidden })
+                          }
                           onMoveUp={() =>
                             updateField('teamMembers', moveItem(teamMembers, idx, -1))
                           }
@@ -1440,15 +1641,24 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               {draft.products.map((p, idx) => (
                 <div
                   key={p.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3"
+                  className={`p-4 rounded-xl border space-y-3 transition ${
+                    p.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'border-slate-200 bg-slate-50/70'
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-600">
-                      পণ্য #{toBengaliNumber(idx + 1)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-600 inline-flex items-center gap-2">
+                      <span>পণ্য #{toBengaliNumber(idx + 1)}</span>
+                      {p.hidden && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                          হাইড করা
+                        </span>
+                      )}
                     </span>
                     <ReorderControls
                       index={idx}
                       length={draft.products.length}
+                      hidden={Boolean(p.hidden)}
+                      onToggleHide={() => updateProduct(p.id, { hidden: !p.hidden })}
                       onMoveUp={() => updateField('products', moveItem(draft.products, idx, -1))}
                       onMoveDown={() => updateField('products', moveItem(draft.products, idx, 1))}
                       onRemove={() => removeProduct(p.id)}
@@ -1572,14 +1782,26 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
 
               <div className="space-y-3">
                 {galleryItems.map((item, idx) => (
-                  <div key={item.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-600">
-                        ছবি #{toBengaliNumber(idx + 1)}
+                  <div
+                    key={item.id}
+                    className={`p-4 rounded-xl border space-y-3 transition ${
+                      item.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-600 inline-flex items-center gap-2">
+                        <span>ছবি #{toBengaliNumber(idx + 1)}</span>
+                        {item.hidden && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                            হাইড করা
+                          </span>
+                        )}
                       </span>
                       <ReorderControls
                         index={idx}
                         length={galleryItems.length}
+                        hidden={Boolean(item.hidden)}
+                        onToggleHide={() => updateGalleryItem(item.id, { hidden: !item.hidden })}
                         onMoveUp={() => updateField('galleryItems', moveItem(galleryItems, idx, -1))}
                         onMoveDown={() => updateField('galleryItems', moveItem(galleryItems, idx, 1))}
                         onRemove={() => removeGalleryItem(item.id)}
@@ -1654,6 +1876,8 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               onChange={(url) => updateField('sustainabilityImageUrl', url)}
               maxWidth={1100}
               maxHeight={750}
+              visible={draft.showSustainabilityImage !== false}
+              onToggleVisible={(next) => updateField('showSustainabilityImage', next)}
               showToast={showToast}
             />
 
@@ -1670,17 +1894,31 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 </button>
               </div>
               {draft.sustainabilityPoints.map((pt, idx) => (
-                <div key={pt.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <input
-                      type="text"
-                      value={pt.title}
-                      onChange={(e) => updateSustainabilityPoint(pt.id, { title: e.target.value })}
-                      className={INPUT_CLASS}
-                    />
+                <div
+                  key={pt.id}
+                  className={`p-3.5 rounded-xl border space-y-2 transition ${
+                    pt.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex-1 min-w-[200px] flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={pt.title}
+                        onChange={(e) => updateSustainabilityPoint(pt.id, { title: e.target.value })}
+                        className={INPUT_CLASS}
+                      />
+                      {pt.hidden && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold shrink-0">
+                          হাইড
+                        </span>
+                      )}
+                    </div>
                     <ReorderControls
                       index={idx}
                       length={draft.sustainabilityPoints.length}
+                      hidden={Boolean(pt.hidden)}
+                      onToggleHide={() => updateSustainabilityPoint(pt.id, { hidden: !pt.hidden })}
                       onMoveUp={() =>
                         updateField('sustainabilityPoints', moveItem(draft.sustainabilityPoints, idx, -1))
                       }
@@ -1736,12 +1974,26 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
 
               <div className="space-y-3">
                 {draft.certifications.map((cert, idx) => (
-                  <div key={cert.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-600">সনদ #{toBengaliNumber(idx + 1)}</span>
+                  <div
+                    key={cert.id}
+                    className={`p-3.5 rounded-xl border space-y-2.5 transition ${
+                      cert.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-600 inline-flex items-center gap-2">
+                        <span>সনদ #{toBengaliNumber(idx + 1)}</span>
+                        {cert.hidden && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">
+                            হাইড করা
+                          </span>
+                        )}
+                      </span>
                       <ReorderControls
                         index={idx}
                         length={draft.certifications.length}
+                        hidden={Boolean(cert.hidden)}
+                        onToggleHide={() => updateCertification(cert.id, { hidden: !cert.hidden })}
                         onMoveUp={() =>
                           updateField('certifications', moveItem(draft.certifications, idx, -1))
                         }
@@ -1841,18 +2093,32 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {draft.clients.map((c, idx) => (
-                  <div key={c.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <input
-                        type="text"
-                        value={c.name}
-                        onChange={(e) => updateClient(c.id, { name: e.target.value })}
-                        placeholder="প্রতিষ্ঠানের নাম"
-                        className={INPUT_CLASS}
-                      />
+                  <div
+                    key={c.id}
+                    className={`p-3.5 rounded-xl border space-y-2 transition ${
+                      c.hidden ? 'bg-amber-50/50 border-amber-200 opacity-85' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex-1 min-w-[140px] flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={c.name}
+                          onChange={(e) => updateClient(c.id, { name: e.target.value })}
+                          placeholder="প্রতিষ্ঠানের নাম"
+                          className={INPUT_CLASS}
+                        />
+                        {c.hidden && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold shrink-0">
+                            হাইড
+                          </span>
+                        )}
+                      </div>
                       <ReorderControls
                         index={idx}
                         length={draft.clients.length}
+                        hidden={Boolean(c.hidden)}
+                        onToggleHide={() => updateClient(c.id, { hidden: !c.hidden })}
                         onMoveUp={() => updateField('clients', moveItem(draft.clients, idx, -1))}
                         onMoveDown={() => updateField('clients', moveItem(draft.clients, idx, 1))}
                         onRemove={() => removeClient(c.id)}

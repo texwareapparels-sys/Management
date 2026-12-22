@@ -445,6 +445,7 @@ export interface WebsiteMetricItem {
   value: string;
   label: string;
   sublabel?: string;
+  hidden?: boolean;
 }
 
 export interface WebsiteProductItem {
@@ -455,12 +456,14 @@ export interface WebsiteProductItem {
   imageUrl?: string;
   moq?: string;
   leadTime?: string;
+  hidden?: boolean;
 }
 
 export interface WebsiteCapabilityItem {
   id: string;
   title: string;
   description: string;
+  hidden?: boolean;
 }
 
 export interface WebsiteCertificationItem {
@@ -469,6 +472,7 @@ export interface WebsiteCertificationItem {
   issuer: string;
   code?: string;
   description?: string;
+  hidden?: boolean;
 }
 
 export interface WebsiteClientItem {
@@ -476,6 +480,7 @@ export interface WebsiteClientItem {
   name: string;
   country?: string;
   sector?: string;
+  hidden?: boolean;
 }
 
 export interface WebsiteGalleryItem {
@@ -483,6 +488,7 @@ export interface WebsiteGalleryItem {
   title: string;
   caption?: string;
   imageUrl: string;
+  hidden?: boolean;
 }
 
 export interface WebsiteTeamMember {
@@ -494,6 +500,7 @@ export interface WebsiteTeamMember {
   email?: string;
   bio?: string;
   photoUrl?: string;
+  hidden?: boolean;
 }
 
 export type WebsiteThemePreset = 'navy' | 'teal' | 'slate' | 'emerald';
@@ -540,6 +547,21 @@ export interface WebsiteContentSettings {
   showContactSection?: boolean;
   showInquiryForm?: boolean;
   showInstallAppLink?: boolean;
+
+  // Content & Image Protection (Anti-Download)
+  protectContent?: boolean;
+  blockPrint?: boolean;
+  showImageWatermark?: boolean;
+  imageWatermarkText?: string;
+  showProtectionNotice?: boolean;
+  protectionNoticeText?: string;
+
+  // Standalone Image Visibility Toggles
+  showLogo?: boolean;
+  showHeroImage?: boolean;
+  showAboutImage?: boolean;
+  showManagementImage?: boolean;
+  showSustainabilityImage?: boolean;
 
   // Hero
   heroEyebrow: string;
