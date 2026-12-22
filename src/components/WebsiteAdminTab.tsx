@@ -987,27 +987,15 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className={LABEL_CLASS}>অ্যাকশন বাটনের লেখা (ঐচ্ছিক — ফাঁকা রাখলে দেখাবে না)</label>
-                  <input
-                    type="text"
-                    value={draft.announcementPopupButtonLabel || ''}
-                    onChange={(e) => updateField('announcementPopupButtonLabel', e.target.value)}
-                    placeholder="যেমন: বিস্তারিত দেখুন বা আবেদন করুন"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>অ্যাকশন বাটন কোথায় যাবে (#contact, /apply, https://...)</label>
-                  <input
-                    type="text"
-                    value={draft.announcementPopupButtonUrl || ''}
-                    onChange={(e) => updateField('announcementPopupButtonUrl', e.target.value)}
-                    placeholder="#contact"
-                    className={INPUT_CLASS}
-                  />
-                </div>
+              <div>
+                <label className={LABEL_CLASS}>বিস্তারিত নোটিশ বা ঘোষণা</label>
+                <textarea
+                  rows={4}
+                  value={draft.announcementPopupMessage || ''}
+                  onChange={(e) => updateField('announcementPopupMessage', e.target.value)}
+                  placeholder="এখানে ভিজিটর, বায়ার বা কর্মীদের জন্য আপনার গুরুত্বপূর্ণ ঘোষণা লিখুন..."
+                  className={INPUT_CLASS}
+                />
               </div>
 
               <ImageField
@@ -2925,14 +2913,18 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 </div>
               )}
 
-              <div className="p-5 sm:p-6">
+              <div className="p-5 sm:p-6 space-y-3">
                 <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
                   {draft.announcementPopupTitle?.trim() || 'নোটিশের শিরোনাম এখনো লেখা হয়নি'}
                 </h3>
+                <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
+                  {draft.announcementPopupMessage?.trim() ||
+                    'এখানে আপনার বিস্তারিত ঘোষণা বা নোটিশ দেখাবে।'}
+                </p>
               </div>
             </div>
 
-            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => setPreviewNoticeOpen(false)}
@@ -2940,15 +2932,6 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               >
                 {draft.announcementPopupCloseLabel || 'বন্ধ করুন'}
               </button>
-              {draft.announcementPopupButtonLabel?.trim() && (
-                <button
-                  type="button"
-                  onClick={() => setPreviewNoticeOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
-                >
-                  {draft.announcementPopupButtonLabel}
-                </button>
-              )}
             </div>
           </div>
         </div>

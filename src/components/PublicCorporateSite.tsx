@@ -399,11 +399,13 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     !brokenImages['announcement-popup'];
   const hasPopupContent = Boolean(
     content.announcementPopupTitle?.trim() ||
+      content.announcementPopupMessage?.trim() ||
       (content.showAnnouncementPopupImage !== false && content.announcementPopupImageUrl?.trim())
   );
   const popupEveryRefresh = content.announcementPopupEveryRefresh !== false;
   const popupSignature = [
     content.announcementPopupTitle || '',
+    content.announcementPopupMessage || '',
     content.announcementPopupDate || '',
     content.announcementPopupImageUrl || '',
   ].join('|');
@@ -1715,17 +1717,24 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                 </div>
               )}
 
-              {content.announcementPopupTitle?.trim() && (
-                <div className="p-5 sm:p-6">
-                  <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-                    {content.announcementPopupTitle}
-                  </h2>
+              {(content.announcementPopupTitle?.trim() || content.announcementPopupMessage?.trim()) && (
+                <div className="p-5 sm:p-6 space-y-3">
+                  {content.announcementPopupTitle?.trim() && (
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                      {content.announcementPopupTitle}
+                    </h2>
+                  )}
+                  {content.announcementPopupMessage?.trim() && (
+                    <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
+                      {content.announcementPopupMessage}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
 
             {/* Footer Actions */}
-            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end shrink-0">
               <button
                 type="button"
                 onClick={handleCloseAnnouncementPopup}
@@ -1733,19 +1742,6 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
               >
                 {content.announcementPopupCloseLabel || 'বন্ধ করুন'}
               </button>
-              {content.announcementPopupButtonLabel?.trim() && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleCloseAnnouncementPopup();
-                    navigateTarget(content.announcementPopupButtonUrl, '#contact');
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg ${theme.accentBg} ${theme.accentHover} text-white text-xs font-bold cursor-pointer transition`}
-                >
-                  <span>{content.announcementPopupButtonLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
           </div>
         </div>

@@ -109,8 +109,8 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   announcementPopupMessage: '',
   announcementPopupImageUrl: '',
   showAnnouncementPopupImage: true,
-  announcementPopupButtonLabel: 'বিস্তারিত দেখুন',
-  announcementPopupButtonUrl: '#contact',
+  announcementPopupButtonLabel: '',
+  announcementPopupButtonUrl: '',
   announcementPopupCloseLabel: 'বন্ধ করুন',
 
   // Header Navigation
