@@ -32,7 +32,8 @@ import {
   subscribeAdminSecurity,
   saveAdminSecurity,
   fetchAdminSecurityFromCloud,
-  removeWorkerLockedIp
+  removeWorkerLockedIp,
+  subscribeWebsiteInquiries
 } from '../lib/firebase';
 import { formatMoney, formatDateBn, getStatusBadge, toBengaliNumber } from '../lib/utils';
 import { calculateEmployeeAttendanceStats, getNewJoinerSalaryPolicy, calculateCombinedPenaltyDays } from '../lib/attendanceUtils';
@@ -49,6 +50,7 @@ import { ResignationLetterModal } from './ResignationLetterModal';
 import { SuspensionNoticeModal } from './SuspensionNoticeModal';
 import { TerminationNoticeModal } from './TerminationNoticeModal';
 import { JobApplicationsAdminTab } from './JobApplicationsAdminTab';
+import { QuotationMessagesAdminTab } from './QuotationMessagesAdminTab';
 import { JobApplicationForm } from './JobApplicationForm';
 import { WorkerCredentialModal } from './WorkerCredentialModal';
 import { AllWorkersLoginModal } from './AllWorkersLoginModal';
@@ -104,10 +106,11 @@ import {
   RefreshCw,
   Globe,
   Unlock,
-  ShieldCheck
+  ShieldCheck,
+  Inbox
 } from 'lucide-react';
 
-export type AdminTab = 'list' | 'attendance' | 'salaries' | 'resignation' | 'form' | 'details' | 'telegram' | 'sms' | 'password' | 'factory' | 'applications';
+export type AdminTab = 'list' | 'attendance' | 'salaries' | 'resignation' | 'form' | 'details' | 'telegram' | 'sms' | 'password' | 'factory' | 'applications' | 'quotations';
 
 interface AdminPanelProps {
   employees: Employee[];
@@ -264,6 +267,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const unsub = subscribeJobApplications((apps) => {
       const p = apps.filter((a) => a.status === 'pending').length;
       setPendingAppsCount(p);
+    });
+    return () => unsub();
+  }, []);
+
+  // Quotation / Website Inquiry Messages count
+  const [newQuotationsCount, setNewQuotationsCount] = useState<number>(0);
+
+  useEffect(() => {
+    const unsub = subscribeWebsiteInquiries((list) => {
+      setNewQuotationsCount(list.filter((q) => q.status === 'new').length);
     });
     return () => unsub();
   }, []);
@@ -2709,6 +2722,26 @@ NID: ${emp.nid || '—'}
             {pendingAppsCount > 0 && (
               <span className="inline-flex items-center justify-center px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-amber-400 text-slate-950 ml-0.5 tabular-nums">
                 {pendingAppsCount}
+              </span>
+            )}
+          </button>
+
+          {/* ১১. কোটেশন মেসেজ */}
+          <button
+            type="button"
+            id="tabAdminQuotations"
+            onClick={() => handleTabChange('quotations')}
+            className={`py-2 px-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-[11.5px] whitespace-nowrap shrink-0 ${
+              activeTab === 'quotations'
+                ? 'bg-gradient-to-r from-[#1D63DC] to-[#2563EB] text-white shadow-sm'
+                : 'text-slate-300 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Inbox className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'quotations' ? 'text-white' : 'text-sky-400'}`} />
+            <span>১১. কোটেশন মেসেজ</span>
+            {newQuotationsCount > 0 && (
+              <span className="inline-flex items-center justify-center px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-amber-400 text-slate-950 ml-0.5 tabular-nums">
+                {toBengaliNumber(newQuotationsCount)}
               </span>
             )}
           </button>
@@ -6418,6 +6451,11 @@ NID: ${emp.nid || '—'}
           onOpenNewApplicationForm={() => setShowDirectAppForm(true)}
           showToast={showToast}
         />
+      )}
+
+      {/* ================= TAB 11: QUOTATION & WEBSITE MESSAGES ================= */}
+      {activeTab === 'quotations' && (
+        <QuotationMessagesAdminTab showToast={showToast} />
       )}
 
       {/* Modal / Overlay for Filling Job Application Form from Admin */}

@@ -548,7 +548,7 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     { id: 'contact', label: 'যোগাযোগ ও ফুটার', icon: Phone },
     {
       id: 'inbox',
-      label: 'ইনবক্স / মেসেজ',
+      label: 'কোটেশন মেসেজ',
       icon: Inbox,
       badge: newInquiryCount > 0 ? newInquiryCount : undefined,
     },
@@ -2709,10 +2709,10 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-extrabold text-[#08142E]">
-                  ভিজিটর ও বায়ার ইনবক্স ({toBengaliNumber(inquiries.length)}টি বার্তা)
+                  কোটেশন মেসেজ ({toBengaliNumber(inquiries.length)}টি বার্তা)
                 </h3>
                 <p className="text-xs text-slate-500">
-                  পাবলিক ওয়েবসাইটের যোগাযোগ ফর্ম থেকে আসা সকল বার্তা এখানে সংরক্ষিত থাকে।
+                  পাবলিক ওয়েবসাইটের “সরাসরি বার্তা বা কোটেশন পাঠান” ফর্ম থেকে আসা সকল বার্তা এখানে সংরক্ষিত থাকে।
                 </p>
               </div>
             </div>

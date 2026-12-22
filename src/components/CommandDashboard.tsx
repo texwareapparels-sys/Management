@@ -26,6 +26,7 @@ import {
   Shirt,
   Coins,
   CreditCard,
+  Inbox,
 } from 'lucide-react';
 import {
   Employee,
@@ -81,6 +82,7 @@ const SHORT_BENGALI_MONTHS = [
 interface CommandDashboardProps {
   employees: Employee[];
   pendingApplicationsCount: number;
+  newQuotationsCount?: number;
   onNavigate: (tab: AppMode) => void;
   onOpenInstallModal: () => void;
 }
@@ -139,6 +141,7 @@ const MiniSparkline: React.FC<{ values: number[]; id: string }> = ({ values, id 
 export const CommandDashboard: React.FC<CommandDashboardProps> = ({
   employees,
   pendingApplicationsCount,
+  newQuotationsCount = 0,
   onNavigate,
   onOpenInstallModal,
 }) => {
@@ -426,6 +429,12 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
     { title: 'ইনভেস্টর পোর্টাল', subtitle: 'অংশীদার লগইন', icon: Briefcase, href: '/investor' },
     { title: 'শ্রমিক পোর্টাল', subtitle: 'শ্রমিক অ্যাপ', icon: UserCheck, href: '/worker' },
     { title: 'নিয়োগ ফরম', subtitle: 'পাবলিক লিংক', icon: FilePlus2, href: '/apply' },
+    {
+      title: 'কোটেশন মেসেজ',
+      subtitle: newQuotationsCount > 0 ? `${toBengaliNumber(newQuotationsCount)}টি নতুন` : 'ভিজিটর বার্তা',
+      icon: Inbox,
+      tab: 'quotations',
+    },
     { title: 'অ্যাপ ইনস্টল', subtitle: 'PWA ডাউনলোড', icon: Smartphone, action: onOpenInstallModal },
     { title: 'Telegram Bot', subtitle: 'বট এলার্ট', icon: Send, tab: 'telegram' },
     { title: 'Auto SMS', subtitle: 'SMS গেটওয়ে', icon: MessageSquare, tab: 'sms' },

@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Employee } from './types';
-import { subscribeEmployees, getLocalEmployees, subscribeJobApplications, purgeAllDemoData, isDemoEmployee } from './lib/firebase';
+import { subscribeEmployees, getLocalEmployees, subscribeJobApplications, subscribeWebsiteInquiries, purgeAllDemoData, isDemoEmployee } from './lib/firebase';
 import { initTelegramWebApp } from './lib/telegram';
 import { Header, AppMode } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -24,6 +24,7 @@ import { InstallAppModal } from './components/InstallAppModal';
 import { AdminLoginGate } from './components/AdminLoginGate';
 import { PublicCorporateSite } from './components/PublicCorporateSite';
 import { WebsiteAdminTab } from './components/WebsiteAdminTab';
+import { QuotationMessagesAdminTab } from './components/QuotationMessagesAdminTab';
 import { Toast } from './components/Toast';
 import { useAdminSessionActive, clearAdminSession } from './lib/adminSession';
 
@@ -142,6 +143,9 @@ function resolveRouteFromLocation(): ResolvedRouteState {
   } else if (mode === 'website' || tab === 'website' || cleanPathSegment === 'website') {
     resolvedTab = 'website';
     explicitLoginRoute = true;
+  } else if (mode === 'quotations' || tab === 'quotations' || cleanPathSegment === 'quotations') {
+    resolvedTab = 'quotations';
+    explicitLoginRoute = true;
   } else if (mode === 'applications' || tab === 'applications' || cleanPathSegment === 'applications') {
     resolvedTab = 'applications';
     explicitLoginRoute = true;
@@ -202,6 +206,7 @@ export default function App() {
     initialRoute.tab === 'worker' ? getLocalEmployees() : []
   );
   const [pendingApplicationsCount, setPendingApplicationsCount] = useState<number>(0);
+  const [newQuotationsCount, setNewQuotationsCount] = useState<number>(0);
   const [urlWorkerId, setUrlWorkerId] = useState<string>(initialRoute.workerId);
   const [urlInvestorId, setUrlInvestorId] = useState<string>(initialRoute.investorId);
   const [urlMobile, setUrlMobile] = useState<string>(initialRoute.mobile);
@@ -242,6 +247,7 @@ export default function App() {
       case 'applications':
       case 'investment':
       case 'website':
+      case 'quotations':
         return `/${tab}`;
       default:
         return '/';
@@ -427,20 +433,26 @@ export default function App() {
     });
 
     let unsubscribeApps = () => {};
+    let unsubscribeQuotes = () => {};
     if (isAdminAuthenticated) {
       unsubscribeApps = subscribeJobApplications((apps) => {
         const p = apps.filter((a) => a.status === 'pending').length;
         setPendingApplicationsCount(p);
       });
+      unsubscribeQuotes = subscribeWebsiteInquiries((list) => {
+        setNewQuotationsCount(list.filter((q) => q.status === 'new').length);
+      });
       // নিশ্চিত করুন কোনো ডেমো কর্মী বা ডেমো হাজিরা অবশিষ্ট নেই
       purgeAllDemoData().catch(() => {});
     } else {
       setPendingApplicationsCount(0);
+      setNewQuotationsCount(0);
     }
 
     return () => {
       unsubscribeEmps();
       unsubscribeApps();
+      unsubscribeQuotes();
     };
   }, [isAdminAuthenticated, currentTab]);
 
@@ -492,6 +504,7 @@ export default function App() {
         <CommandDashboard
           employees={cleanEmployees}
           pendingApplicationsCount={pendingApplicationsCount}
+          newQuotationsCount={newQuotationsCount}
           onNavigate={handleTabChange}
           onOpenInstallModal={() => setShowInstallModal(true)}
         />
@@ -513,6 +526,9 @@ export default function App() {
           onPreviewSite={() => setPreviewPublicSite(true)}
         />
       );
+    }
+    if (currentTab === 'quotations') {
+      return <QuotationMessagesAdminTab showToast={showToast} />;
     }
     if (currentTab === 'user') {
       return (
@@ -552,7 +568,8 @@ export default function App() {
             tab === 'telegram' ||
             tab === 'sms' ||
             tab === 'factory' ||
-            tab === 'applications'
+            tab === 'applications' ||
+            tab === 'quotations'
           ) {
             handleTabChange(tab as AppMode);
           } else if (tab === 'list') {
@@ -692,6 +709,7 @@ export default function App() {
             currentTab={currentTab}
             onTabChange={handleTabChange}
             pendingApplicationsCount={pendingApplicationsCount}
+            newQuotationsCount={newQuotationsCount}
             activeWorkersCount={activeEmployees.length}
             onOpenInstallModal={() => setShowInstallModal(true)}
             mobileOpen={mobileMenuOpen}

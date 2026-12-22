@@ -23,6 +23,7 @@ import {
   Activity,
   LogOut,
   Globe,
+  Inbox,
 } from 'lucide-react';
 import { AppMode } from './Header';
 import { useAdminSessionActive, clearAdminSession } from '../lib/adminSession';
@@ -32,6 +33,7 @@ interface SidebarProps {
   currentTab: AppMode;
   onTabChange: (tab: AppMode) => void;
   pendingApplicationsCount: number;
+  newQuotationsCount?: number;
   activeWorkersCount: number;
   onOpenInstallModal: () => void;
   mobileOpen: boolean;
@@ -57,6 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
   onTabChange,
   pendingApplicationsCount,
+  newQuotationsCount = 0,
   activeWorkersCount,
   onOpenInstallModal,
   mobileOpen,
@@ -80,6 +83,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           badge: pendingApplicationsCount > 0 ? pendingApplicationsCount : undefined,
         },
         { tab: 'website', label: 'ওয়েবসাইট ও কন্টেন্ট', icon: Globe },
+        {
+          tab: 'quotations',
+          label: 'কোটেশন মেসেজ',
+          icon: Inbox,
+          badge: newQuotationsCount > 0 ? newQuotationsCount : undefined,
+        },
       ],
     },
     {
@@ -180,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {typeof item.badge === 'number' && (
                         <span
                           className={`text-[10.5px] font-mono font-bold tabular-nums ${
-                            item.tab === 'applications' && item.badge > 0
+                            (item.tab === 'applications' || item.tab === 'quotations') && item.badge > 0
                               ? 'text-amber-300'
                               : isActive
                               ? 'text-blue-100'
