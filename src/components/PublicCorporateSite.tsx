@@ -1,0 +1,1111 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Globe,
+  Lock,
+  Mail,
+  MapPin,
+  Menu,
+  MessageSquare,
+  Package,
+  Phone,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  X,
+  ArrowLeft,
+} from 'lucide-react';
+import { WebsiteContentSettings } from '../types';
+import { DEFAULT_WEBSITE_CONTENT } from '../lib/websiteDefaults';
+import { subscribeWebsiteContent, submitWebsiteInquiry } from '../lib/firebase';
+
+interface PublicCorporateSiteProps {
+  onOpenAdminLogin: () => void;
+  onNavigatePortal: (tab: 'worker' | 'investor' | 'apply' | 'user') => void;
+  onOpenInstallModal?: () => void;
+  showToast: (msg: string) => void;
+  isAdminPreview?: boolean;
+  onExitPreview?: () => void;
+}
+
+const NAV_ITEMS = [
+  { label: 'আমাদের সম্পর্কে', href: '#about' },
+  { label: 'পণ্য ও সেবা', href: '#products' },
+  { label: 'সক্ষমতা', href: '#sustainability' },
+  { label: 'যোগাযোগ', href: '#contact' },
+];
+
+export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
+  onOpenAdminLogin,
+  onNavigatePortal,
+  onOpenInstallModal,
+  showToast,
+  isAdminPreview = false,
+  onExitPreview,
+}) => {
+  const [content, setContent] = useState<WebsiteContentSettings>(DEFAULT_WEBSITE_CONTENT);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string>('সবগুলো');
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+
+  // Inquiry form state
+  const [inqName, setInqName] = useState('');
+  const [inqCompany, setInqCompany] = useState('');
+  const [inqPhone, setInqPhone] = useState('');
+  const [inqEmail, setInqEmail] = useState('');
+  const [inqSubject, setInqSubject] = useState('');
+  const [inqMessage, setInqMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    const unsub = subscribeWebsiteContent((next) => {
+      setContent(next);
+    });
+    return () => unsub();
+  }, []);
+
+  // Keep page title aligned with brand on the public site
+  useEffect(() => {
+    if (typeof document !== 'undefined' && !isAdminPreview && content.brandName) {
+      document.title = `${content.brandName} — ${content.brandSubtitle || 'গার্মেন্টস ও এক্সেসরিজ উৎপাদন'}`;
+    }
+  }, [content.brandName, content.brandSubtitle, isAdminPreview]);
+
+  const markImageBroken = (key: string) => {
+    setBrokenImages((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  };
+
+  const categories = useMemo(() => {
+    const list = Array.from(
+      new Set(
+        (content.products || [])
+          .map((p) => (p.category || '').trim())
+          .filter(Boolean)
+      )
+    );
+    return ['সবগুলো', ...list];
+  }, [content.products]);
+
+  useEffect(() => {
+    if (!categories.includes(activeCategory)) {
+      setActiveCategory('সবগুলো');
+    }
+  }, [categories, activeCategory]);
+
+  const filteredProducts = useMemo(() => {
+    const items = content.products || [];
+    if (activeCategory === 'সবগুলো') return items;
+    return items.filter((p) => (p.category || '').trim() === activeCategory);
+  }, [content.products, activeCategory]);
+
+  const scrollToSection = (selector: string) => {
+    setMobileMenuOpen(false);
+    const el = document.querySelector(selector);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleRequestQuote = (productTitle: string) => {
+    setInqSubject(`কোটেশন ও অর্ডার তথ্য: ${productTitle}`);
+    setSubmittedSuccess(false);
+    scrollToSection('#contact');
+  };
+
+  const handleSubmitInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+
+    const cleanName = inqName.trim();
+    const cleanPhone = inqPhone.trim();
+    const cleanMessage = inqMessage.trim();
+
+    if (!cleanName || !cleanPhone || !cleanMessage) {
+      setFormError('অনুগ্রহ করে আপনার নাম, মোবাইল নম্বর এবং বার্তা পূরণ করুন।');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await submitWebsiteInquiry({
+        name: cleanName,
+        company: inqCompany.trim(),
+        phone: cleanPhone,
+        email: inqEmail.trim(),
+        subject: inqSubject.trim() || 'সাধারণ ব্যবসায়িক অনুসন্ধান',
+        message: cleanMessage,
+      });
+      setSubmittedSuccess(true);
+      setInqName('');
+      setInqCompany('');
+      setInqPhone('');
+      setInqEmail('');
+      setInqSubject('');
+      setInqMessage('');
+      showToast('✓ আপনার বার্তা সফলভাবে পাঠানো হয়েছে');
+    } catch {
+      setFormError('বার্তা পাঠাতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const whatsappHref = content.whatsappNumber
+    ? `https://wa.me/${content.whatsappNumber.replace(/[^\d]/g, '')}`
+    : '';
+  const hasRealPhone =
+    content.contactPhone && !content.contactPhone.includes('অ্যাডমিন থেকে');
+  const hasRealEmail =
+    content.contactEmail &&
+    !content.contactEmail.includes('অ্যাডমিন থেকে') &&
+    content.contactEmail.includes('@');
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+      {/* Quiet Preview Bar when authenticated Admin previews live site */}
+      {isAdminPreview && onExitPreview && (
+        <div className="bg-[#08142E] text-white px-4 py-2 text-xs border-b border-[#1E356B] sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <span className="font-medium text-slate-200 truncate">
+              লাইভ ওয়েবসাইট প্রিভিউ — সাধারণ ভিজিটররা এভাবেই দেখবেন
+            </span>
+            <button
+              type="button"
+              onClick={onExitPreview}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[#08142E] font-bold hover:bg-slate-100 transition cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>অ্যাডমিন এডিটরে ফিরুন</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Clean 3-Zone Sticky Navigation Bar */}
+      <header
+        className={`sticky ${
+          isAdminPreview ? 'top-[45px]' : 'top-0'
+        } z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200`}
+      >
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
+          {/* Left: Brand Wordmark */}
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2.5 min-w-0 whitespace-nowrap shrink-0 group"
+          >
+            {content.logoUrl && !brokenImages['brand-logo'] ? (
+              <img
+                src={content.logoUrl}
+                alt={content.brandName}
+                width={36}
+                height={36}
+                referrerPolicy="no-referrer"
+                onError={() => markImageBroken('brand-logo')}
+                className="w-9 h-9 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0"
+              />
+            ) : (
+              <span className="w-9 h-9 rounded-lg bg-[#08142E] text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                TW
+              </span>
+            )}
+            <span className="text-[16px] sm:text-[17px] font-extrabold tracking-tight text-[#08142E] whitespace-nowrap shrink-0 group-hover:text-blue-700 transition-colors">
+              {content.brandName}
+            </span>
+          </a>
+
+          {/* Center: Single-line Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-7" aria-label="প্রধান নেভিগেশন">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.href);
+                }}
+                className="text-[13.5px] font-semibold text-slate-700 hover:text-[#08142E] transition-colors whitespace-nowrap shrink-0"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Right: Single Primary Action */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={isAdminPreview && onExitPreview ? onExitPreview : onOpenAdminLogin}
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#08142E] hover:bg-[#132856] text-white text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>{isAdminPreview ? 'অ্যাডমিন প্যানেল' : 'অ্যাডমিন লগইন'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="মেনু খুলুন"
+              className="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Drawer Menu */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-2 shadow-lg">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.href);
+                }}
+                className="block py-2 px-3 rounded-lg text-sm font-semibold text-slate-800 hover:bg-slate-50"
+              >
+                {item.label}
+              </a>
+            ))}
+            <div className="pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (isAdminPreview && onExitPreview) onExitPreview();
+                  else onOpenAdminLogin();
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#08142E] text-white text-sm font-semibold cursor-pointer"
+              >
+                <Lock className="w-4 h-4" />
+                <span>{isAdminPreview ? 'অ্যাডমিন প্যানেলে ফিরুন' : 'অ্যাডমিন লগইন'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main id="top" className="flex-1">
+        {/* Hero Showcase */}
+        <section className="relative bg-[#08142E] text-white overflow-hidden">
+          {content.heroImageUrl && !brokenImages['hero'] ? (
+            <img
+              src={content.heroImageUrl}
+              alt={content.brandName}
+              referrerPolicy="no-referrer"
+              onError={() => markImageBroken('hero')}
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-[#08142E] via-[#0F2554] to-[#1D4ED8]/60" />
+          )}
+
+          {/* Editorial Navy Scrim */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08142E]/95 via-[#08142E]/82 to-[#08142E]/45" />
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
+            <div className="max-w-2xl space-y-5">
+              {content.heroEyebrow && (
+                <p className="text-[12.5px] font-semibold tracking-wider uppercase text-sky-300">
+                  {content.heroEyebrow}
+                </p>
+              )}
+
+              <h1
+                className="font-extrabold tracking-tight text-white leading-[1.16] text-balance"
+                style={{ fontSize: 'clamp(2rem, 4.2vw, 3.4rem)' }}
+              >
+                {content.heroTitle}
+              </h1>
+
+              <p className="text-[15.5px] sm:text-[17px] text-slate-200/95 leading-relaxed max-w-xl">
+                {content.heroSubtitle}
+              </p>
+
+              <div className="pt-3 flex flex-wrap items-center gap-5">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('#contact')}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#1D4ED8] hover:bg-blue-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  <span>{content.heroPrimaryCta || 'যোগাযোগ ও অর্ডার তথ্য'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                {content.showApplyLink ? (
+                  <a
+                    href="/apply"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigatePortal('apply');
+                    }}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors"
+                  >
+                    <span>{content.heroSecondaryCta || 'অনলাইন নিয়োগ আবেদন'}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('#products')}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors cursor-pointer"
+                  >
+                    <span>{content.heroSecondaryCta || 'পণ্যসমূহ দেখুন'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Full-Width Key Metrics Strip */}
+        {content.metrics && content.metrics.length > 0 && (
+          <section className="bg-white border-b border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                {content.metrics.slice(0, 4).map((metric, idx) => (
+                  <div
+                    key={metric.id || idx}
+                    className={`py-7 sm:py-8 ${
+                      idx % 2 === 1 ? 'pl-5 sm:pl-8' : 'pr-5 sm:pr-8'
+                    } lg:px-8 first:lg:pl-0 last:lg:pr-0`}
+                  >
+                    <div className="text-2xl sm:text-3xl font-extrabold text-[#08142E] tracking-tight tabular-nums font-mono">
+                      {metric.value || '—'}
+                    </div>
+                    <div className="mt-1 text-[13.5px] font-bold text-slate-800">
+                      {metric.label}
+                    </div>
+                    {metric.sublabel && (
+                      <div className="mt-0.5 text-[12px] text-slate-500">
+                        {metric.sublabel}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* About, Mission & Vision */}
+        <section id="about" className="py-16 sm:py-24 bg-[#F8FAFC] scroll-mt-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
+              <div className="lg:col-span-6 flex">
+                <div className="relative w-full min-h-[300px] sm:min-h-[380px] rounded-xl overflow-hidden bg-slate-200 border border-slate-200">
+                  {content.aboutImageUrl && !brokenImages['about'] ? (
+                    <img
+                      src={content.aboutImageUrl}
+                      alt={content.aboutTitle}
+                      referrerPolicy="no-referrer"
+                      onError={() => markImageBroken('about')}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-[#0F2149] text-slate-200 p-8 text-center">
+                      <Building2 className="w-12 h-12 text-sky-300 mb-3" />
+                      <span className="text-sm font-semibold">{content.brandName}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+                <div className="space-y-3">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-blue-700">
+                    প্রতিষ্ঠান পরিচিতি {content.establishedYear ? `· প্রতিষ্ঠা ${content.establishedYear}` : ''}
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08142E] tracking-tight leading-tight text-balance">
+                    {content.aboutTitle}
+                  </h2>
+                </div>
+
+                <p className="text-[15.5px] text-slate-700 leading-relaxed">
+                  {content.aboutDescription}
+                </p>
+
+                {content.aboutSecondaryDescription && (
+                  <p className="text-[14.5px] text-slate-600 leading-relaxed">
+                    {content.aboutSecondaryDescription}
+                  </p>
+                )}
+
+                <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-6 border-t border-slate-200">
+                  <div className="space-y-1.5">
+                    <h3 className="text-[14px] font-bold text-[#08142E]">
+                      {content.missionTitle || 'আমাদের লক্ষ্য'}
+                    </h3>
+                    <p className="text-[13.5px] text-slate-600 leading-relaxed">
+                      {content.missionText}
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-[14px] font-bold text-[#08142E]">
+                      {content.visionTitle || 'আমাদের ভবিষ্যৎ পরিকল্পনা'}
+                    </h3>
+                    <p className="text-[13.5px] text-slate-600 leading-relaxed">
+                      {content.visionText}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Products & Apparel Categories */}
+        <section id="products" className="py-16 sm:py-24 bg-white border-t border-slate-200 scroll-mt-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+              <div className="max-w-2xl space-y-2">
+                <p className="text-[12px] font-bold uppercase tracking-wider text-blue-700">
+                  পণ্য ও উৎপাদন বিভাগ
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08142E] tracking-tight text-balance">
+                  {content.productsSectionTitle}
+                </h2>
+                <p className="text-[14.5px] text-slate-600 leading-relaxed">
+                  {content.productsSectionSubtitle}
+                </p>
+              </div>
+
+              {/* Interactive Category Filter Buttons */}
+              {categories.length > 2 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {categories.map((cat) => {
+                    const active = activeCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setActiveCategory(cat)}
+                        className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-[#08142E] text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {filteredProducts.length === 0 ? (
+              <div className="py-12 px-6 rounded-xl border border-slate-200 bg-slate-50 text-center text-sm text-slate-600">
+                এই বিভাগে এখনো কোনো পণ্য যুক্ত করা হয়নি। অ্যাডমিন প্যানেল থেকে নতুন পণ্য যোগ করুন।
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+                {filteredProducts.map((product) => {
+                  const imgKey = `prod-${product.id}`;
+                  const metaParts = [
+                    product.category,
+                    product.moq ? `MOQ: ${product.moq}` : '',
+                    product.leadTime ? `সময়: ${product.leadTime}` : '',
+                  ].filter(Boolean);
+
+                  return (
+                    <article
+                      key={product.id}
+                      className="flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-slate-300 transition-colors"
+                    >
+                      <div className="aspect-[4/3] w-full bg-slate-100 overflow-hidden border-b border-slate-200">
+                        {product.imageUrl && !brokenImages[imgKey] ? (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.title}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageBroken(imgKey)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center text-slate-400">
+                            <Package className="w-9 h-9 mb-2" />
+                            <span className="text-xs font-medium">{product.category || 'পণ্য'}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 p-5 sm:p-6 flex flex-col gap-3">
+                        {metaParts.length > 0 && (
+                          <p className="text-[12px] font-medium text-slate-500">
+                            {metaParts.join(' · ')}
+                          </p>
+                        )}
+                        <h3 className="text-[17px] font-bold text-[#08142E] leading-snug">
+                          {product.title}
+                        </h3>
+                        <p className="text-[13.5px] text-slate-600 leading-relaxed flex-1">
+                          {product.description}
+                        </p>
+                        <div className="pt-3 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => handleRequestQuote(product.title)}
+                            className="inline-flex items-center gap-1.5 text-[13px] font-bold text-blue-700 hover:text-[#08142E] transition-colors cursor-pointer"
+                          >
+                            <span>কোটেশন ও তথ্য চান</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Sustainability & Workplace Safety */}
+        <section
+          id="sustainability"
+          className="py-16 sm:py-24 bg-[#08142E] text-white scroll-mt-16"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
+              <div className="lg:col-span-6 flex flex-col justify-between space-y-8">
+                <div className="space-y-3">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-sky-300">
+                    কর্মপরিবেশ ও গুণগত মান
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance">
+                    {content.sustainabilityTitle}
+                  </h2>
+                  <p className="text-[15px] text-slate-300 leading-relaxed">
+                    {content.sustainabilitySubtitle}
+                  </p>
+                </div>
+
+                <div className="divide-y divide-white/15 border-y border-white/15">
+                  {(content.sustainabilityPoints || []).map((pt, idx) => (
+                    <div key={pt.id || idx} className="py-4 space-y-1">
+                      <h3 className="text-[15px] font-bold text-white">{pt.title}</h3>
+                      <p className="text-[13.5px] text-slate-300 leading-relaxed">
+                        {pt.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 flex">
+                <div className="relative w-full min-h-[300px] sm:min-h-[420px] rounded-xl overflow-hidden bg-[#0E224C] border border-white/10">
+                  {content.sustainabilityImageUrl && !brokenImages['sustainability'] ? (
+                    <img
+                      src={content.sustainabilityImageUrl}
+                      alt={content.sustainabilityTitle}
+                      referrerPolicy="no-referrer"
+                      onError={() => markImageBroken('sustainability')}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-slate-300">
+                      <ShieldCheck className="w-12 h-12 text-sky-300 mb-3" />
+                      <span className="text-sm font-semibold">{content.sustainabilityTitle}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Certifications & Compliance */}
+        {content.certifications && content.certifications.length > 0 && (
+          <section className="py-16 sm:py-20 bg-[#F8FAFC] border-b border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-2xl mb-10 space-y-2">
+                <p className="text-[12px] font-bold uppercase tracking-wider text-blue-700">
+                  কমপ্লায়েন্স ও মানদণ্ড
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08142E] tracking-tight">
+                  {content.certificationsSectionTitle}
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {content.certifications.map((cert) => (
+                  <div
+                    key={cert.id}
+                    className="bg-white border border-slate-200 rounded-xl p-6 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-[16px] font-bold text-[#08142E] leading-snug">
+                        {cert.title}
+                      </h3>
+                      <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
+                    </div>
+                    <p className="text-[12.5px] font-semibold text-slate-500">
+                      {[cert.issuer, cert.code].filter(Boolean).join(' · ')}
+                    </p>
+                    {cert.description && (
+                      <p className="text-[13.5px] text-slate-600 leading-relaxed pt-1">
+                        {cert.description}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Clients / Buyers Section */}
+        {((content.clients && content.clients.length > 0) || isAdminPreview) && (
+          <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-2xl mb-9 space-y-2">
+                <p className="text-[12px] font-bold uppercase tracking-wider text-blue-700">
+                  বাণিজ্যিক অংশীদার
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08142E] tracking-tight">
+                  {content.clientsSectionTitle}
+                </h2>
+                {content.clientsSectionSubtitle && (
+                  <p className="text-[14px] text-slate-600 leading-relaxed">
+                    {content.clientsSectionSubtitle}
+                  </p>
+                )}
+              </div>
+
+              {content.clients && content.clients.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {content.clients.map((client) => (
+                    <div
+                      key={client.id}
+                      className="border border-slate-200 rounded-xl px-5 py-4 bg-[#F8FAFC] flex flex-col justify-center gap-1"
+                    >
+                      <span className="text-[15px] font-bold text-[#08142E]">{client.name}</span>
+                      {(client.country || client.sector) && (
+                        <span className="text-[12px] text-slate-500">
+                          {[client.country, client.sector].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="border border-dashed border-slate-300 rounded-xl px-5 py-6 text-sm text-slate-500 bg-slate-50">
+                  এখনো কোনো বায়ার বা ক্লায়েন্ট যুক্ত করা হয়নি। অ্যাডমিন প্যানেলের &quot;ক্রেতা ও ক্লায়েন্ট&quot; অংশ থেকে যোগ করলে এখানে দেখাবে।
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Contact & Buyer Inquiry Form */}
+        <section id="contact" className="py-16 sm:py-24 bg-[#F8FAFC] scroll-mt-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+              {/* Left: Office & Factory Info */}
+              <div className="lg:col-span-5 space-y-6">
+                <div className="space-y-2.5">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-blue-700">
+                    যোগাযোগ
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08142E] tracking-tight text-balance">
+                    {content.contactSectionTitle}
+                  </h2>
+                  <p className="text-[14.5px] text-slate-600 leading-relaxed">
+                    {content.contactSectionSubtitle}
+                  </p>
+                </div>
+
+                <div className="divide-y divide-slate-200 border-y border-slate-200 text-[14px]">
+                  <div className="py-4 flex items-start gap-3">
+                    <Building2 className="w-4 h-4 text-blue-700 shrink-0 mt-1" />
+                    <div>
+                      <div className="font-bold text-[#08142E]">
+                        {content.headOfficeTitle || 'প্রধান কার্যালয়'}
+                      </div>
+                      <div className="text-slate-600 mt-0.5 leading-relaxed">
+                        {content.headOfficeAddress}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="py-4 flex items-start gap-3">
+                    <MapPin className="w-4 h-4 text-blue-700 shrink-0 mt-1" />
+                    <div>
+                      <div className="font-bold text-[#08142E]">
+                        {content.factoryAddressTitle || 'কারখানা ও উৎপাদন ইউনিট'}
+                      </div>
+                      <div className="text-slate-600 mt-0.5 leading-relaxed">
+                        {content.factoryAddress}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="py-4 flex items-start gap-3">
+                    <Phone className="w-4 h-4 text-blue-700 shrink-0 mt-1" />
+                    <div>
+                      <div className="font-bold text-[#08142E]">ফোন নম্বর</div>
+                      {hasRealPhone ? (
+                        <a
+                          href={`tel:${content.contactPhone.replace(/[^\d+]/g, '')}`}
+                          className="text-slate-700 hover:text-blue-700 font-medium mt-0.5 inline-block tabular-nums"
+                        >
+                          {content.contactPhone}
+                        </a>
+                      ) : (
+                        <div className="text-slate-600 mt-0.5">{content.contactPhone}</div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="py-4 flex items-start gap-3">
+                    <Mail className="w-4 h-4 text-blue-700 shrink-0 mt-1" />
+                    <div>
+                      <div className="font-bold text-[#08142E]">ইমেইল</div>
+                      {hasRealEmail ? (
+                        <a
+                          href={`mailto:${content.contactEmail}`}
+                          className="text-slate-700 hover:text-blue-700 font-medium mt-0.5 inline-block break-all"
+                        >
+                          {content.contactEmail}
+                        </a>
+                      ) : (
+                        <div className="text-slate-600 mt-0.5">{content.contactEmail}</div>
+                      )}
+                    </div>
+                  </div>
+
+                  {content.businessHours && (
+                    <div className="py-4 flex items-start gap-3">
+                      <Clock className="w-4 h-4 text-blue-700 shrink-0 mt-1" />
+                      <div>
+                        <div className="font-bold text-[#08142E]">অফিস ও কারখানার সময়সূচি</div>
+                        <div className="text-slate-600 mt-0.5">{content.businessHours}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {(whatsappHref || content.facebookUrl) && (
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {whatsappHref && (
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>হোয়াটসঅ্যাপে যোগাযোগ</span>
+                      </a>
+                    )}
+                    {content.facebookUrl && (
+                      <a
+                        href={content.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors"
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>ফেসবুক পেজ</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Right: Inquiry Form */}
+              <div className="lg:col-span-7">
+                <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+                  <h3 className="text-lg font-bold text-[#08142E] mb-1">
+                    সরাসরি বার্তা বা কোটেশন পাঠান
+                  </h3>
+                  <p className="text-[13px] text-slate-500 mb-6">
+                    আপনার পাঠানো বার্তা সরাসরি অ্যাডমিন ড্যাশবোর্ডের ইনবক্সে জমা হবে।
+                  </p>
+
+                  {submittedSuccess ? (
+                    <div className="py-10 px-4 text-center space-y-3 border border-emerald-200 bg-emerald-50/70 rounded-xl">
+                      <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
+                      <h4 className="text-base font-bold text-slate-900">
+                        ধন্যবাদ! আপনার বার্তা গ্রহণ করা হয়েছে
+                      </h4>
+                      <p className="text-sm text-slate-600 max-w-md mx-auto">
+                        আমাদের প্রতিনিধি শীঘ্রই আপনার প্রদত্ত মোবাইল নম্বর বা ইমেইলে যোগাযোগ করবেন।
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSubmittedSuccess(false)}
+                        className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#08142E] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        <span>নতুন বার্তা পাঠান</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmitInquiry} className="space-y-4">
+                      {formError && (
+                        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+                          {formError}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                            আপনার নাম *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={inqName}
+                            onChange={(e) => setInqName(e.target.value)}
+                            placeholder="পূর্ণ নাম লিখুন"
+                            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                            প্রতিষ্ঠানের নাম
+                          </label>
+                          <input
+                            type="text"
+                            value={inqCompany}
+                            onChange={(e) => setInqCompany(e.target.value)}
+                            placeholder="ঐচ্ছিক"
+                            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                            মোবাইল / ফোন নম্বর *
+                          </label>
+                          <input
+                            type="tel"
+                            required
+                            value={inqPhone}
+                            onChange={(e) => setInqPhone(e.target.value)}
+                            placeholder="০১৭xxxxxxxx"
+                            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                            ইমেইল ঠিকানা
+                          </label>
+                          <input
+                            type="email"
+                            value={inqEmail}
+                            onChange={(e) => setInqEmail(e.target.value)}
+                            placeholder="name@company.com"
+                            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                          বিষয়
+                        </label>
+                        <input
+                          type="text"
+                          value={inqSubject}
+                          onChange={(e) => setInqSubject(e.target.value)}
+                          placeholder="যেমন: পণ্যের কোটেশন, স্যাম্পল বা পার্টনারশিপ"
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
+                          বিস্তারিত বার্তা *
+                        </label>
+                        <textarea
+                          required
+                          rows={4}
+                          value={inqMessage}
+                          onChange={(e) => setInqMessage(e.target.value)}
+                          placeholder="আপনার অর্ডার পরিমাণ, পণ্যের ধরন বা প্রশ্ন লিখুন..."
+                          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm resize-y"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#08142E] hover:bg-[#132856] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>{isSubmitting ? 'পাঠানো হচ্ছে...' : 'বার্তা পাঠান'}</span>
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Corporate Footer */}
+      <footer className="bg-[#08142E] text-slate-300 border-t border-[#162752]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
+            <div className="md:col-span-5 space-y-3">
+              <div className="flex items-center gap-2.5">
+                {content.logoUrl && !brokenImages['brand-logo'] ? (
+                  <img
+                    src={content.logoUrl}
+                    alt={content.brandName}
+                    width={34}
+                    height={34}
+                    referrerPolicy="no-referrer"
+                    className="w-8 h-8 rounded-lg bg-white p-0.5 object-contain"
+                  />
+                ) : (
+                  <span className="w-8 h-8 rounded-lg bg-white/10 text-white font-bold text-xs flex items-center justify-center">
+                    TW
+                  </span>
+                )}
+                <span className="text-base font-extrabold text-white">{content.brandName}</span>
+              </div>
+              <p className="text-[13px] text-slate-400 leading-relaxed max-w-sm">
+                {content.brandSubtitle}
+              </p>
+              {content.websiteDomain && (
+                <p className="text-[12px] text-slate-500 font-mono">{content.websiteDomain}</p>
+              )}
+            </div>
+
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="text-[12.5px] font-bold text-white uppercase tracking-wider">
+                দ্রুত লিংক
+              </div>
+              <ul className="space-y-2 text-[13px]">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection(item.href);
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="md:col-span-4 space-y-2.5">
+              <div className="text-[12.5px] font-bold text-white uppercase tracking-wider">
+                পোর্টাল ও সিস্টেম প্রবেশ
+              </div>
+              <ul className="space-y-2 text-[13px]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={isAdminPreview && onExitPreview ? onExitPreview : onOpenAdminLogin}
+                    className="text-sky-300 hover:text-white font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>{isAdminPreview ? 'অ্যাডমিন প্যানেলে ফিরুন' : 'অ্যাডমিন লগইন (ম্যানেজমেন্ট ও বেতন)'}</span>
+                  </button>
+                </li>
+                {content.showWorkerLoginLink && (
+                  <li>
+                    <a
+                      href="/worker"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePortal('worker');
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                    >
+                      শ্রমিক পোর্টাল লগইন
+                    </a>
+                  </li>
+                )}
+                {content.showInvestorPortalLink && (
+                  <li>
+                    <a
+                      href="/investor"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePortal('investor');
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                    >
+                      ইনভেস্টর পোর্টাল লগইন
+                    </a>
+                  </li>
+                )}
+                {content.showApplyLink && (
+                  <li>
+                    <a
+                      href="/apply"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePortal('apply');
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                    >
+                      অনলাইন চাকরির আবেদন ফরম
+                    </a>
+                  </li>
+                )}
+                {content.showUserAppLink && (
+                  <li>
+                    <a
+                      href="/user"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePortal('user');
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                    >
+                      বেতন ক্যালকুলেটর অ্যাপ
+                    </a>
+                  </li>
+                )}
+                {onOpenInstallModal && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onOpenInstallModal}
+                      className="text-slate-400 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Smartphone className="w-3.5 h-3.5" />
+                      <span>ফোনে ওয়েব অ্যাপ ইনস্টল করুন</span>
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-slate-400">
+            <span>{content.footerNote}</span>
+            <span>সকল তথ্য অ্যাডমিন প্যানেল থেকে পরিচালিত</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};

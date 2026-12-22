@@ -38,7 +38,8 @@ export type AppMode =
   | 'applications'
   | 'worker'
   | 'investment'
-  | 'investor';
+  | 'investor'
+  | 'website';
 
 const VIEW_TITLES: Record<AppMode, { title: string; section: string }> = {
   dashboard: { title: 'সমন্বিত ড্যাশবোর্ড', section: 'প্রধান কমান্ড হাব' },
@@ -57,6 +58,7 @@ const VIEW_TITLES: Record<AppMode, { title: string; section: string }> = {
   sms: { title: 'Auto SMS গেটওয়ে', section: 'সিস্টেম ও অটোমেশন' },
   factory: { title: 'কারখানা তথ্য ও চুক্তি', section: 'সিস্টেম ও অটোমেশন' },
   password: { title: 'অ্যাডমিন পাসওয়ার্ড ও নিরাপত্তা', section: 'সিস্টেম ও অটোমেশন' },
+  website: { title: 'ওয়েবসাইট ও কন্টেন্ট', section: 'মূল কর্মক্ষেত্র' },
 };
 
 const QUICK_MODULE_SEARCH_LIST: { tab: AppMode; label: string; keywords: string }[] = [
@@ -76,6 +78,7 @@ const QUICK_MODULE_SEARCH_LIST: { tab: AppMode; label: string; keywords: string 
   { tab: 'sms', label: 'Auto SMS গেটওয়ে', keywords: 'sms gateway অটো এসএমএস' },
   { tab: 'factory', label: 'কারখানা তথ্য ও সেটিংস', keywords: 'factory settings কারখানা সেটিংস' },
   { tab: 'password', label: 'পাসওয়ার্ড ও নিরাপত্তা', keywords: 'password security পাসওয়ার্ড নিরাপত্তা' },
+  { tab: 'website', label: 'ওয়েবসাইট ও কন্টেন্ট', keywords: 'website cms homepage ওয়েবসাইট হোমপেজ ইনবক্স মেসেজ' },
 ];
 
 interface HeaderProps {

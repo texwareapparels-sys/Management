@@ -22,12 +22,15 @@ import { SuspensionNoticeModal } from './components/SuspensionNoticeModal';
 import { TerminationNoticeModal } from './components/TerminationNoticeModal';
 import { InstallAppModal } from './components/InstallAppModal';
 import { AdminLoginGate } from './components/AdminLoginGate';
+import { PublicCorporateSite } from './components/PublicCorporateSite';
+import { WebsiteAdminTab } from './components/WebsiteAdminTab';
 import { Toast } from './components/Toast';
 import { useAdminSessionActive, clearAdminSession } from './lib/adminSession';
 
 interface ResolvedRouteState {
   tab: AppMode;
   isStandaloneUserApp: boolean;
+  explicitLoginRoute: boolean;
   workerId: string;
   investorId: string;
   mobile: string;
@@ -39,6 +42,7 @@ function resolveRouteFromLocation(): ResolvedRouteState {
   const fallback: ResolvedRouteState = {
     tab: 'dashboard',
     isStandaloneUserApp: false,
+    explicitLoginRoute: false,
     workerId: '',
     investorId: '',
     mobile: '',
@@ -121,6 +125,7 @@ function resolveRouteFromLocation(): ResolvedRouteState {
 
   let resolvedTab: AppMode = 'dashboard';
   let standaloneUser = false;
+  let explicitLoginRoute = false;
 
   if (isApplyRoute) {
     resolvedTab = 'apply';
@@ -131,12 +136,21 @@ function resolveRouteFromLocation(): ResolvedRouteState {
   } else if (isUserRoute) {
     resolvedTab = 'user';
     standaloneUser = true;
+  } else if (cleanPathSegment === 'login' || mode === 'login' || tab === 'login') {
+    resolvedTab = 'dashboard';
+    explicitLoginRoute = true;
+  } else if (mode === 'website' || tab === 'website' || cleanPathSegment === 'website') {
+    resolvedTab = 'website';
+    explicitLoginRoute = true;
   } else if (mode === 'applications' || tab === 'applications' || cleanPathSegment === 'applications') {
     resolvedTab = 'applications';
+    explicitLoginRoute = true;
   } else if (mode === 'investment' || tab === 'investment' || cleanPathSegment === 'investment') {
     resolvedTab = 'investment';
+    explicitLoginRoute = true;
   } else if (tab === 'user' || tab === 'calculator' || cleanPathSegment === 'calculator') {
     resolvedTab = 'user';
+    explicitLoginRoute = true;
   } else if (
     tab === 'attendance' ||
     tab === 'salaries' ||
@@ -148,6 +162,7 @@ function resolveRouteFromLocation(): ResolvedRouteState {
     tab === 'factory'
   ) {
     resolvedTab = tab as AppMode;
+    explicitLoginRoute = true;
   } else if (
     cleanPathSegment === 'attendance' ||
     cleanPathSegment === 'salaries' ||
@@ -159,13 +174,16 @@ function resolveRouteFromLocation(): ResolvedRouteState {
     cleanPathSegment === 'factory'
   ) {
     resolvedTab = cleanPathSegment as AppMode;
+    explicitLoginRoute = true;
   } else if (mode === 'admin' || admin === 'true' || admin === '1' || cleanPathSegment === 'admin' || cleanPathSegment === 'workers') {
     resolvedTab = 'admin';
+    explicitLoginRoute = true;
   }
 
   return {
     tab: resolvedTab,
     isStandaloneUserApp: standaloneUser,
+    explicitLoginRoute,
     workerId: wid,
     investorId: invId,
     mobile: mob,
@@ -194,6 +212,8 @@ export default function App() {
   const [terminationNoticeEmp, setTerminationNoticeEmp] = useState<Employee | null>(null);
   const [showInstallModal, setShowInstallModal] = useState<boolean>(initialRoute.installModal);
   const [isStandaloneUserApp, setIsStandaloneUserApp] = useState<boolean>(initialRoute.isStandaloneUserApp);
+  const [showAdminLoginView, setShowAdminLoginView] = useState<boolean>(initialRoute.explicitLoginRoute);
+  const [previewPublicSite, setPreviewPublicSite] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const getCleanPathForTab = (tab: AppMode, standaloneUserOverride?: boolean): string => {
@@ -221,6 +241,7 @@ export default function App() {
       case 'factory':
       case 'applications':
       case 'investment':
+      case 'website':
         return `/${tab}`;
       default:
         return '/';
@@ -352,6 +373,7 @@ export default function App() {
     const handlePopState = () => {
       const next = resolveRouteFromLocation();
       setIsStandaloneUserApp(next.isStandaloneUserApp);
+      setShowAdminLoginView(next.explicitLoginRoute);
       setCurrentTab(next.tab);
       setUrlWorkerId(next.workerId);
       setUrlInvestorId(next.investorId);
@@ -467,6 +489,14 @@ export default function App() {
         />
       );
     }
+    if (currentTab === 'website') {
+      return (
+        <WebsiteAdminTab
+          showToast={showToast}
+          onPreviewSite={() => setPreviewPublicSite(true)}
+        />
+      );
+    }
     if (currentTab === 'user') {
       return (
         <UserSalaryApp
@@ -524,10 +554,79 @@ export default function App() {
   const requiresAdminGate = !isSeparatePortal && !isAdminAuthenticated;
 
   if (requiresAdminGate) {
+    // Public corporate homepage at / for visitors; AdminLoginGate opens when clicking Admin Login or visiting a protected ERP route
+    const shouldShowPublicSite =
+      !showAdminLoginView && currentTab === 'dashboard' && !isStandaloneUserApp;
+
+    if (shouldShowPublicSite) {
+      return (
+        <>
+          <PublicCorporateSite
+            onOpenAdminLogin={() => {
+              setShowAdminLoginView(true);
+              try {
+                window.history.pushState(null, '', '/login');
+              } catch {}
+            }}
+            onNavigatePortal={(portalTab) => {
+              if (portalTab === 'user') {
+                setIsStandaloneUserApp(true);
+                setShowAdminLoginView(true);
+                setCurrentTab('user');
+                syncBrowserHistoryUrl('user', true, true);
+              } else {
+                handleTabChange(portalTab);
+              }
+            }}
+            onOpenInstallModal={() => setShowInstallModal(true)}
+            showToast={showToast}
+          />
+          <InstallAppModal
+            isOpen={showInstallModal}
+            onClose={() => setShowInstallModal(false)}
+            mode="admin"
+          />
+          <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
+        </>
+      );
+    }
+
     return (
       <>
         <AdminLoginGate
+          onSuccess={() => {
+            setShowAdminLoginView(false);
+            setPreviewPublicSite(false);
+          }}
+          onBackToWebsite={() => {
+            setShowAdminLoginView(false);
+            setIsStandaloneUserApp(false);
+            setCurrentTab('dashboard');
+            try {
+              window.history.pushState(null, '', '/');
+            } catch {}
+          }}
           onNavigatePortal={(tab) => handleTabChange(tab)}
+          showToast={showToast}
+        />
+        <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
+      </>
+    );
+  }
+
+  // Authenticated Admin live preview of the public corporate homepage
+  if (isAdminAuthenticated && previewPublicSite) {
+    return (
+      <>
+        <PublicCorporateSite
+          isAdminPreview={true}
+          onExitPreview={() => setPreviewPublicSite(false)}
+          onOpenAdminLogin={() => setPreviewPublicSite(false)}
+          onNavigatePortal={(portalTab) => {
+            setPreviewPublicSite(false);
+            handleTabChange(portalTab);
+          }}
+          onOpenInstallModal={() => setShowInstallModal(true)}
           showToast={showToast}
         />
         <Toast message={toastMessage} onClose={() => setToastMessage(null)} />

@@ -12,6 +12,7 @@ import {
   FilePlus2,
   Loader2,
   Download,
+  ArrowLeft,
 } from 'lucide-react';
 import { AdminSecuritySettings } from '../types';
 import {
@@ -28,12 +29,14 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 interface AdminLoginGateProps {
   onSuccess?: () => void;
   onNavigatePortal?: (tab: AppMode) => void;
+  onBackToWebsite?: () => void;
   showToast: (msg: string) => void;
 }
 
 export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
   onSuccess,
   onNavigatePortal,
+  onBackToWebsite,
   showToast,
 }) => {
   const [adminSecurity, setAdminSecurity] = useState<AdminSecuritySettings>(() =>
@@ -492,7 +495,18 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
         </div>
       </div>
 
-      <p className="relative z-10 mt-4 text-[11px] text-slate-400 text-center">
+      {onBackToWebsite && (
+        <button
+          type="button"
+          onClick={onBackToWebsite}
+          className="relative z-10 mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>মূল ওয়েবসাইটে ফিরে যান</span>
+        </button>
+      )}
+
+      <p className="relative z-10 mt-3 text-[11px] text-slate-400 text-center">
         © টেক্স ওয়ার অ্যাপারেলস · শুধুমাত্র অনুমোদিত অ্যাডমিন ও এইচআর প্রবেশাধিকার
       </p>
 

@@ -438,3 +438,108 @@ export const DEFAULT_ADMIN_SECURITY_SETTINGS: AdminSecuritySettings = {
   passwordChangedAt: 0,
   updatedAt: 0,
 };
+
+/* ================= PUBLIC CORPORATE WEBSITE & CMS TYPES ================= */
+export interface WebsiteMetricItem {
+  id: string;
+  value: string;
+  label: string;
+  sublabel?: string;
+}
+
+export interface WebsiteProductItem {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  imageUrl?: string;
+  moq?: string;
+  leadTime?: string;
+}
+
+export interface WebsiteCapabilityItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface WebsiteCertificationItem {
+  id: string;
+  title: string;
+  issuer: string;
+  code?: string;
+  description?: string;
+}
+
+export interface WebsiteClientItem {
+  id: string;
+  name: string;
+  country?: string;
+  sector?: string;
+}
+
+export interface WebsiteContentSettings {
+  brandName: string;
+  brandSubtitle: string;
+  logoUrl: string;
+  establishedYear: string;
+  heroEyebrow: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroPrimaryCta: string;
+  heroSecondaryCta: string;
+  heroImageUrl: string;
+  metrics: WebsiteMetricItem[];
+  aboutTitle: string;
+  aboutDescription: string;
+  aboutSecondaryDescription?: string;
+  aboutImageUrl: string;
+  missionTitle: string;
+  missionText: string;
+  visionTitle: string;
+  visionText: string;
+  productsSectionTitle: string;
+  productsSectionSubtitle: string;
+  products: WebsiteProductItem[];
+  sustainabilityTitle: string;
+  sustainabilitySubtitle: string;
+  sustainabilityImageUrl: string;
+  sustainabilityPoints: WebsiteCapabilityItem[];
+  certificationsSectionTitle: string;
+  certifications: WebsiteCertificationItem[];
+  clientsSectionTitle: string;
+  clientsSectionSubtitle: string;
+  clients: WebsiteClientItem[];
+  contactSectionTitle: string;
+  contactSectionSubtitle: string;
+  headOfficeTitle: string;
+  headOfficeAddress: string;
+  factoryAddressTitle: string;
+  factoryAddress: string;
+  contactPhone: string;
+  contactEmail: string;
+  businessHours: string;
+  websiteDomain: string;
+  whatsappNumber?: string;
+  facebookUrl?: string;
+  footerNote: string;
+  showWorkerLoginLink: boolean;
+  showInvestorPortalLink: boolean;
+  showApplyLink: boolean;
+  showUserAppLink: boolean;
+  updatedAt?: number;
+}
+
+export interface WebsiteInquiry {
+  id: string;
+  name: string;
+  company?: string;
+  email?: string;
+  phone: string;
+  subject: string;
+  message: string;
+  status: 'new' | 'read' | 'replied';
+  createdAt: number;
+  updatedAt?: number;
+}
+

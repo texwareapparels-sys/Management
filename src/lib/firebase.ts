@@ -27,8 +27,11 @@ import {
   InvestmentWithdrawalRecord,
   ProfitClaimEntry,
   AdminSecuritySettings,
-  DEFAULT_ADMIN_SECURITY_SETTINGS
+  DEFAULT_ADMIN_SECURITY_SETTINGS,
+  WebsiteContentSettings,
+  WebsiteInquiry
 } from '../types';
+import { DEFAULT_WEBSITE_CONTENT } from './websiteDefaults';
 import { normalizeSmsApiUrl } from './sms';
 import { INITIAL_EMPLOYEES } from './initialData';
 import { DEFAULT_SHIFT_SETTINGS } from './attendanceUtils';
@@ -3682,3 +3685,230 @@ export async function saveAdminSecurity(
 
   return updated;
 }
+
+/* ================= PUBLIC CORPORATE WEBSITE CONTENT & INQUIRIES ================= */
+
+const LOCAL_STORAGE_WEBSITE_CONTENT_KEY = 'texware_website_content_v1';
+const LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY = 'texware_website_inquiries_v1';
+
+function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undefined): WebsiteContentSettings {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_WEBSITE_CONTENT };
+  }
+  return {
+    ...DEFAULT_WEBSITE_CONTENT,
+    ...raw,
+    metrics: Array.isArray(raw.metrics) ? raw.metrics : DEFAULT_WEBSITE_CONTENT.metrics,
+    products: Array.isArray(raw.products) ? raw.products : DEFAULT_WEBSITE_CONTENT.products,
+    sustainabilityPoints: Array.isArray(raw.sustainabilityPoints)
+      ? raw.sustainabilityPoints
+      : DEFAULT_WEBSITE_CONTENT.sustainabilityPoints,
+    certifications: Array.isArray(raw.certifications)
+      ? raw.certifications
+      : DEFAULT_WEBSITE_CONTENT.certifications,
+    clients: Array.isArray(raw.clients) ? raw.clients : DEFAULT_WEBSITE_CONTENT.clients,
+    showWorkerLoginLink:
+      typeof raw.showWorkerLoginLink === 'boolean'
+        ? raw.showWorkerLoginLink
+        : DEFAULT_WEBSITE_CONTENT.showWorkerLoginLink,
+    showInvestorPortalLink:
+      typeof raw.showInvestorPortalLink === 'boolean'
+        ? raw.showInvestorPortalLink
+        : DEFAULT_WEBSITE_CONTENT.showInvestorPortalLink,
+    showApplyLink:
+      typeof raw.showApplyLink === 'boolean'
+        ? raw.showApplyLink
+        : DEFAULT_WEBSITE_CONTENT.showApplyLink,
+    showUserAppLink:
+      typeof raw.showUserAppLink === 'boolean'
+        ? raw.showUserAppLink
+        : DEFAULT_WEBSITE_CONTENT.showUserAppLink,
+  };
+}
+
+export function getLocalWebsiteContent(): WebsiteContentSettings {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_WEBSITE_CONTENT_KEY);
+    if (raw) {
+      return mergeWebsiteContent(JSON.parse(raw));
+    }
+  } catch {}
+  return { ...DEFAULT_WEBSITE_CONTENT };
+}
+
+export function subscribeWebsiteContent(
+  callback: (content: WebsiteContentSettings) => void
+): () => void {
+  callback(getLocalWebsiteContent());
+
+  if (!db) {
+    return () => {};
+  }
+
+  const contentRef = ref(db, 'settings/website_content');
+  const unsub = onValue(
+    contentRef,
+    (snap) => {
+      if (snap.exists()) {
+        const merged = mergeWebsiteContent(snap.val());
+        try {
+          localStorage.setItem(LOCAL_STORAGE_WEBSITE_CONTENT_KEY, JSON.stringify(merged));
+        } catch {}
+        callback(merged);
+      } else {
+        callback(getLocalWebsiteContent());
+      }
+    },
+    () => {
+      callback(getLocalWebsiteContent());
+    }
+  );
+  return () => unsub();
+}
+
+export async function saveWebsiteContent(
+  content: WebsiteContentSettings
+): Promise<WebsiteContentSettings> {
+  const updated: WebsiteContentSettings = {
+    ...mergeWebsiteContent(content),
+    updatedAt: Date.now(),
+  };
+
+  try {
+    localStorage.setItem(LOCAL_STORAGE_WEBSITE_CONTENT_KEY, JSON.stringify(updated));
+  } catch {}
+
+  if (db) {
+    try {
+      await safeFirebaseAction(
+        set(ref(db, 'settings/website_content'), cleanForFirebase(updated)),
+        6000
+      );
+    } catch (e) {
+      console.warn('Firebase save website content error:', e);
+    }
+  }
+
+  return updated;
+}
+
+export function getLocalWebsiteInquiries(): WebsiteInquiry[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+    }
+  } catch {}
+  return [];
+}
+
+export function subscribeWebsiteInquiries(
+  callback: (items: WebsiteInquiry[]) => void
+): () => void {
+  callback(getLocalWebsiteInquiries());
+
+  if (!db) {
+    return () => {};
+  }
+
+  const inqRef = ref(db, 'website_inquiries');
+  const unsub = onValue(
+    inqRef,
+    (snap) => {
+      if (snap.exists()) {
+        const val = snap.val() || {};
+        const items: WebsiteInquiry[] = Object.keys(val)
+          .map((k) => ({ ...val[k], id: val[k]?.id || k }))
+          .filter((item) => item && item.name && item.message)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        try {
+          localStorage.setItem(LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY, JSON.stringify(items));
+        } catch {}
+        callback(items);
+      } else {
+        callback([]);
+      }
+    },
+    () => {
+      callback(getLocalWebsiteInquiries());
+    }
+  );
+  return () => unsub();
+}
+
+export async function submitWebsiteInquiry(
+  payload: Omit<WebsiteInquiry, 'id' | 'status' | 'createdAt'>
+): Promise<WebsiteInquiry> {
+  const id = `inq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const record: WebsiteInquiry = {
+    ...payload,
+    id,
+    status: 'new',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+
+  try {
+    const existing = getLocalWebsiteInquiries();
+    const updatedList = [record, ...existing];
+    localStorage.setItem(LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY, JSON.stringify(updatedList));
+  } catch {}
+
+  if (db) {
+    try {
+      await safeFirebaseAction(
+        set(ref(db, `website_inquiries/${id}`), cleanForFirebase(record)),
+        5000
+      );
+    } catch (e) {
+      console.warn('Firebase submit website inquiry error:', e);
+    }
+  }
+
+  return record;
+}
+
+export async function updateWebsiteInquiryStatus(
+  id: string,
+  status: WebsiteInquiry['status']
+): Promise<void> {
+  const updatedAt = Date.now();
+  try {
+    const existing = getLocalWebsiteInquiries();
+    const next = existing.map((item) =>
+      item.id === id ? { ...item, status, updatedAt } : item
+    );
+    localStorage.setItem(LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY, JSON.stringify(next));
+  } catch {}
+
+  if (db) {
+    try {
+      await safeFirebaseAction(
+        update(ref(db, `website_inquiries/${id}`), { status, updatedAt }),
+        4000
+      );
+    } catch (e) {
+      console.warn('Firebase update inquiry status error:', e);
+    }
+  }
+}
+
+export async function deleteWebsiteInquiry(id: string): Promise<void> {
+  try {
+    const existing = getLocalWebsiteInquiries();
+    const next = existing.filter((item) => item.id !== id);
+    localStorage.setItem(LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY, JSON.stringify(next));
+  } catch {}
+
+  if (db) {
+    try {
+      await safeFirebaseAction(remove(ref(db, `website_inquiries/${id}`)), 4000);
+    } catch (e) {
+      console.warn('Firebase delete inquiry error:', e);
+    }
+  }
+}
+

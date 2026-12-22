@@ -22,6 +22,7 @@ import {
   ChevronRight,
   Activity,
   LogOut,
+  Globe,
 } from 'lucide-react';
 import { AppMode } from './Header';
 import { useAdminSessionActive, clearAdminSession } from '../lib/adminSession';
@@ -78,6 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: FileText,
           badge: pendingApplicationsCount > 0 ? pendingApplicationsCount : undefined,
         },
+        { tab: 'website', label: 'ওয়েবসাইট ও কন্টেন্ট', icon: Globe },
       ],
     },
     {
