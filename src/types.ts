@@ -521,6 +521,19 @@ export interface WebsiteContentSettings {
   announcementLinkLabel?: string;
   announcementLinkUrl?: string;
 
+  // Entry / Refresh Announcement Notice Popup
+  showAnnouncementPopup?: boolean;
+  announcementPopupEveryRefresh?: boolean;
+  announcementPopupBadge?: string;
+  announcementPopupDate?: string;
+  announcementPopupTitle?: string;
+  announcementPopupMessage?: string;
+  announcementPopupImageUrl?: string;
+  showAnnouncementPopupImage?: boolean;
+  announcementPopupButtonLabel?: string;
+  announcementPopupButtonUrl?: string;
+  announcementPopupCloseLabel?: string;
+
   // Header Navigation Labels
   navAboutLabel?: string;
   navProductsLabel?: string;

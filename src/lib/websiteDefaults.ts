@@ -100,6 +100,19 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   announcementLinkLabel: 'বিস্তারিত দেখুন',
   announcementLinkUrl: '#contact',
 
+  // Entry / Refresh Announcement Notice Popup
+  showAnnouncementPopup: false,
+  announcementPopupEveryRefresh: true,
+  announcementPopupBadge: 'গুরুত্বপূর্ণ নোটিশ',
+  announcementPopupDate: '',
+  announcementPopupTitle: '',
+  announcementPopupMessage: '',
+  announcementPopupImageUrl: '',
+  showAnnouncementPopupImage: true,
+  announcementPopupButtonLabel: 'বিস্তারিত দেখুন',
+  announcementPopupButtonUrl: '#contact',
+  announcementPopupCloseLabel: 'বন্ধ করুন',
+
   // Header Navigation
   navAboutLabel: 'আমাদের সম্পর্কে',
   navProductsLabel: 'পণ্য ও সেবা',

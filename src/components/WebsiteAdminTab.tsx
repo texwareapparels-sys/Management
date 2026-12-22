@@ -11,6 +11,7 @@ import {
   Inbox,
   LayoutGrid,
   Mail,
+  Megaphone,
   Package,
   Phone,
   Plus,
@@ -20,6 +21,7 @@ import {
   Trash2,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import {
   WebsiteCapabilityItem,
@@ -295,6 +297,7 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
   const [dirty, setDirty] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [deleteInqId, setDeleteInqId] = useState<string | null>(null);
+  const [previewNoticeOpen, setPreviewNoticeOpen] = useState(false);
 
   useEffect(() => {
     const unsubContent = subscribeWebsiteContent((loaded) => {
@@ -856,6 +859,178 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Entry / Refresh Announcement Popup Notice */}
+            <div className="pt-4 border-t border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-extrabold text-[#08142E] inline-flex items-center gap-1.5">
+                    <Megaphone className="w-4 h-4 text-blue-700" />
+                    <span>ওয়েবসাইটে প্রবেশ ও রিফ্রেশে নোটিশ পপআপ (Announcement Popup)</span>
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    কেউ নতুন প্রবেশ করলে বা পেজ রিফ্রেশ করলে এই নোটিশটি পপআপ আকারে দেখাবে। যেকোনো সময় যোগ, হাইড বা বাদ দিতে পারবেন।
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewNoticeOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>প্রিভিউ দেখুন</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirty(true);
+                      setDraft((prev) => ({
+                        ...prev,
+                        showAnnouncementPopup: false,
+                        announcementPopupTitle: '',
+                        announcementPopupMessage: '',
+                        announcementPopupDate: '',
+                        announcementPopupImageUrl: '',
+                      }));
+                      showToast('নোটিশ মুছে ফেলা ও বন্ধ করা হয়েছে — লাইভ করতে "সংরক্ষণ করুন" চাপুন');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>নোটিশ বাদ দিন</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-blue-200 bg-blue-50/50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.showAnnouncementPopup)}
+                    onChange={(e) => updateField('showAnnouncementPopup', e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      নোটিশ পপআপ চালু রাখুন
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      বন্ধ করলে ভিজিটরদের কাছে কোনো পপআপ দেখাবে না।
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.announcementPopupEveryRefresh !== false}
+                    onChange={(e) =>
+                      updateField('announcementPopupEveryRefresh', e.target.checked)
+                    }
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      প্রতিবার প্রবেশ ও রিফ্রেশে দেখান
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      চালু থাকলে পেজ রিফ্রেশ করলেই পুনরায় শো করবে; বন্ধ করলে প্রতি সেশনে একবার দেখাবে।
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>উপরের ব্যাজ লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.announcementPopupBadge || ''}
+                    onChange={(e) => updateField('announcementPopupBadge', e.target.value)}
+                    placeholder="গুরুত্বপূর্ণ নোটিশ"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>তারিখ (ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    value={draft.announcementPopupDate || ''}
+                    onChange={(e) => updateField('announcementPopupDate', e.target.value)}
+                    placeholder="যেমন: ২২ ডিসেম্বর ২০২৬"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>বন্ধ বাটনের লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.announcementPopupCloseLabel || ''}
+                    onChange={(e) => updateField('announcementPopupCloseLabel', e.target.value)}
+                    placeholder="বন্ধ করুন"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={LABEL_CLASS}>নোটিশের শিরোনাম</label>
+                <input
+                  type="text"
+                  value={draft.announcementPopupTitle || ''}
+                  onChange={(e) => updateField('announcementPopupTitle', e.target.value)}
+                  placeholder="যেমন: নতুন নিয়োগ / বিশেষ ঘোষণা / কারখানার সময়সূচি..."
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className={LABEL_CLASS}>বিস্তারিত নোটিশ বা ঘোষণা</label>
+                <textarea
+                  rows={4}
+                  value={draft.announcementPopupMessage || ''}
+                  onChange={(e) => updateField('announcementPopupMessage', e.target.value)}
+                  placeholder="এখানে ভিজিটর, বায়ার বা কর্মীদের জন্য আপনার গুরুত্বপূর্ণ ঘোষণা লিখুন..."
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>অ্যাকশন বাটনের লেখা (ঐচ্ছিক — ফাঁকা রাখলে দেখাবে না)</label>
+                  <input
+                    type="text"
+                    value={draft.announcementPopupButtonLabel || ''}
+                    onChange={(e) => updateField('announcementPopupButtonLabel', e.target.value)}
+                    placeholder="যেমন: বিস্তারিত দেখুন বা আবেদন করুন"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>অ্যাকশন বাটন কোথায় যাবে (#contact, /apply, https://...)</label>
+                  <input
+                    type="text"
+                    value={draft.announcementPopupButtonUrl || ''}
+                    onChange={(e) => updateField('announcementPopupButtonUrl', e.target.value)}
+                    placeholder="#contact"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <ImageField
+                label="নোটিশ ব্যানার / পোস্টার ছবি (ঐচ্ছিক)"
+                value={draft.announcementPopupImageUrl || ''}
+                onChange={(url) => updateField('announcementPopupImageUrl', url)}
+                maxWidth={1100}
+                maxHeight={700}
+                visible={draft.showAnnouncementPopupImage !== false}
+                onToggleVisible={(next) => updateField('showAnnouncementPopupImage', next)}
+                showToast={showToast}
+              />
             </div>
 
             {/* Top Announcement Banner */}
@@ -2709,6 +2884,88 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
             <Save className="w-3.5 h-3.5" />
             <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'সব পরিবর্তন সংরক্ষণ করুন'}</span>
           </button>
+        </div>
+      )}
+
+      {/* Admin Live Preview Modal for Announcement Popup Notice */}
+      {previewNoticeOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewNoticeOpen(false)}
+          className="fixed inset-0 z-[120] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+          >
+            <div className="bg-[#08142E] text-white px-5 py-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                  <Megaphone className="w-4 h-4 text-white" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[12px] font-bold uppercase tracking-wider text-white/90 truncate">
+                    {draft.announcementPopupBadge || 'গুরুত্বপূর্ণ নোটিশ'}
+                  </div>
+                  {draft.announcementPopupDate?.trim() && (
+                    <div className="text-[11px] text-white/75 truncate">
+                      {draft.announcementPopupDate}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewNoticeOpen(false)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                aria-label="প্রিভিউ বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1">
+              {draft.showAnnouncementPopupImage !== false && draft.announcementPopupImageUrl?.trim() && (
+                <div className="w-full aspect-[16/9] bg-slate-100 border-b border-slate-200 overflow-hidden">
+                  <img
+                    src={draft.announcementPopupImageUrl}
+                    alt={draft.announcementPopupTitle || 'নোটিশ ব্যানার'}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              <div className="p-5 sm:p-6 space-y-3">
+                <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                  {draft.announcementPopupTitle?.trim() || 'নোটিশের শিরোনাম এখনো লেখা হয়নি'}
+                </h3>
+                <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
+                  {draft.announcementPopupMessage?.trim() ||
+                    'এখানে আপনার বিস্তারিত ঘোষণা বা নোটিশ দেখাবে।'}
+                </p>
+              </div>
+            </div>
+
+            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPreviewNoticeOpen(false)}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                {draft.announcementPopupCloseLabel || 'বন্ধ করুন'}
+              </button>
+              {draft.announcementPopupButtonLabel?.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewNoticeOpen(false)}
+                  className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
+                >
+                  {draft.announcementPopupButtonLabel}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

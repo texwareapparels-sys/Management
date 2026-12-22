@@ -3717,6 +3717,18 @@ function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undef
       typeof raw.showAnnouncementBar === 'boolean'
         ? raw.showAnnouncementBar
         : DEFAULT_WEBSITE_CONTENT.showAnnouncementBar,
+    showAnnouncementPopup:
+      typeof raw.showAnnouncementPopup === 'boolean'
+        ? raw.showAnnouncementPopup
+        : DEFAULT_WEBSITE_CONTENT.showAnnouncementPopup,
+    announcementPopupEveryRefresh:
+      typeof raw.announcementPopupEveryRefresh === 'boolean'
+        ? raw.announcementPopupEveryRefresh
+        : DEFAULT_WEBSITE_CONTENT.announcementPopupEveryRefresh,
+    showAnnouncementPopupImage:
+      typeof raw.showAnnouncementPopupImage === 'boolean'
+        ? raw.showAnnouncementPopupImage
+        : DEFAULT_WEBSITE_CONTENT.showAnnouncementPopupImage,
     showHeaderCta:
       typeof raw.showHeaderCta === 'boolean'
         ? raw.showHeaderCta

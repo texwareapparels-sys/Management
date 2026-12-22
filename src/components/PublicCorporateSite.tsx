@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Mail,
   MapPin,
+  Megaphone,
   Menu,
   MessageSquare,
   Package,
@@ -45,6 +46,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     DEFAULT_WEBSITE_CONTENT.productsAllFilterLabel || 'সবগুলো'
   );
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
 
   // Inquiry form state
   const [inqName, setInqName] = useState('');
@@ -390,6 +392,57 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
       : metricsCount === 3
       ? 'grid-cols-1 sm:grid-cols-3'
       : 'grid-cols-2 lg:grid-cols-4';
+
+  const hasPopupImage =
+    content.showAnnouncementPopupImage !== false &&
+    Boolean(content.announcementPopupImageUrl?.trim()) &&
+    !brokenImages['announcement-popup'];
+  const hasPopupContent = Boolean(
+    content.announcementPopupTitle?.trim() ||
+      content.announcementPopupMessage?.trim() ||
+      (content.showAnnouncementPopupImage !== false && content.announcementPopupImageUrl?.trim())
+  );
+  const popupEveryRefresh = content.announcementPopupEveryRefresh !== false;
+  const popupSignature = [
+    content.announcementPopupTitle || '',
+    content.announcementPopupMessage || '',
+    content.announcementPopupDate || '',
+    content.announcementPopupImageUrl || '',
+  ].join('|');
+  const dismissedInSession = useMemo(() => {
+    if (popupEveryRefresh || typeof window === 'undefined') return false;
+    try {
+      return sessionStorage.getItem('tw_notice_dismissed_sig') === popupSignature;
+    } catch {
+      return false;
+    }
+  }, [popupEveryRefresh, popupSignature]);
+
+  const isAnnouncementPopupOpen = Boolean(
+    !isAdminPreview &&
+      content.showAnnouncementPopup &&
+      hasPopupContent &&
+      !noticeDismissed &&
+      !dismissedInSession
+  );
+
+  const handleCloseAnnouncementPopup = useCallback(() => {
+    setNoticeDismissed(true);
+    if (!popupEveryRefresh && typeof window !== 'undefined') {
+      try {
+        sessionStorage.setItem('tw_notice_dismissed_sig', popupSignature);
+      } catch {}
+    }
+  }, [popupEveryRefresh, popupSignature]);
+
+  useEffect(() => {
+    if (!isAnnouncementPopupOpen || typeof window === 'undefined') return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleCloseAnnouncementPopup();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [isAnnouncementPopupOpen, handleCloseAnnouncementPopup]);
 
   return (
     <div
@@ -1606,6 +1659,104 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           </div>
         </div>
       </footer>
+
+      {/* Entry / Refresh Announcement Notice Popup Modal */}
+      {isAnnouncementPopupOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={content.announcementPopupTitle || 'গুরুত্বপূর্ণ নোটিশ'}
+          onClick={handleCloseAnnouncementPopup}
+          className="fixed inset-0 z-[100] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+          >
+            {/* Header strip */}
+            <div className={`${theme.primaryBg} text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0`}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                  <Megaphone className="w-4 h-4 text-white" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[12px] font-bold uppercase tracking-wider text-white/90 truncate">
+                    {content.announcementPopupBadge || 'গুরুত্বপূর্ণ নোটিশ'}
+                  </div>
+                  {content.announcementPopupDate?.trim() && (
+                    <div className="text-[11px] text-white/75 truncate">
+                      {content.announcementPopupDate}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCloseAnnouncementPopup}
+                aria-label="নোটিশ বন্ধ করুন"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto flex-1">
+              {hasPopupImage && (
+                <div className="relative w-full aspect-[16/9] bg-slate-100 border-b border-slate-200 overflow-hidden">
+                  <img
+                    src={content.announcementPopupImageUrl}
+                    alt={content.announcementPopupTitle || 'নোটিশ ব্যানার'}
+                    draggable={false}
+                    referrerPolicy="no-referrer"
+                    onError={() => markImageBroken('announcement-popup')}
+                    className="w-full h-full object-cover"
+                  />
+                  {renderImageShield(true)}
+                </div>
+              )}
+
+              <div className="p-5 sm:p-6 space-y-3">
+                {content.announcementPopupTitle?.trim() && (
+                  <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                    {content.announcementPopupTitle}
+                  </h2>
+                )}
+                {content.announcementPopupMessage?.trim() && (
+                  <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
+                    {content.announcementPopupMessage}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleCloseAnnouncementPopup}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer transition"
+              >
+                {content.announcementPopupCloseLabel || 'বন্ধ করুন'}
+              </button>
+              {content.announcementPopupButtonLabel?.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleCloseAnnouncementPopup();
+                    navigateTarget(content.announcementPopupButtonUrl, '#contact');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg ${theme.accentBg} ${theme.accentHover} text-white text-xs font-bold cursor-pointer transition`}
+                >
+                  <span>{content.announcementPopupButtonLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
