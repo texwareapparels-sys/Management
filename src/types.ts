@@ -222,6 +222,7 @@ export interface TelegramSettings {
   notifyOnSalary?: boolean;
   notifyOnInvestment?: boolean;
   notifyOnJobApplication?: boolean;
+  notifyOnQuotation?: boolean;
   updatedAt?: number;
 }
 

@@ -42,6 +42,7 @@ import {
   sendInvestmentTelegramNotification,
   sendInvestmentWithdrawalTelegramNotification,
   sendJobApplicationTelegramNotification,
+  sendWebsiteInquiryTelegramNotification,
 } from './telegram';
 
 const firebaseConfig = {
@@ -3986,6 +3987,23 @@ export async function submitWebsiteInquiry(
       console.warn('Firebase submit website inquiry error:', e);
     }
   }
+
+  // টেলিগ্রাম বটে তাৎক্ষণিক নতুন কোটেশন / বার্তার নোটিফিকেশন প্রেরণ (ব্যাকগ্রাউন্ডে)
+  void (async () => {
+    try {
+      const [tgCfg, facCfg] = await Promise.all([
+        loadTelegramSettings(),
+        loadFactorySettings(),
+      ]);
+      await sendWebsiteInquiryTelegramNotification({
+        inquiry: record,
+        settings: tgCfg,
+        factoryName: facCfg?.name,
+      });
+    } catch {
+      // Never block inquiry submission if Telegram notification fails
+    }
+  })();
 
   return record;
 }

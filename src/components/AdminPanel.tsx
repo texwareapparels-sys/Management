@@ -5622,39 +5622,9 @@ NID: ${emp.nid || '—'}
               />
             </div>
 
-            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
-              <div>
-                <div className="font-bold text-emerald-950 text-xs">
-                  শ্রমিকের বেতন স্ট্যাটাস আপডেটে অটো Telegram নোটিফিকেশন
-                </div>
-                <div className="text-[11px] text-emerald-800">
-                  যেকোনো শ্রমিকের বেতন স্ট্যাটাস পরিবর্তন হলে বটে সাথে সাথে মেসেজ যাবে
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={tgSettings.notifyOnSalary !== false}
-                onChange={(e) => setTgSettings({ ...tgSettings, notifyOnSalary: e.target.checked })}
-                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
-              />
-            </label>
-
-            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 cursor-pointer">
-              <div>
-                <div className="font-bold text-indigo-950 text-xs">
-                  ইনভেস্টমেন্ট সেকশনে অটো Telegram নোটিফিকেশন
-                </div>
-                <div className="text-[11px] text-indigo-800">
-                  নতুন ইনভেস্ট, স্ট্যাটাস পরিবর্তন, উত্তোলন রিকোয়েস্ট ও বাতিল হলে সাথে সাথে বটে মেসেজ যাবে
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={tgSettings.notifyOnInvestment !== false}
-                onChange={(e) => setTgSettings({ ...tgSettings, notifyOnInvestment: e.target.checked })}
-                className="w-4 h-4 accent-indigo-600 rounded cursor-pointer shrink-0"
-              />
-            </label>
+            <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <span className="font-bold text-slate-900">নোটিফিকেশন নিয়ম:</span> শুধুমাত্র <b>নতুন চাকরির আবেদন</b> এবং <b>কোটেশন / বার্তা ফরম জমা</b>—এই ২টি নোটিফিকেশন টেলিগ্রামে আসবে। বেতন, হাজিরা, ইনভেস্টমেন্ট, উত্তোলন, শ্রমিক লগইন ও রেজিগনেশনসহ বাকি সব টেলিগ্রাম নোটিফিকেশন বন্ধ রাখা হয়েছে।
+            </div>
 
             <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 cursor-pointer">
               <div>
@@ -5670,6 +5640,23 @@ NID: ${emp.nid || '—'}
                 checked={tgSettings.notifyOnJobApplication !== false}
                 onChange={(e) => setTgSettings({ ...tgSettings, notifyOnJobApplication: e.target.checked })}
                 className="w-4 h-4 accent-cyan-600 rounded cursor-pointer shrink-0"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+              <div>
+                <div className="font-bold text-emerald-950 text-xs">
+                  কোটেশন ও সরাসরি বার্তা ফরম জমায় অটো Telegram নোটিফিকেশন
+                </div>
+                <div className="text-[11px] text-emerald-800">
+                  ওয়েবসাইট থেকে কেউ কোটেশন বা সরাসরি বার্তা পাঠালে সাথে সাথে বটে বিস্তারিত মেসেজ আসবে
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={tgSettings.notifyOnQuotation !== false}
+                onChange={(e) => setTgSettings({ ...tgSettings, notifyOnQuotation: e.target.checked })}
+                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
               />
             </label>
 
