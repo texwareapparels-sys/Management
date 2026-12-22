@@ -5623,7 +5623,7 @@ NID: ${emp.nid || '—'}
             </div>
 
             <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700 leading-relaxed">
-              <span className="font-bold text-slate-900">নোটিফিকেশন নিয়ম:</span> শুধুমাত্র <b>নতুন চাকরির আবেদন</b> এবং <b>কোটেশন / বার্তা ফরম জমা</b>—এই ২টি নোটিফিকেশন টেলিগ্রামে আসবে। বেতন, হাজিরা, ইনভেস্টমেন্ট, উত্তোলন, শ্রমিক লগইন ও রেজিগনেশনসহ বাকি সব টেলিগ্রাম নোটিফিকেশন বন্ধ রাখা হয়েছে।
+              <span className="font-bold text-slate-900">নোটিফিকেশন নিয়ম:</span> শুধুমাত্র <b>নতুন চাকরির আবেদন</b>, <b>কোটেশন / বার্তা ফরম জমা</b>, এবং <b>ইনভেস্টমেন্ট (টাকা জমা, প্লান ক্রয় ও টাকা উত্তোলন)</b>—এই নোটিফিকেশনগুলো টেলিগ্রামে আসবে। বেতন, হাজিরা, শ্রমিক লগইন ও বিস্তারিত বেতন হিসাবসহ বাকি সব টেলিগ্রাম নোটিফিকেশন বন্ধ রাখা হয়েছে।
             </div>
 
             <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 cursor-pointer">
@@ -5657,6 +5657,23 @@ NID: ${emp.nid || '—'}
                 checked={tgSettings.notifyOnQuotation !== false}
                 onChange={(e) => setTgSettings({ ...tgSettings, notifyOnQuotation: e.target.checked })}
                 className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
+              <div>
+                <div className="font-bold text-amber-950 text-xs">
+                  ইনভেস্টমেন্ট টাকা জমা, প্লান ক্রয় ও উত্তোলনে অটো Telegram নোটিফিকেশন
+                </div>
+                <div className="text-[11px] text-amber-800">
+                  নতুন ইনভেস্টমেন্ট / প্লান ক্রয়, টাকা জমা, টাকা উত্তোলন আবেদন ও স্ট্যাটাস আপডেটে বটে বিস্তারিত মেসেজ আসবে
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={tgSettings.notifyOnInvestment !== false}
+                onChange={(e) => setTgSettings({ ...tgSettings, notifyOnInvestment: e.target.checked })}
+                className="w-4 h-4 accent-amber-600 rounded cursor-pointer shrink-0"
               />
             </label>
 

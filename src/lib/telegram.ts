@@ -264,9 +264,136 @@ export async function sendInvestmentTelegramNotification(params: {
   settings?: TelegramSettings | null;
   factoryName?: string;
 }): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
-  // শুধুমাত্র নতুন চাকরির আবেদন ও কোটেশন মেসেজ ছাড়া বাকি সব Telegram নোটিফিকেশন বন্ধ রাখা হয়েছে
-  void params;
-  return { ok: false, skipped: true };
+  try {
+    const fallbackSettings = getCachedTelegramSettings();
+    const effectiveSettings: TelegramSettings =
+      params.settings && (params.settings.botToken || params.settings.chatId)
+        ? params.settings
+        : fallbackSettings;
+
+    if (effectiveSettings.notifyOnInvestment === false) {
+      return { ok: false, skipped: true };
+    }
+
+    const botToken = (effectiveSettings.botToken || '').trim();
+    const chatId = (effectiveSettings.chatId || '').trim();
+    if (!botToken || !chatId) {
+      return { ok: false, skipped: true };
+    }
+
+    const { event, investment, previousStatus } = params;
+    const factoryName = (params.factoryName || '').trim() || getCachedFactoryName();
+    const currentStatusLabel =
+      event === 'deleted'
+        ? 'বাতিল ও অপসারিত (Deleted)'
+        : event === 'blocked'
+        ? 'সাময়িক ব্লকড (Blocked)'
+        : event === 'unblocked'
+        ? `সক্রিয় (আনব্লকড) — ${getInvestmentStatusLabelBn(investment.status)}`
+        : getInvestmentStatusLabelBn(investment.status);
+
+    const prevStatusLabel = previousStatus
+      ? getInvestmentStatusLabelBn(previousStatus)
+      : undefined;
+
+    let titleLine = '📢 <b>ইনভেস্টমেন্ট আপডেট নোটিফিকেশন</b>';
+    if (event === 'created') {
+      titleLine = '🆕 <b>নতুন ইনভেস্টমেন্ট / টাকা জমা ও প্লান ক্রয়</b>';
+    } else if (event === 'deleted' || investment.status === 'cancelled') {
+      titleLine = '❌ <b>ইনভেস্টমেন্ট বাতিল / অপসারণ</b>';
+    } else if (event === 'blocked') {
+      titleLine = '⛔ <b>ইনভেস্টর অ্যাকাউন্ট ব্লক</b>';
+    } else if (event === 'unblocked') {
+      titleLine = '🔓 <b>ইনভেস্টর অ্যাকাউন্ট আনব্লক</b>';
+    } else if (investment.status === 'refunded') {
+      titleLine = '💸 <b>বিনিয়োগ মূলধন ফেরত ও সমাপ্ত</b>';
+    } else if (investment.status === 'completed') {
+      titleLine = '🏁 <b>বিনিয়োগ মেয়াদ সমাপ্ত</b>';
+    } else if (event === 'status_updated') {
+      titleLine = '🔄 <b>ইনভেস্টমেন্ট স্ট্যাটাস আপডেট</b>';
+    }
+
+    const statusIcon =
+      event === 'deleted' || investment.status === 'cancelled'
+        ? '❌'
+        : event === 'blocked'
+        ? '⛔'
+        : investment.status === 'refunded'
+        ? '💸'
+        : investment.status === 'completed'
+        ? '🏁'
+        : '✅';
+
+    const durationDisplay = investment.durationDays
+      ? `${toBengaliNumber(investment.durationDays)} দিন (${toBengaliNumber(investment.profitRatePercent || 0)}% মুনাফা)`
+      : `${toBengaliNumber(investment.durationMonths || 1)} মাস`;
+
+    const lines: string[] = [
+      titleLine,
+      `🏭 <b>প্রতিষ্ঠান:</b> ${escapeTelegramHtml(factoryName)}`,
+      ``,
+      `👤 <b>বিনিয়োগকারী:</b> ${escapeTelegramHtml(investment.investorName || 'অজানা')}`,
+      `📄 <b>চুক্তি নং:</b> <code>${escapeTelegramHtml(investment.agreementNo || investment.id)}</code>`,
+      `📞 <b>মোবাইল:</b> ${escapeTelegramHtml(investment.investorMobile || '-')}`,
+      `💰 <b>জমার পরিমাণ:</b> ৳${escapeTelegramHtml(formatMoney(investment.amount || 0))}`,
+      `📦 <b>নির্বাচিত প্লান ও মুনাফা:</b> ${escapeTelegramHtml(durationDisplay)}`,
+      `💳 <b>মাধ্যম:</b> ${escapeTelegramHtml(getInvestmentPaymentMethodLabelBn(investment.paymentMethod))}`,
+    ];
+
+    if (investment.bankName && investment.bankName.trim()) {
+      lines.push(`🏦 <b>ব্যাংক:</b> ${escapeTelegramHtml(investment.bankName.trim())}`);
+    }
+    if (investment.chequeOrTxnNo && investment.chequeOrTxnNo.trim()) {
+      lines.push(`🔖 <b>ট্রানজেকশন / চেক নং:</b> <code>${escapeTelegramHtml(investment.chequeOrTxnNo.trim())}</code>`);
+    }
+
+    if (prevStatusLabel && event === 'status_updated' && prevStatusLabel !== currentStatusLabel) {
+      lines.push(`🔄 <b>পূর্ববর্তী স্ট্যাটাস:</b> ${escapeTelegramHtml(prevStatusLabel)}`);
+    }
+
+    lines.push(`${statusIcon} <b>বর্তমান স্ট্যাটাস:</b> <b>${escapeTelegramHtml(currentStatusLabel)}</b>`);
+
+    if (event === 'blocked' && investment.blockReason) {
+      lines.push(`📝 <b>ব্লকের কারণ:</b> ${escapeTelegramHtml(investment.blockReason)}`);
+    } else if (investment.refundAmount && investment.status === 'refunded') {
+      lines.push(`💵 <b>ফেরতকৃত অর্থ:</b> ৳${escapeTelegramHtml(formatMoney(investment.refundAmount))}`);
+    }
+
+    if (investment.notes && investment.notes.trim()) {
+      lines.push(`📝 <b>নোট:</b> ${escapeTelegramHtml(investment.notes.trim())}`);
+    }
+
+    lines.push(`🕒 <b>সময়:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`);
+
+    const text = lines.join('\n');
+    const url = `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`;
+
+    return await enqueueTelegramSend(async () => {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          console.warn('Telegram investment notification error:', data.description);
+          return { ok: false, error: data.description || 'Telegram API error' };
+        }
+        return { ok: true };
+      } catch (err: any) {
+        console.warn('Telegram investment notification network error:', err);
+        return { ok: false, error: err?.message || 'Network error' };
+      }
+    });
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unknown error' };
+  }
 }
 
 export async function sendInvestmentWithdrawalTelegramNotification(params: {
@@ -276,9 +403,102 @@ export async function sendInvestmentWithdrawalTelegramNotification(params: {
   settings?: TelegramSettings | null;
   factoryName?: string;
 }): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
-  // শুধুমাত্র নতুন চাকরির আবেদন ও কোটেশন মেসেজ ছাড়া বাকি সব Telegram নোটিফিকেশন বন্ধ রাখা হয়েছে
-  void params;
-  return { ok: false, skipped: true };
+  try {
+    const fallbackSettings = getCachedTelegramSettings();
+    const effectiveSettings: TelegramSettings =
+      params.settings && (params.settings.botToken || params.settings.chatId)
+        ? params.settings
+        : fallbackSettings;
+
+    if (effectiveSettings.notifyOnInvestment === false) {
+      return { ok: false, skipped: true };
+    }
+
+    const botToken = (effectiveSettings.botToken || '').trim();
+    const chatId = (effectiveSettings.chatId || '').trim();
+    if (!botToken || !chatId) {
+      return { ok: false, skipped: true };
+    }
+
+    const { event, withdrawal, previousStatus } = params;
+    const factoryName = (params.factoryName || '').trim() || getCachedFactoryName();
+    const currentStatusLabel =
+      event === 'deleted'
+        ? 'বাতিল / মুছে ফেলা হয়েছে'
+        : getWithdrawalStatusLabelBn(withdrawal.status);
+    const prevStatusLabel = previousStatus
+      ? getWithdrawalStatusLabelBn(previousStatus)
+      : undefined;
+
+    const titleLine =
+      event === 'created'
+        ? '📤 <b>নতুন ইনভেস্টমেন্ট টাকা উত্তোলন আবেদন</b>'
+        : event === 'deleted'
+        ? '❌ <b>উত্তোলন রিকোয়েস্ট বাতিল / মুছে ফেলা</b>'
+        : '🔄 <b>বিনিয়োগ উত্তোলন স্ট্যাটাস আপডেট</b>';
+
+    const statusIcon =
+      event === 'deleted'
+        ? '❌'
+        : withdrawal.status === 'completed'
+        ? '✅'
+        : withdrawal.status === 'approved'
+        ? '👍'
+        : '⏳';
+
+    const lines: string[] = [
+      titleLine,
+      `🏭 <b>প্রতিষ্ঠান:</b> ${escapeTelegramHtml(factoryName)}`,
+      ``,
+      `👤 <b>বিনিয়োগকারী:</b> ${escapeTelegramHtml(withdrawal.investorName || 'অজানা')}`,
+      `📄 <b>চুক্তি নং:</b> <code>${escapeTelegramHtml(withdrawal.agreementNo || '-')}</code>${withdrawal.voucherNo ? ` | <b>ভাউচার:</b> <code>${escapeTelegramHtml(withdrawal.voucherNo)}</code>` : ''}`,
+      `📞 <b>মোবাইল:</b> ${escapeTelegramHtml(withdrawal.investorMobile || '-')}`,
+      `🏷️ <b>ধরন:</b> ${escapeTelegramHtml(getWithdrawalTypeLabelBn(withdrawal.withdrawalType))}`,
+      `💸 <b>উত্তোলনের পরিমাণ:</b> ৳${escapeTelegramHtml(formatMoney(withdrawal.amount || 0))}`,
+      `💳 <b>মাধ্যম:</b> ${escapeTelegramHtml(getInvestmentPaymentMethodLabelBn(withdrawal.paymentMethod))}`,
+    ];
+
+    if (prevStatusLabel && event === 'status_updated' && prevStatusLabel !== currentStatusLabel) {
+      lines.push(`🔄 <b>পূর্ববর্তী স্ট্যাটাস:</b> ${escapeTelegramHtml(prevStatusLabel)}`);
+    }
+
+    lines.push(`${statusIcon} <b>বর্তমান স্ট্যাটাস:</b> <b>${escapeTelegramHtml(currentStatusLabel)}</b>`);
+
+    if (withdrawal.reasonOrNote && withdrawal.reasonOrNote.trim()) {
+      lines.push(`📝 <b>বিবরণ:</b> ${escapeTelegramHtml(withdrawal.reasonOrNote.trim())}`);
+    }
+
+    lines.push(`🕒 <b>সময়:</b> ${escapeTelegramHtml(new Date().toLocaleString('bn-BD'))}`);
+
+    const text = lines.join('\n');
+    const url = `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`;
+
+    return await enqueueTelegramSend(async () => {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          console.warn('Telegram withdrawal notification error:', data.description);
+          return { ok: false, error: data.description || 'Telegram API error' };
+        }
+        return { ok: true };
+      } catch (err: any) {
+        console.warn('Telegram withdrawal notification network error:', err);
+        return { ok: false, error: err?.message || 'Network error' };
+      }
+    });
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Unknown error' };
+  }
 }
 
 export type WorkerLoginTelegramEvent = 'first_bind' | 'login_verified' | 'blocked_ip_mismatch' | 'logout';
