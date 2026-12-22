@@ -30,6 +30,7 @@ interface InstallAppModalProps {
   appSubtitle?: string;
   mode?: InstallAppTarget;
   allowAppSwitcher?: boolean;
+  availableApps?: InstallAppTarget[];
 }
 
 export const InstallAppModal: React.FC<InstallAppModalProps> = ({
@@ -38,9 +39,18 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   appName,
   appSubtitle,
   mode = 'worker',
-  allowAppSwitcher = true
+  allowAppSwitcher = true,
+  availableApps,
 }) => {
-  const [selectedApp, setSelectedApp] = useState<InstallAppTarget>(mode);
+  const allowedList: InstallAppTarget[] =
+    availableApps && availableApps.length > 0
+      ? availableApps
+      : ['worker', 'investor', 'user', 'admin'];
+  const initialSelected: InstallAppTarget = allowedList.includes(mode)
+    ? mode
+    : allowedList[0];
+
+  const [selectedApp, setSelectedApp] = useState<InstallAppTarget>(initialSelected);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => {
     return typeof window !== 'undefined' ? (window as any).__deferredInstallPrompt : null;
   });
@@ -51,10 +61,10 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   const [isAndroid, setIsAndroid] = useState(false);
   const [guideHighlighted, setGuideHighlighted] = useState(false);
 
-  // Keep selectedApp synchronized with incoming mode prop when modal opens
+  // Keep selectedApp synchronized with incoming mode/allowedList when modal opens
   useEffect(() => {
     if (isOpen) {
-      setSelectedApp(mode);
+      setSelectedApp(allowedList.includes(mode) ? mode : allowedList[0]);
     }
   }, [isOpen, mode]);
 
@@ -131,8 +141,18 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       ? 'user'
       : 'admin';
 
-  const activeApp: InstallAppTarget =
-    mode === 'admin' && allowAppSwitcher ? selectedApp : mode;
+  const showSwitcher = allowAppSwitcher && (Boolean(availableApps?.length) ? allowedList.length > 1 : mode === 'admin');
+  const activeApp: InstallAppTarget = showSwitcher
+    ? allowedList.includes(selectedApp)
+      ? selectedApp
+      : allowedList[0]
+    : allowedList.includes(mode)
+    ? mode
+    : allowedList[0];
+  const isRestrictedToPublicPortals =
+    Boolean(availableApps?.length) &&
+    !allowedList.includes('admin') &&
+    !allowedList.includes('user');
 
   const isViewingCurrentRoute = activeApp === currentRouteApp;
   const isCurrentAppInstalled = isInstalled && isViewingCurrentRoute;
@@ -319,62 +339,82 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
             </div>
           )}
 
-          {/* Multi-App Switcher (Admin mode shows Worker, Investor, User & Admin with separate scopes) */}
-          {mode === 'admin' && allowAppSwitcher && (
+          {/* App Switcher (public site only shows Worker & Investor; Admin shows all 4) */}
+          {showSwitcher && (
             <div className="mt-4 pt-3 border-t border-white/20">
               <p className="text-[11px] font-bold text-amber-300 flex items-center gap-1 mb-2">
                 <Layers className="w-3.5 h-3.5" />
-                <span>একই ফোনে প্রতিটি পোর্টালের অ্যাপ আলাদাভাবে ইনস্টল করতে পারবেন:</span>
+                <span>
+                  {isRestrictedToPublicPortals
+                    ? 'আপনার প্রয়োজনীয় অ্যাপটি নির্বাচন করে ডাউনলোড ও ইনস্টল করুন:'
+                    : 'একই ফোনে প্রতিটি পোর্টালের অ্যাপ আলাদাভাবে ইনস্টল করতে পারবেন:'}
+                </span>
               </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-black/25 p-1 rounded-2xl border border-white/15">
-                <button
-                  type="button"
-                  onClick={() => setSelectedApp('worker')}
-                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
-                    activeApp === 'worker'
-                      ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
-                      : 'text-slate-200 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5 shrink-0" />
-                  <span>১. শ্রমিক</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedApp('investor')}
-                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
-                    activeApp === 'investor'
-                      ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
-                      : 'text-slate-200 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Briefcase className="w-3.5 h-3.5 shrink-0" />
-                  <span>২. ইনভেস্টর</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedApp('user')}
-                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
-                    activeApp === 'user'
-                      ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
-                      : 'text-slate-200 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Calculator className="w-3.5 h-3.5 shrink-0" />
-                  <span>৩. ইউজার</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedApp('admin')}
-                  className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
-                    activeApp === 'admin'
-                      ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
-                      : 'text-slate-200 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>৪. অ্যাডমিন</span>
-                </button>
+              <div
+                className={`grid gap-1.5 bg-black/25 p-1 rounded-2xl border border-white/15 ${
+                  allowedList.length === 2
+                    ? 'grid-cols-2'
+                    : allowedList.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-2 sm:grid-cols-4'
+                }`}
+              >
+                {allowedList.includes('worker') && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedApp('worker')}
+                    className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                      activeApp === 'worker'
+                        ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                        : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                    <span>১. শ্রমিক</span>
+                  </button>
+                )}
+                {allowedList.includes('investor') && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedApp('investor')}
+                    className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                      activeApp === 'investor'
+                        ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                        : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5 shrink-0" />
+                    <span>২. ইনভেস্টর</span>
+                  </button>
+                )}
+                {allowedList.includes('user') && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedApp('user')}
+                    className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                      activeApp === 'user'
+                        ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                        : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <Calculator className="w-3.5 h-3.5 shrink-0" />
+                    <span>৩. ইউজার</span>
+                  </button>
+                )}
+                {allowedList.includes('admin') && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedApp('admin')}
+                    className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 transition cursor-pointer ${
+                      activeApp === 'admin'
+                        ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                        : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>৪. অ্যাডমিন</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -499,7 +539,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           </div>
 
           {/* Explanation Card */}
-          {mode === 'admin' && allowAppSwitcher ? (
+          {showSwitcher && !isRestrictedToPublicPortals ? (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-950 space-y-1.5">
               <div className="font-bold flex items-center gap-1.5 text-xs text-amber-900">
                 <Layers className="w-3.5 h-3.5 text-amber-700" />
@@ -519,7 +559,9 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <span>{targetMeta.shortName} ইনস্টলেশন নির্দেশনা:</span>
               </div>
               <p className="text-[11px] text-teal-900/90 leading-relaxed">
-                অ্যাপটি মোবাইলে ইনস্টল করে নিলে কারখানার গোল লোগোতে স্পর্শ করেই এক ক্লিকে সরাসরি আপনার নির্ধারিত পোর্টালে প্রবেশ করতে পারবেন। বারবার ব্রাউজারে লিংক খুঁজতে হবে না।
+                {isRestrictedToPublicPortals
+                  ? 'এই ওয়েবসাইট থেকে শুধুমাত্র শ্রমিক অ্যাপ (/worker) ও ইনভেস্টর অ্যাপ (/investor) ডাউনলোড ও ইনস্টল করা যাবে। উপরের বাটন থেকে আপনার প্রয়োজনীয় অ্যাপটি বেছে নিন।'
+                  : 'অ্যাপটি মোবাইলে ইনস্টল করে নিলে কারখানার গোল লোগোতে স্পর্শ করেই এক ক্লিকে সরাসরি আপনার নির্ধারিত পোর্টালে প্রবেশ করতে পারবেন। বারবার ব্রাউজারে লিংক খুঁজতে হবে না।'}
               </p>
             </div>
           )}

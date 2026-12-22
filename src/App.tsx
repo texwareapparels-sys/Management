@@ -316,12 +316,16 @@ export default function App() {
     const themeColorEl = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     const appleTitleEl = document.querySelector('meta[name="apple-mobile-web-app-title"]') as HTMLMetaElement | null;
 
+    const isPublicUnauthHome =
+      !isAdminAuthenticated && currentTab === 'dashboard' && !showAdminLoginView && !isStandaloneUserApp;
     const targetHref = isWorker
       ? '/worker-manifest.webmanifest'
       : isInvestor
       ? '/investor-manifest.webmanifest'
       : isUser
       ? '/user-manifest.webmanifest'
+      : isPublicUnauthHome
+      ? '/worker-manifest.webmanifest'
       : '/admin-manifest.webmanifest';
     if (manifestEl && manifestEl.getAttribute('href') !== targetHref) {
       manifestEl.setAttribute('href', targetHref);
@@ -348,7 +352,7 @@ export default function App() {
       if (themeColorEl) themeColorEl.content = '#08142E';
       if (appleTitleEl) appleTitleEl.content = 'টেক্স এডমিন';
     }
-  }, [currentTab, isStandaloneUserApp]);
+  }, [currentTab, isStandaloneUserApp, isAdminAuthenticated, showAdminLoginView]);
 
   // Normalize browser URL on initial mount & handle popstate / Telegram init
   useEffect(() => {
@@ -591,7 +595,9 @@ export default function App() {
           <InstallAppModal
             isOpen={showInstallModal}
             onClose={() => setShowInstallModal(false)}
-            mode="admin"
+            mode="worker"
+            availableApps={['worker', 'investor']}
+            allowAppSwitcher={true}
           />
           <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
         </>
