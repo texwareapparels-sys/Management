@@ -116,8 +116,17 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
   const workerSignatureId = `${formUid}-worker-signature`;
   const guardianPhotoId = `${formUid}-guardian-photo`;
 
-  // Load Factory Settings
+  // Load Factory Settings & ensure applicant starts at the very top of Step 1
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      } catch {
+        window.scrollTo(0, 0);
+      }
+    }
     loadFactorySettings().then((cfg) => setFactory(cfg));
   }, []);
 

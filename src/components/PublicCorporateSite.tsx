@@ -297,33 +297,82 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   };
 
   const navigateTarget = (target?: string, fallbackAnchor: string = '#contact') => {
-    const t = (target || fallbackAnchor).trim();
-    if (!t) {
+    const raw = (target || fallbackAnchor).trim();
+    if (!raw) {
       scrollToSection(fallbackAnchor);
       return;
     }
-    if (t === '/apply') {
+
+    const normalized = raw.toLowerCase().replace(/\/+$/, '');
+    if (
+      normalized === '/apply' ||
+      normalized === 'apply' ||
+      normalized === '#apply' ||
+      normalized === '#/apply'
+    ) {
       onNavigatePortal('apply');
       return;
     }
-    if (t === '/worker') {
+    if (
+      normalized === '/worker' ||
+      normalized === 'worker' ||
+      normalized === '#worker' ||
+      normalized === '#/worker'
+    ) {
       onNavigatePortal('worker');
       return;
     }
-    if (t === '/investor') {
+    if (
+      normalized === '/investor' ||
+      normalized === 'investor' ||
+      normalized === '#investor' ||
+      normalized === '#/investor'
+    ) {
       onNavigatePortal('investor');
       return;
     }
-    if (t === '/user') {
+    if (
+      normalized === '/user' ||
+      normalized === 'user' ||
+      normalized === '#user' ||
+      normalized === '#/user'
+    ) {
       onNavigatePortal('user');
       return;
     }
-    if (t.startsWith('#')) {
-      scrollToSection(t);
+    if (raw.startsWith('#')) {
+      scrollToSection(raw);
       return;
     }
-    if (t.startsWith('http://') || t.startsWith('https://')) {
-      window.open(t, '_blank', 'noopener,noreferrer');
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      try {
+        const parsed = new URL(raw);
+        const path = parsed.pathname.toLowerCase().replace(/\/+$/, '');
+        const isSameOrMainDomain =
+          parsed.origin === window.location.origin ||
+          parsed.hostname.includes('texwareofficial.store');
+        if (isSameOrMainDomain) {
+          if (path === '/apply') {
+            onNavigatePortal('apply');
+            return;
+          }
+          if (path === '/worker') {
+            onNavigatePortal('worker');
+            return;
+          }
+          if (path === '/investor') {
+            onNavigatePortal('investor');
+            return;
+          }
+          if (path === '/user') {
+            onNavigatePortal('user');
+            return;
+          }
+        }
+      } catch {
+        // Fallback to opening external URL
+      }
+      window.open(raw, '_blank', 'noopener,noreferrer');
       return;
     }
     scrollToSection(fallbackAnchor);
@@ -629,7 +678,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
             />
             {renderImageShield(showHeroImage && Boolean(content.heroImageUrl))}
 
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
+            <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
               <div className="max-w-2xl space-y-5">
                 {content.heroEyebrow && (
                   <p className={`text-[12.5px] font-semibold tracking-wider uppercase ${theme.eyebrowDark}`}>

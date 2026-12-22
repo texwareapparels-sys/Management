@@ -276,6 +276,18 @@ export default function App() {
     }
   };
 
+  const scrollToTopInstant = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      } catch {
+        window.scrollTo(0, 0);
+      }
+    }
+  };
+
   // Handle tab change and synchronize clean URL route without full reload
   const handleTabChange = (newTab: AppMode) => {
     if (newTab === 'apply' || newTab === 'worker' || newTab === 'investor') {
@@ -286,6 +298,8 @@ export default function App() {
       setTabHistory([]);
       setCurrentTab(newTab);
       syncBrowserHistoryUrl(newTab, undefined, true);
+      scrollToTopInstant();
+      requestAnimationFrame(scrollToTopInstant);
       return;
     }
     setCurrentTab((prev) => {
@@ -295,6 +309,7 @@ export default function App() {
       return newTab;
     });
     syncBrowserHistoryUrl(newTab, undefined, true);
+    scrollToTopInstant();
   };
 
   // Step back to previous tab (or default to dashboard)
@@ -304,9 +319,11 @@ export default function App() {
       setTabHistory((hist) => hist.slice(0, -1));
       setCurrentTab(prevTab);
       syncBrowserHistoryUrl(prevTab, undefined, false);
+      scrollToTopInstant();
     } else if (currentTab !== 'dashboard') {
       setCurrentTab('dashboard');
       syncBrowserHistoryUrl('dashboard', undefined, false);
+      scrollToTopInstant();
     }
   };
 
@@ -402,6 +419,7 @@ export default function App() {
       setUrlInvestorId(next.investorId);
       setUrlMobile(next.mobile);
       setUrlToken(next.token);
+      scrollToTopInstant();
       if (typeof window !== 'undefined') {
         const targetPath = getCleanPathForTab(next.tab, next.isStandaloneUserApp);
         if (window.location.pathname !== targetPath) {
