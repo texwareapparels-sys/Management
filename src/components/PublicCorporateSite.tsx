@@ -1725,7 +1725,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                     </h2>
                   )}
                   {content.announcementPopupMessage?.trim() && (
-                    <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
+                    <p className="text-[14.5px] text-red-600 font-medium leading-relaxed whitespace-pre-line">
                       {content.announcementPopupMessage}
                     </p>
                   )}
