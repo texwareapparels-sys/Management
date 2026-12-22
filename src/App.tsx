@@ -272,10 +272,14 @@ export default function App() {
 
   // Handle tab change and synchronize clean URL route without full reload
   const handleTabChange = (newTab: AppMode) => {
-    if (newTab === 'apply' || newTab === 'worker') {
+    if (newTab === 'apply' || newTab === 'worker' || newTab === 'investor') {
+      // Leaving admin panel requires logging in again next time
+      clearAdminSession();
+      setPreviewPublicSite(false);
+      setShowAdminLoginView(false);
       setTabHistory([]);
       setCurrentTab(newTab);
-      syncBrowserHistoryUrl(newTab, undefined, false);
+      syncBrowserHistoryUrl(newTab, undefined, true);
       return;
     }
     setCurrentTab((prev) => {
@@ -372,6 +376,15 @@ export default function App() {
 
     const handlePopState = () => {
       const next = resolveRouteFromLocation();
+      const leavingAdminArea =
+        next.tab === 'apply' ||
+        next.tab === 'worker' ||
+        next.tab === 'investor' ||
+        (next.tab === 'dashboard' && !next.explicitLoginRoute);
+      if (leavingAdminArea) {
+        clearAdminSession();
+        setPreviewPublicSite(false);
+      }
       setIsStandaloneUserApp(next.isStandaloneUserApp);
       setShowAdminLoginView(next.explicitLoginRoute);
       setCurrentTab(next.tab);
