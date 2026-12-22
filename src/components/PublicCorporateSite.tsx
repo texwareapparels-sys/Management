@@ -399,13 +399,11 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     !brokenImages['announcement-popup'];
   const hasPopupContent = Boolean(
     content.announcementPopupTitle?.trim() ||
-      content.announcementPopupMessage?.trim() ||
       (content.showAnnouncementPopupImage !== false && content.announcementPopupImageUrl?.trim())
   );
   const popupEveryRefresh = content.announcementPopupEveryRefresh !== false;
   const popupSignature = [
     content.announcementPopupTitle || '',
-    content.announcementPopupMessage || '',
     content.announcementPopupDate || '',
     content.announcementPopupImageUrl || '',
   ].join('|');
@@ -1717,18 +1715,13 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                 </div>
               )}
 
-              <div className="p-5 sm:p-6 space-y-3">
-                {content.announcementPopupTitle?.trim() && (
+              {content.announcementPopupTitle?.trim() && (
+                <div className="p-5 sm:p-6">
                   <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
                     {content.announcementPopupTitle}
                   </h2>
-                )}
-                {content.announcementPopupMessage?.trim() && (
-                  <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
-                    {content.announcementPopupMessage}
-                  </p>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Footer Actions */}

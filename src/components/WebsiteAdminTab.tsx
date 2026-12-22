@@ -987,17 +987,6 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 />
               </div>
 
-              <div>
-                <label className={LABEL_CLASS}>বিস্তারিত নোটিশ বা ঘোষণা</label>
-                <textarea
-                  rows={4}
-                  value={draft.announcementPopupMessage || ''}
-                  onChange={(e) => updateField('announcementPopupMessage', e.target.value)}
-                  placeholder="এখানে ভিজিটর, বায়ার বা কর্মীদের জন্য আপনার গুরুত্বপূর্ণ ঘোষণা লিখুন..."
-                  className={INPUT_CLASS}
-                />
-              </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className={LABEL_CLASS}>অ্যাকশন বাটনের লেখা (ঐচ্ছিক — ফাঁকা রাখলে দেখাবে না)</label>
@@ -2936,14 +2925,10 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 </div>
               )}
 
-              <div className="p-5 sm:p-6 space-y-3">
+              <div className="p-5 sm:p-6">
                 <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
                   {draft.announcementPopupTitle?.trim() || 'নোটিশের শিরোনাম এখনো লেখা হয়নি'}
                 </h3>
-                <p className="text-[14.5px] text-slate-700 leading-relaxed whitespace-pre-line">
-                  {draft.announcementPopupMessage?.trim() ||
-                    'এখানে আপনার বিস্তারিত ঘোষণা বা নোটিশ দেখাবে।'}
-                </p>
               </div>
             </div>
 
