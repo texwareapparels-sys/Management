@@ -697,7 +697,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                   {content.heroSubtitle}
                 </p>
 
-                <div className="pt-3 flex flex-wrap items-center gap-5">
+                <div className="relative z-20 pt-3 flex flex-wrap items-center gap-5">
                   {content.heroPrimaryCta && (
                     <button
                       type="button"
@@ -709,16 +709,52 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                     </button>
                   )}
 
-                  {content.heroSecondaryCta && (
-                    <button
-                      type="button"
-                      onClick={() => navigateTarget(content.heroSecondaryCtaTarget, content.showApplyLink ? '/apply' : '#products')}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors cursor-pointer"
-                    >
-                      <span>{content.heroSecondaryCta}</span>
-                      <ArrowUpRight className="w-4 h-4" />
-                    </button>
-                  )}
+                  {content.heroSecondaryCta && (() => {
+                    const secondaryTarget = (
+                      content.heroSecondaryCtaTarget || (content.showApplyLink ? '/apply' : '#products')
+                    ).trim();
+                    const secondaryNorm = secondaryTarget.toLowerCase().replace(/\/+$/, '');
+                    const isPortalAnchor =
+                      secondaryNorm === '/apply' ||
+                      secondaryNorm === 'apply' ||
+                      secondaryNorm === '#apply' ||
+                      secondaryNorm === '#/apply' ||
+                      secondaryNorm === '/worker' ||
+                      secondaryNorm === '/investor' ||
+                      secondaryNorm === '/user';
+                    const resolvedHref =
+                      secondaryNorm === 'apply' || secondaryNorm === '#apply' || secondaryNorm === '#/apply'
+                        ? '/apply'
+                        : secondaryTarget;
+
+                    if (isPortalAnchor) {
+                      return (
+                        <a
+                          href={resolvedHref}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+                            navigateTarget(secondaryTarget, '/apply');
+                          }}
+                          className="inline-flex items-center gap-1.5 py-2.5 text-sm font-semibold text-white/95 hover:text-white underline underline-offset-4 decoration-white/50 hover:decoration-white transition-colors cursor-pointer"
+                        >
+                          <span>{content.heroSecondaryCta}</span>
+                          <ArrowUpRight className="w-4 h-4" />
+                        </a>
+                      );
+                    }
+
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => navigateTarget(secondaryTarget, content.showApplyLink ? '/apply' : '#products')}
+                        className="inline-flex items-center gap-1.5 py-2.5 text-sm font-semibold text-white/95 hover:text-white underline underline-offset-4 decoration-white/50 hover:decoration-white transition-colors cursor-pointer"
+                      >
+                        <span>{content.heroSecondaryCta}</span>
+                        <ArrowUpRight className="w-4 h-4" />
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -1664,9 +1700,10 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                       href="/apply"
                       onClick={(e) => {
                         e.preventDefault();
+                        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                         onNavigatePortal('apply');
                       }}
-                      className="text-slate-400 hover:text-white transition-colors"
+                      className="text-slate-400 hover:text-white transition-colors cursor-pointer"
                     >
                       {content.footerApplyLabel || 'অনলাইন চাকরির আবেদন ফরম'}
                     </a>

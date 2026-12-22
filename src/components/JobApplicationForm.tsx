@@ -118,7 +118,8 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
 
   // Load Factory Settings & ensure applicant starts at the very top of Step 1
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const scrollTopNow = () => {
+      if (typeof window === 'undefined') return;
       try {
         window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         document.documentElement.scrollTop = 0;
@@ -126,8 +127,15 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
       } catch {
         window.scrollTo(0, 0);
       }
-    }
+    };
+    scrollTopNow();
+    const rafId = requestAnimationFrame(scrollTopNow);
+    const timerId = window.setTimeout(scrollTopNow, 60);
     loadFactorySettings().then((cfg) => setFactory(cfg));
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
   }, []);
 
   // Calculate age from birthdate
@@ -403,9 +411,22 @@ export const JobApplicationForm: React.FC<JobApplicationFormProps> = ({
               <b>স্থায়ী আবেদন লিংক:</b> যে কাউকে এই লিংক দিলে সে ঘরে বসেই আবেদন করতে পারবে এবং স্বয়ংক্রিয়ভাবে কারখানায় জমা হবে।
             </span>
           </div>
-          <div className="font-mono text-[11px] bg-slate-950/50 px-2.5 py-1 rounded-lg border border-white/10 text-amber-300 select-all truncate max-w-xs">
+          <a
+            href={getShareableLink()}
+            onClick={(e) => {
+              if (isStandalone) {
+                e.preventDefault();
+                if (submittedApp) setSubmittedApp(null);
+                window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+              }
+            }}
+            target={isStandalone ? undefined : '_blank'}
+            rel={isStandalone ? undefined : 'noopener noreferrer'}
+            title="আবেদন ফরম খুলুন"
+            className="font-mono text-[11px] bg-slate-950/50 hover:bg-slate-950/80 px-2.5 py-1 rounded-lg border border-white/15 hover:border-amber-300/60 text-amber-300 underline underline-offset-2 truncate max-w-xs transition cursor-pointer"
+          >
             {getShareableLink()}
-          </div>
+          </a>
         </div>
       </div>
 
