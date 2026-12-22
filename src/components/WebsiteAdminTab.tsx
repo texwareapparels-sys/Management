@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Building2,
   CheckCircle2,
   Eye,
   Globe,
   Image as ImageIcon,
   Inbox,
+  LayoutGrid,
   Mail,
   Package,
   Phone,
@@ -22,11 +25,17 @@ import {
   WebsiteCertificationItem,
   WebsiteClientItem,
   WebsiteContentSettings,
+  WebsiteGalleryItem,
   WebsiteInquiry,
   WebsiteMetricItem,
   WebsiteProductItem,
+  WebsiteThemePreset,
 } from '../types';
-import { DEFAULT_WEBSITE_CONTENT, WEBSITE_IMAGE_PRESETS } from '../lib/websiteDefaults';
+import {
+  DEFAULT_WEBSITE_CONTENT,
+  WEBSITE_IMAGE_PRESETS,
+  WEBSITE_THEME_PRESETS,
+} from '../lib/websiteDefaults';
 import {
   deleteWebsiteInquiry,
   saveWebsiteContent,
@@ -38,6 +47,7 @@ import { compressImageFile } from '../lib/imageUtils';
 import { formatDateBn, toBengaliNumber } from '../lib/utils';
 
 type CmsSectionTab =
+  | 'controls'
   | 'hero'
   | 'about'
   | 'products'
@@ -55,6 +65,16 @@ const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-[13px] text-slate-900 transition';
 
 const LABEL_CLASS = 'block text-[12px] font-bold text-slate-700 mb-1.5';
+
+function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction;
+  if (target < 0 || target >= list.length) return list;
+  const copy = [...list];
+  const temp = copy[index];
+  copy[index] = copy[target];
+  copy[target] = temp;
+  return copy;
+}
 
 interface ImageFieldProps {
   label: string;
@@ -82,7 +102,7 @@ const ImageField: React.FC<ImageFieldProps> = ({
     try {
       const dataUrl = await compressImageFile(file, maxWidth, maxHeight, 0.78);
       onChange(dataUrl);
-      showToast('✓ ছবি সফলভাবে যুক্ত হয়েছে — সেভ করতে "সংরক্ষণ করুন" চাপুন');
+      showToast('✓ ছবি সফলভাবে যুক্ত হয়েছে — লাইভ করতে "সংরক্ষণ করুন" চাপুন');
     } catch {
       showToast('ছবি প্রসেস করতে সমস্যা হয়েছে। ছোট আকারের ছবি চেষ্টা করুন।');
     } finally {
@@ -150,11 +170,57 @@ const ImageField: React.FC<ImageFieldProps> = ({
   );
 };
 
+interface ReorderControlsProps {
+  index: number;
+  length: number;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onRemove: () => void;
+}
+
+const ReorderControls: React.FC<ReorderControlsProps> = ({
+  index,
+  length,
+  onMoveUp,
+  onMoveDown,
+  onRemove,
+}) => (
+  <div className="inline-flex items-center gap-1 shrink-0">
+    <button
+      type="button"
+      disabled={index === 0}
+      onClick={onMoveUp}
+      title="উপরে নিন"
+      className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 text-slate-700 cursor-pointer"
+    >
+      <ArrowUp className="w-3.5 h-3.5" />
+    </button>
+    <button
+      type="button"
+      disabled={index === length - 1}
+      onClick={onMoveDown}
+      title="নিচে নিন"
+      className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 text-slate-700 cursor-pointer"
+    >
+      <ArrowDown className="w-3.5 h-3.5" />
+    </button>
+    <button
+      type="button"
+      onClick={onRemove}
+      title="মুছুন"
+      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+      <span className="hidden sm:inline">মুছুন</span>
+    </button>
+  </div>
+);
+
 export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
   showToast,
   onPreviewSite,
 }) => {
-  const [section, setSection] = useState<CmsSectionTab>('hero');
+  const [section, setSection] = useState<CmsSectionTab>('controls');
   const [draft, setDraft] = useState<WebsiteContentSettings>(DEFAULT_WEBSITE_CONTENT);
   const [inquiries, setInquiries] = useState<WebsiteInquiry[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -212,12 +278,28 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     }
   };
 
-  // Array helpers
-  const updateMetric = (idx: number, patch: Partial<WebsiteMetricItem>) => {
-    const next = draft.metrics.map((m, i) => (i === idx ? { ...m, ...patch } : m));
+  // Metrics helpers
+  const addMetric = () => {
+    const next: WebsiteMetricItem[] = [
+      ...draft.metrics,
+      { id: `m_${Date.now()}`, value: '—', label: 'নতুন পরিসংখ্যান', sublabel: '' },
+    ];
     updateField('metrics', next);
   };
+  const updateMetric = (idx: number, patch: Partial<WebsiteMetricItem>) => {
+    updateField(
+      'metrics',
+      draft.metrics.map((m, i) => (i === idx ? { ...m, ...patch } : m))
+    );
+  };
+  const removeMetric = (idx: number) => {
+    updateField(
+      'metrics',
+      draft.metrics.filter((_, i) => i !== idx)
+    );
+  };
 
+  // Products helpers
   const addProduct = () => {
     const next: WebsiteProductItem[] = [
       ...draft.products,
@@ -233,14 +315,12 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     ];
     updateField('products', next);
   };
-
   const updateProduct = (id: string, patch: Partial<WebsiteProductItem>) => {
     updateField(
       'products',
       draft.products.map((p) => (p.id === id ? { ...p, ...patch } : p))
     );
   };
-
   const removeProduct = (id: string) => {
     updateField(
       'products',
@@ -248,6 +328,34 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     );
   };
 
+  // Gallery helpers
+  const galleryItems = draft.galleryItems || [];
+  const addGalleryItem = () => {
+    const next: WebsiteGalleryItem[] = [
+      ...galleryItems,
+      {
+        id: `g_${Date.now()}`,
+        title: 'নতুন গ্যালারি ছবি',
+        caption: '',
+        imageUrl: '/images/site/hero-factory.jpg',
+      },
+    ];
+    updateField('galleryItems', next);
+  };
+  const updateGalleryItem = (id: string, patch: Partial<WebsiteGalleryItem>) => {
+    updateField(
+      'galleryItems',
+      galleryItems.map((g) => (g.id === id ? { ...g, ...patch } : g))
+    );
+  };
+  const removeGalleryItem = (id: string) => {
+    updateField(
+      'galleryItems',
+      galleryItems.filter((g) => g.id !== id)
+    );
+  };
+
+  // Sustainability helpers
   const addSustainabilityPoint = () => {
     const count = draft.sustainabilityPoints.length + 1;
     const next: WebsiteCapabilityItem[] = [
@@ -260,14 +368,12 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     ];
     updateField('sustainabilityPoints', next);
   };
-
   const updateSustainabilityPoint = (id: string, patch: Partial<WebsiteCapabilityItem>) => {
     updateField(
       'sustainabilityPoints',
       draft.sustainabilityPoints.map((s) => (s.id === id ? { ...s, ...patch } : s))
     );
   };
-
   const removeSustainabilityPoint = (id: string) => {
     updateField(
       'sustainabilityPoints',
@@ -275,6 +381,7 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     );
   };
 
+  // Certifications helpers
   const addCertification = () => {
     const next: WebsiteCertificationItem[] = [
       ...draft.certifications,
@@ -288,14 +395,12 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     ];
     updateField('certifications', next);
   };
-
   const updateCertification = (id: string, patch: Partial<WebsiteCertificationItem>) => {
     updateField(
       'certifications',
       draft.certifications.map((c) => (c.id === id ? { ...c, ...patch } : c))
     );
   };
-
   const removeCertification = (id: string) => {
     updateField(
       'certifications',
@@ -303,26 +408,20 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     );
   };
 
+  // Clients helpers
   const addClient = () => {
     const next: WebsiteClientItem[] = [
       ...draft.clients,
-      {
-        id: `cl_${Date.now()}`,
-        name: 'নতুন বায়ার / প্রতিষ্ঠান',
-        country: '',
-        sector: '',
-      },
+      { id: `cl_${Date.now()}`, name: 'নতুন বায়ার / প্রতিষ্ঠান', country: '', sector: '' },
     ];
     updateField('clients', next);
   };
-
   const updateClient = (id: string, patch: Partial<WebsiteClientItem>) => {
     updateField(
       'clients',
       draft.clients.map((c) => (c.id === id ? { ...c, ...patch } : c))
     );
   };
-
   const removeClient = (id: string) => {
     updateField(
       'clients',
@@ -332,10 +431,16 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
 
   const newInquiryCount = inquiries.filter((q) => q.status === 'new').length;
 
-  const tabs: { id: CmsSectionTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
+  const tabs: {
+    id: CmsSectionTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
+    { id: 'controls', label: 'সেকশন ও থিম', icon: LayoutGrid },
     { id: 'hero', label: 'হিরো ও পরিসংখ্যান', icon: Globe },
-    { id: 'about', label: 'আমাদের সম্পর্কে', icon: Building2 },
-    { id: 'products', label: 'পণ্য ও সেবা', icon: Package },
+    { id: 'about', label: 'পরিচিতি ও বাণী', icon: Building2 },
+    { id: 'products', label: 'পণ্য ও গ্যালারি', icon: Package },
     { id: 'sustainability', label: 'সক্ষমতা ও সনদ', icon: ShieldCheck },
     { id: 'clients', label: 'ক্রেতা ও ক্লায়েন্ট', icon: Users },
     { id: 'contact', label: 'যোগাযোগ ও ফুটার', icon: Phone },
@@ -347,16 +452,35 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     },
   ];
 
+  const sectionToggleOptions: {
+    key: keyof WebsiteContentSettings;
+    label: string;
+    desc: string;
+  }[] = [
+    { key: 'showHeroSection', label: 'হিরো ব্যানার', desc: 'শীর্ষের বড় ব্যানার ও শিরোনাম' },
+    { key: 'showMetricsSection', label: 'মূল পরিসংখ্যান', desc: 'মোট কর্মী/সক্ষমতা সংখ্যা বার' },
+    { key: 'showAboutSection', label: 'আমাদের সম্পর্কে', desc: 'পরিচিতি, লক্ষ্য ও পরিকল্পনা' },
+    { key: 'showManagementSection', label: 'পরিচালকের বাণী', desc: 'ব্যবস্থাপনা পরিচালকের বার্তা ও ছবি' },
+    { key: 'showProductsSection', label: 'পণ্য ও সেবা', desc: 'ক্যাটাগরি ফিল্টারসহ পণ্যের তালিকা' },
+    { key: 'showSustainabilitySection', label: 'সক্ষমতা ও কর্মপরিবেশ', desc: 'নিরাপত্তা ও গুণগত মানের পয়েন্ট' },
+    { key: 'showGallerySection', label: 'ফটো গ্যালারি', desc: 'কারখানার ছবি ও ক্যাপশন' },
+    { key: 'showCertificationsSection', label: 'সনদ ও কমপ্লায়েন্স', desc: 'লাইসেন্স, ISO ও সদস্যপদ' },
+    { key: 'showClientsSection', label: 'ক্রেতা ও ক্লায়েন্ট', desc: 'বায়ার ও সহযোগী প্রতিষ্ঠান' },
+    { key: 'showContactSection', label: 'যোগাযোগ সেকশন', desc: 'ঠিকানা, ফোন, ইমেইল ও ম্যাপ' },
+    { key: 'showInquiryForm', label: 'কোটেশন / বার্তা ফর্ম', desc: 'ভিজিটরদের সরাসরি মেসেজ পাঠানোর ফর্ম' },
+    { key: 'showAdminLoginButton', label: 'হেডারে অ্যাডমিন লগইন বাটন', desc: 'ফুটারের লগইন লিংক সবসময় সক্রিয় থাকে' },
+  ];
+
   return (
     <div className="space-y-4">
-      {/* Action Header */}
+      {/* Top Action Header */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-lg font-extrabold text-[#08142E]">
-            ওয়েবসাইট কন্টেন্ট ও মেসেজ ব্যবস্থাপনা
+            সম্পূর্ণ ওয়েবসাইট ও ড্যাশবোর্ড কন্ট্রোল প্যানেল
           </h2>
           <p className="text-xs text-slate-600">
-            <span className="font-mono font-semibold text-blue-700">texwareofficial.store</span>-এর পাবলিক হোমপেজের সকল লেখা, ছবি, পণ্য, ঠিকানা ও বায়ার ইনবক্স এখান থেকে নিয়ন্ত্রণ করুন।
+            <span className="font-mono font-semibold text-blue-700">texwareofficial.store</span>-এর প্রতিটি লেখা, শিরোনাম, বাটন, ছবি, রং, সেকশন চালু/বন্ধ এবং ইনবক্স এখান থেকে সরাসরি নিয়ন্ত্রণ করুন।
           </p>
         </div>
 
@@ -448,6 +572,221 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
 
       {/* Editor Panels */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-6">
+        {section === 'controls' && (
+          <div className="space-y-6">
+            {/* Theme Color Picker */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-extrabold text-[#08142E]">
+                ওয়েবসাইটের কালার থিম নির্বাচন করুন
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {(Object.keys(WEBSITE_THEME_PRESETS) as WebsiteThemePreset[]).map((key) => {
+                  const preset = WEBSITE_THEME_PRESETS[key];
+                  const active = (draft.themePreset || 'navy') === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => updateField('themePreset', key)}
+                      className={`p-3 rounded-xl border text-left flex items-center gap-3 cursor-pointer transition ${
+                        active
+                          ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span
+                        className="w-8 h-8 rounded-lg shrink-0 border border-black/10"
+                        style={{ backgroundColor: preset.swatch }}
+                      />
+                      <span className="text-xs font-bold text-slate-900">{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Section Visibility Controls */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <h3 className="text-sm font-extrabold text-[#08142E]">
+                কোন কোন সেকশন ওয়েবসাইটে দেখাবে তা চালু / বন্ধ করুন
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {sectionToggleOptions.map((opt) => {
+                  const isChecked =
+                    opt.key === 'showManagementSection' || opt.key === 'showGallerySection'
+                      ? Boolean(draft[opt.key])
+                      : draft[opt.key] !== false;
+                  return (
+                    <label
+                      key={String(opt.key)}
+                      className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
+                        isChecked
+                          ? 'border-blue-200 bg-blue-50/50'
+                          : 'border-slate-200 bg-slate-50 opacity-80'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={(e) =>
+                          updateField(opt.key, e.target.checked as never)
+                        }
+                        className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-bold text-slate-900">
+                          {opt.label}
+                        </span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5">
+                          {opt.desc}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Top Announcement Banner */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#08142E]">
+                  উপরের ঘোষণা / নোটিশ বার (Announcement Bar)
+                </h3>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.showAnnouncementBar)}
+                    onChange={(e) => updateField('showAnnouncementBar', e.target.checked)}
+                    className="w-4 h-4 accent-[#08142E]"
+                  />
+                  <span>নোটিশ বার দেখান</span>
+                </label>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2">
+                  <label className={LABEL_CLASS}>ঘোষণা বা নোটিশের লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.announcementText || ''}
+                    onChange={(e) => updateField('announcementText', e.target.value)}
+                    placeholder="যেমন: নতুন সিজনাল অর্ডার ও স্যাম্পল বুকিং চলছে..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>লিংকের লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.announcementLinkLabel || ''}
+                    onChange={(e) => updateField('announcementLinkLabel', e.target.value)}
+                    placeholder="যেমন: বিস্তারিত দেখুন"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>লিংক গন্তব্য (#contact, #products, /apply অথবা https://...)</label>
+                <input
+                  type="text"
+                  value={draft.announcementLinkUrl || ''}
+                  onChange={(e) => updateField('announcementLinkUrl', e.target.value)}
+                  placeholder="#contact"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            {/* Header Navigation Labels */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <h3 className="text-sm font-extrabold text-[#08142E]">
+                উপরের মেনু (Navigation Bar) ও বাটনের নাম
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>মেনু ১ (আমাদের সম্পর্কে)</label>
+                  <input
+                    type="text"
+                    value={draft.navAboutLabel || ''}
+                    onChange={(e) => updateField('navAboutLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>মেনু ২ (পণ্য ও সেবা)</label>
+                  <input
+                    type="text"
+                    value={draft.navProductsLabel || ''}
+                    onChange={(e) => updateField('navProductsLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>মেনু ৩ (সক্ষমতা)</label>
+                  <input
+                    type="text"
+                    value={draft.navSustainabilityLabel || ''}
+                    onChange={(e) => updateField('navSustainabilityLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>মেনু ৪ (গ্যালারি)</label>
+                  <input
+                    type="text"
+                    value={draft.navGalleryLabel || ''}
+                    onChange={(e) => updateField('navGalleryLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>মেনু ৫ (যোগাযোগ)</label>
+                  <input
+                    type="text"
+                    value={draft.navContactLabel || ''}
+                    onChange={(e) => updateField('navContactLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>লগইন বাটনের লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.adminLoginButtonLabel || ''}
+                    onChange={(e) => updateField('adminLoginButtonLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Browser SEO Title & Description */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <h3 className="text-sm font-extrabold text-[#08142E]">
+                ব্রাউজার টাইটেল ও সার্চ বিবরণ (SEO)
+              </h3>
+              <div>
+                <label className={LABEL_CLASS}>ওয়েবসাইট টাইটেল (Browser Tab Title)</label>
+                <input
+                  type="text"
+                  value={draft.siteTitle || ''}
+                  onChange={(e) => updateField('siteTitle', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>সার্চ বিবরণ (Meta Description)</label>
+                <textarea
+                  rows={2}
+                  value={draft.siteDescription || ''}
+                  onChange={(e) => updateField('siteDescription', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {section === 'hero' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -530,11 +869,33 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   />
                 </div>
                 <div>
+                  <label className={LABEL_CLASS}>প্রধান বাটন কোথায় যাবে</label>
+                  <input
+                    type="text"
+                    value={draft.heroPrimaryCtaTarget || '#contact'}
+                    onChange={(e) => updateField('heroPrimaryCtaTarget', e.target.value)}
+                    placeholder="#contact, #products, /apply, https://..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
                   <label className={LABEL_CLASS}>দ্বিতীয় লিংক লেখা</label>
                   <input
                     type="text"
                     value={draft.heroSecondaryCta}
                     onChange={(e) => updateField('heroSecondaryCta', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>দ্বিতীয় লিংক কোথায় যাবে</label>
+                  <input
+                    type="text"
+                    value={draft.heroSecondaryCtaTarget || '/apply'}
+                    onChange={(e) => updateField('heroSecondaryCtaTarget', e.target.value)}
+                    placeholder="/apply, #products, /worker, /investor"
                     className={INPUT_CLASS}
                   />
                 </div>
@@ -550,17 +911,36 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
             </div>
 
             <div className="pt-4 border-t border-slate-200 space-y-4">
-              <h3 className="text-sm font-extrabold text-[#08142E]">
-                মূল পরিসংখ্যান (৪টি সংখ্যা)
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#08142E]">
+                  মূল পরিসংখ্যান ({toBengaliNumber(draft.metrics.length)}টি কার্ড)
+                </h3>
+                <button
+                  type="button"
+                  onClick={addMetric}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#08142E] hover:bg-[#132856] text-white text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>নতুন পরিসংখ্যান যোগ</span>
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {draft.metrics.slice(0, 4).map((m, idx) => (
+                {draft.metrics.map((m, idx) => (
                   <div
                     key={m.id || idx}
                     className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5"
                   >
-                    <div className="text-[11px] font-bold text-slate-500">
-                      পরিসংখ্যান #{toBengaliNumber(idx + 1)}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-500">
+                        পরিসংখ্যান #{toBengaliNumber(idx + 1)}
+                      </span>
+                      <ReorderControls
+                        index={idx}
+                        length={draft.metrics.length}
+                        onMoveUp={() => updateField('metrics', moveItem(draft.metrics, idx, -1))}
+                        onMoveDown={() => updateField('metrics', moveItem(draft.metrics, idx, 1))}
+                        onRemove={() => removeMetric(idx)}
+                      />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
@@ -600,15 +980,26 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
         )}
 
         {section === 'about' && (
-          <div className="space-y-5">
-            <div>
-              <label className={LABEL_CLASS}>আমাদের সম্পর্কে — শিরোনাম</label>
-              <input
-                type="text"
-                value={draft.aboutTitle}
-                onChange={(e) => updateField('aboutTitle', e.target.value)}
-                className={INPUT_CLASS}
-              />
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম (Eyebrow)</label>
+                <input
+                  type="text"
+                  value={draft.aboutEyebrow || ''}
+                  onChange={(e) => updateField('aboutEyebrow', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>আমাদের সম্পর্কে — প্রধান শিরোনাম</label>
+                <input
+                  type="text"
+                  value={draft.aboutTitle}
+                  onChange={(e) => updateField('aboutTitle', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
             </div>
             <div>
               <label className={LABEL_CLASS}>প্রধান পরিচিতি অনুচ্ছেদ</label>
@@ -680,12 +1071,94 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Management / MD Message */}
+            <div className="pt-5 border-t border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#08142E]">
+                  ব্যবস্থাপনা পরিচালকের বাণী / নেতৃত্বের বার্তা
+                </h3>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.showManagementSection)}
+                    onChange={(e) => updateField('showManagementSection', e.target.checked)}
+                    className="w-4 h-4 accent-[#08142E]"
+                  />
+                  <span>ওয়েবসাইটে দেখান</span>
+                </label>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.managementEyebrow || ''}
+                    onChange={(e) => updateField('managementEyebrow', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>সেকশন শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.managementTitle || ''}
+                    onChange={(e) => updateField('managementTitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>নাম</label>
+                  <input
+                    type="text"
+                    value={draft.managementLeaderName || ''}
+                    onChange={(e) => updateField('managementLeaderName', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>পদবি</label>
+                  <input
+                    type="text"
+                    value={draft.managementLeaderRole || ''}
+                    onChange={(e) => updateField('managementLeaderRole', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>বার্তা / বক্তব্য</label>
+                <textarea
+                  rows={4}
+                  value={draft.managementMessage || ''}
+                  onChange={(e) => updateField('managementMessage', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <ImageField
+                label="ব্যবস্থাপনা পরিচালক / প্রতিষ্ঠানের ছবি"
+                value={draft.managementImageUrl || ''}
+                onChange={(url) => updateField('managementImageUrl', url)}
+                maxWidth={900}
+                maxHeight={1000}
+                showToast={showToast}
+              />
+            </div>
           </div>
         )}
 
         {section === 'products' && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম</label>
+                <input
+                  type="text"
+                  value={draft.productsEyebrow || ''}
+                  onChange={(e) => updateField('productsEyebrow', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
               <div>
                 <label className={LABEL_CLASS}>পণ্য সেকশন শিরোনাম</label>
                 <input
@@ -696,11 +1169,32 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 />
               </div>
               <div>
+                <label className={LABEL_CLASS}>ফিল্টার “সবগুলো” লেখা</label>
+                <input
+                  type="text"
+                  value={draft.productsAllFilterLabel || ''}
+                  onChange={(e) => updateField('productsAllFilterLabel', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
                 <label className={LABEL_CLASS}>সেকশন সাবটাইটেল</label>
                 <input
                   type="text"
                   value={draft.productsSectionSubtitle}
                   onChange={(e) => updateField('productsSectionSubtitle', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>প্রতি কার্ডের বাটন লেখা</label>
+                <input
+                  type="text"
+                  value={draft.productQuoteButtonLabel || ''}
+                  onChange={(e) => updateField('productQuoteButtonLabel', e.target.value)}
                   className={INPUT_CLASS}
                 />
               </div>
@@ -730,14 +1224,13 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                     <span className="text-xs font-bold text-slate-600">
                       পণ্য #{toBengaliNumber(idx + 1)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => removeProduct(p.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>মুছুন</span>
-                    </button>
+                    <ReorderControls
+                      index={idx}
+                      length={draft.products.length}
+                      onMoveUp={() => updateField('products', moveItem(draft.products, idx, -1))}
+                      onMoveDown={() => updateField('products', moveItem(draft.products, idx, 1))}
+                      onRemove={() => removeProduct(p.id)}
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -806,12 +1299,113 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 </div>
               ))}
             </div>
+
+            {/* Photo Gallery Editor */}
+            <div className="pt-5 border-t border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#08142E]">
+                  কারখানা ও প্রোডাকশন ফটো গ্যালারি ({toBengaliNumber(galleryItems.length)}টি)
+                </h3>
+                <div className="flex items-center gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draft.showGallerySection)}
+                      onChange={(e) => updateField('showGallerySection', e.target.checked)}
+                      className="w-4 h-4 accent-[#08142E]"
+                    />
+                    <span>গ্যালারি দেখান</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={addGalleryItem}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#08142E] text-white text-xs font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>ছবি যোগ</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={LABEL_CLASS}>গ্যালারি শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.gallerySectionTitle || ''}
+                    onChange={(e) => updateField('gallerySectionTitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>গ্যালারি সাবটাইটেল</label>
+                  <input
+                    type="text"
+                    value={draft.gallerySectionSubtitle || ''}
+                    onChange={(e) => updateField('gallerySectionSubtitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {galleryItems.map((item, idx) => (
+                  <div key={item.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-600">
+                        ছবি #{toBengaliNumber(idx + 1)}
+                      </span>
+                      <ReorderControls
+                        index={idx}
+                        length={galleryItems.length}
+                        onMoveUp={() => updateField('galleryItems', moveItem(galleryItems, idx, -1))}
+                        onMoveDown={() => updateField('galleryItems', moveItem(galleryItems, idx, 1))}
+                        onRemove={() => removeGalleryItem(item.id)}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={item.title}
+                        onChange={(e) => updateGalleryItem(item.id, { title: e.target.value })}
+                        placeholder="ছবির শিরোনাম"
+                        className={INPUT_CLASS}
+                      />
+                      <input
+                        type="text"
+                        value={item.caption || ''}
+                        onChange={(e) => updateGalleryItem(item.id, { caption: e.target.value })}
+                        placeholder="সংক্ষিপ্ত ক্যাপশন (ঐচ্ছিক)"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <ImageField
+                      label="গ্যালারি ছবি"
+                      value={item.imageUrl}
+                      onChange={(url) => updateGalleryItem(item.id, { imageUrl: url })}
+                      maxWidth={1000}
+                      maxHeight={700}
+                      showToast={showToast}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
         {section === 'sustainability' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম</label>
+                <input
+                  type="text"
+                  value={draft.sustainabilityEyebrow || ''}
+                  onChange={(e) => updateField('sustainabilityEyebrow', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
               <div>
                 <label className={LABEL_CLASS}>কর্মপরিবেশ ও সক্ষমতা শিরোনাম</label>
                 <input
@@ -853,22 +1447,26 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   <span>নতুন পয়েন্ট</span>
                 </button>
               </div>
-              {draft.sustainabilityPoints.map((pt) => (
+              {draft.sustainabilityPoints.map((pt, idx) => (
                 <div key={pt.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <input
                       type="text"
                       value={pt.title}
                       onChange={(e) => updateSustainabilityPoint(pt.id, { title: e.target.value })}
                       className={INPUT_CLASS}
                     />
-                    <button
-                      type="button"
-                      onClick={() => removeSustainabilityPoint(pt.id)}
-                      className="p-2 rounded-lg text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <ReorderControls
+                      index={idx}
+                      length={draft.sustainabilityPoints.length}
+                      onMoveUp={() =>
+                        updateField('sustainabilityPoints', moveItem(draft.sustainabilityPoints, idx, -1))
+                      }
+                      onMoveDown={() =>
+                        updateField('sustainabilityPoints', moveItem(draft.sustainabilityPoints, idx, 1))
+                      }
+                      onRemove={() => removeSustainabilityPoint(pt.id)}
+                    />
                   </div>
                   <textarea
                     rows={2}
@@ -893,29 +1491,43 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 </button>
               </div>
 
-              <div>
-                <label className={LABEL_CLASS}>সেকশন শিরোনাম</label>
-                <input
-                  type="text"
-                  value={draft.certificationsSectionTitle}
-                  onChange={(e) => updateField('certificationsSectionTitle', e.target.value)}
-                  className={INPUT_CLASS}
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.certificationsEyebrow || ''}
+                    onChange={(e) => updateField('certificationsEyebrow', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>সেকশন শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.certificationsSectionTitle}
+                    onChange={(e) => updateField('certificationsSectionTitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
               </div>
 
               <div className="space-y-3">
-                {draft.certifications.map((cert) => (
+                {draft.certifications.map((cert, idx) => (
                   <div key={cert.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-600">সনদ / সদস্যপদ</span>
-                      <button
-                        type="button"
-                        onClick={() => removeCertification(cert.id)}
-                        className="text-xs font-semibold text-rose-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>মুছুন</span>
-                      </button>
+                      <span className="text-xs font-bold text-slate-600">সনদ #{toBengaliNumber(idx + 1)}</span>
+                      <ReorderControls
+                        index={idx}
+                        length={draft.certifications.length}
+                        onMoveUp={() =>
+                          updateField('certifications', moveItem(draft.certifications, idx, -1))
+                        }
+                        onMoveDown={() =>
+                          updateField('certifications', moveItem(draft.certifications, idx, 1))
+                        }
+                        onRemove={() => removeCertification(cert.id)}
+                      />
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                       <input
@@ -956,7 +1568,16 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
 
         {section === 'clients' && (
           <div className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম</label>
+                <input
+                  type="text"
+                  value={draft.clientsEyebrow || ''}
+                  onChange={(e) => updateField('clientsEyebrow', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
               <div>
                 <label className={LABEL_CLASS}>সেকশন শিরোনাম</label>
                 <input
@@ -997,9 +1618,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {draft.clients.map((c) => (
+                {draft.clients.map((c, idx) => (
                   <div key={c.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <input
                         type="text"
                         value={c.name}
@@ -1007,13 +1628,13 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                         placeholder="প্রতিষ্ঠানের নাম"
                         className={INPUT_CLASS}
                       />
-                      <button
-                        type="button"
-                        onClick={() => removeClient(c.id)}
-                        className="p-2 rounded-lg text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <ReorderControls
+                        index={idx}
+                        length={draft.clients.length}
+                        onMoveUp={() => updateField('clients', moveItem(draft.clients, idx, -1))}
+                        onMoveDown={() => updateField('clients', moveItem(draft.clients, idx, 1))}
+                        onRemove={() => removeClient(c.id)}
+                      />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -1039,8 +1660,17 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
         )}
 
         {section === 'contact' && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className={LABEL_CLASS}>উপরের ছোট শিরোনাম</label>
+                <input
+                  type="text"
+                  value={draft.contactEyebrow || ''}
+                  onChange={(e) => updateField('contactEyebrow', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
               <div>
                 <label className={LABEL_CLASS}>যোগাযোগ সেকশন শিরোনাম</label>
                 <input
@@ -1108,7 +1738,14 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
+              <div className="space-y-2">
+                <label className={LABEL_CLASS}>ফোন লেবেল</label>
+                <input
+                  type="text"
+                  value={draft.contactPhoneLabel || ''}
+                  onChange={(e) => updateField('contactPhoneLabel', e.target.value)}
+                  className={INPUT_CLASS}
+                />
                 <label className={LABEL_CLASS}>ফোন নম্বর</label>
                 <input
                   type="text"
@@ -1117,7 +1754,14 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   className={INPUT_CLASS}
                 />
               </div>
-              <div>
+              <div className="space-y-2">
+                <label className={LABEL_CLASS}>ইমেইল লেবেল</label>
+                <input
+                  type="text"
+                  value={draft.contactEmailLabel || ''}
+                  onChange={(e) => updateField('contactEmailLabel', e.target.value)}
+                  className={INPUT_CLASS}
+                />
                 <label className={LABEL_CLASS}>ইমেইল ঠিকানা</label>
                 <input
                   type="text"
@@ -1126,7 +1770,14 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   className={INPUT_CLASS}
                 />
               </div>
-              <div>
+              <div className="space-y-2">
+                <label className={LABEL_CLASS}>সময়সূচি লেবেল</label>
+                <input
+                  type="text"
+                  value={draft.businessHoursLabel || ''}
+                  onChange={(e) => updateField('businessHoursLabel', e.target.value)}
+                  className={INPUT_CLASS}
+                />
                 <label className={LABEL_CLASS}>অফিস সময়সূচি</label>
                 <input
                   type="text"
@@ -1137,18 +1788,25 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
                 <label className={LABEL_CLASS}>হোয়াটসঅ্যাপ নম্বর (ঐচ্ছিক)</label>
                 <input
                   type="text"
                   value={draft.whatsappNumber || ''}
                   onChange={(e) => updateField('whatsappNumber', e.target.value)}
-                  placeholder="যেমন: 88017xxxxxxxx"
+                  placeholder="88017xxxxxxxx"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  type="text"
+                  value={draft.whatsappButtonLabel || ''}
+                  onChange={(e) => updateField('whatsappButtonLabel', e.target.value)}
+                  placeholder="বাটন লেখা"
                   className={INPUT_CLASS}
                 />
               </div>
-              <div>
+              <div className="space-y-2">
                 <label className={LABEL_CLASS}>ফেসবুক পেজ লিংক (ঐচ্ছিক)</label>
                 <input
                   type="text"
@@ -1157,43 +1815,176 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   placeholder="https://facebook.com/..."
                   className={INPUT_CLASS}
                 />
+                <input
+                  type="text"
+                  value={draft.facebookButtonLabel || ''}
+                  onChange={(e) => updateField('facebookButtonLabel', e.target.value)}
+                  placeholder="বাটন লেখা"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className={LABEL_CLASS}>গুগল ম্যাপ লিংক (ঐচ্ছিক)</label>
+                <input
+                  type="text"
+                  value={draft.googleMapUrl || ''}
+                  onChange={(e) => updateField('googleMapUrl', e.target.value)}
+                  placeholder="https://maps.google.com/..."
+                  className={INPUT_CLASS}
+                />
+                <input
+                  type="text"
+                  value={draft.googleMapButtonLabel || ''}
+                  onChange={(e) => updateField('googleMapButtonLabel', e.target.value)}
+                  placeholder="বাটন লেখা"
+                  className={INPUT_CLASS}
+                />
               </div>
             </div>
 
-            <div>
-              <label className={LABEL_CLASS}>ফুটার কপিরাইট লেখা</label>
-              <input
-                type="text"
-                value={draft.footerNote}
-                onChange={(e) => updateField('footerNote', e.target.value)}
-                className={INPUT_CLASS}
-              />
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <h3 className="text-sm font-extrabold text-[#08142E]">বার্তা / কোটেশন ফর্মের লেখা</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>ফর্মের শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.inquiryFormTitle || ''}
+                    onChange={(e) => updateField('inquiryFormTitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>ফর্মের সাবটাইটেল</label>
+                  <input
+                    type="text"
+                    value={draft.inquiryFormSubtitle || ''}
+                    onChange={(e) => updateField('inquiryFormSubtitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>সাবমিট বাটন লেখা</label>
+                  <input
+                    type="text"
+                    value={draft.inquirySubmitLabel || ''}
+                    onChange={(e) => updateField('inquirySubmitLabel', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 space-y-2.5">
-              <h3 className="text-sm font-extrabold text-[#08142E]">
-                পাবলিক সাইটের ফুটারে কোন পোর্টাল লিংকগুলো দেখাবে?
-              </h3>
+            {/* Footer Controls */}
+            <div className="pt-4 border-t border-slate-200 space-y-4">
+              <h3 className="text-sm font-extrabold text-[#08142E]">ফুটার ও পোর্টাল লিংকসমূহ</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>দ্রুত লিংক কলাম শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.footerQuickLinksTitle || ''}
+                    onChange={(e) => updateField('footerQuickLinksTitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>পোর্টাল কলাম শিরোনাম</label>
+                  <input
+                    type="text"
+                    value={draft.footerPortalTitle || ''}
+                    onChange={(e) => updateField('footerPortalTitle', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>কপিরাইট লেখা (বাম)</label>
+                  <input
+                    type="text"
+                    value={draft.footerNote}
+                    onChange={(e) => updateField('footerNote', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>ফুটার ছোট লেখা (ডান)</label>
+                  <input
+                    type="text"
+                    value={draft.footerRightNote || ''}
+                    onChange={(e) => updateField('footerRightNote', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {[
-                  { key: 'showWorkerLoginLink' as const, label: 'শ্রমিক পোর্টাল লগইন (/worker)' },
-                  { key: 'showInvestorPortalLink' as const, label: 'ইনভেস্টর পোর্টাল লগইন (/investor)' },
-                  { key: 'showApplyLink' as const, label: 'অনলাইন নিয়োগ ফরম (/apply)' },
-                  { key: 'showUserAppLink' as const, label: 'বেতন ক্যালকুলেটর অ্যাপ (/user)' },
-                ].map((opt) => (
-                  <label
-                    key={opt.key}
-                    className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer text-xs font-semibold text-slate-800"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(draft[opt.key])}
-                      onChange={(e) => updateField(opt.key, e.target.checked)}
-                      className="w-4 h-4 accent-[#08142E]"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
+                  {
+                    toggleKey: 'showWorkerLoginLink' as const,
+                    labelKey: 'footerWorkerLabel' as const,
+                    title: 'শ্রমিক পোর্টাল লগইন (/worker)',
+                  },
+                  {
+                    toggleKey: 'showInvestorPortalLink' as const,
+                    labelKey: 'footerInvestorLabel' as const,
+                    title: 'ইনভেস্টর পোর্টাল লগইন (/investor)',
+                  },
+                  {
+                    toggleKey: 'showApplyLink' as const,
+                    labelKey: 'footerApplyLabel' as const,
+                    title: 'অনলাইন নিয়োগ ফরম (/apply)',
+                  },
+                  {
+                    toggleKey: 'showUserAppLink' as const,
+                    labelKey: 'footerUserAppLabel' as const,
+                    title: 'বেতন ক্যালকুলেটর অ্যাপ (/user)',
+                  },
+                  {
+                    toggleKey: 'showInstallAppLink' as const,
+                    labelKey: 'footerInstallLabel' as const,
+                    title: 'ওয়েব অ্যাপ ইনস্টল লিংক',
+                  },
+                ].map((opt) => {
+                  const checked =
+                    opt.toggleKey === 'showInstallAppLink'
+                      ? draft.showInstallAppLink !== false
+                      : Boolean(draft[opt.toggleKey]);
+                  return (
+                    <div
+                      key={opt.toggleKey}
+                      className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2"
+                    >
+                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => updateField(opt.toggleKey, e.target.checked)}
+                          className="w-4 h-4 accent-[#08142E]"
+                        />
+                        <span>{opt.title}</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={(draft[opt.labelKey] as string) || ''}
+                        onChange={(e) => updateField(opt.labelKey, e.target.value)}
+                        placeholder="লিংকের লেখা"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  );
+                })}
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+                  <div className="text-xs font-bold text-slate-800">
+                    অ্যাডমিন লগইন লিংক (ফুটার)
+                  </div>
+                  <input
+                    type="text"
+                    value={draft.footerAdminLoginLabel || ''}
+                    onChange={(e) => updateField('footerAdminLoginLabel', e.target.value)}
+                    placeholder="ফুটারে অ্যাডমিন লগইন লেখা"
+                    className={INPUT_CLASS}
+                  />
+                </div>
               </div>
             </div>
           </div>

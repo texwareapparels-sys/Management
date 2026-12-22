@@ -1,4 +1,4 @@
-import { WebsiteContentSettings } from '../types';
+import { WebsiteContentSettings, WebsiteThemePreset } from '../types';
 
 export const WEBSITE_IMAGE_PRESETS = [
   { label: 'ফ্যাক্টরি প্রোডাকশন ফ্লোর (হিরো)', url: '/images/site/hero-factory.jpg' },
@@ -9,18 +9,132 @@ export const WEBSITE_IMAGE_PRESETS = [
   { label: 'কোয়ালিটি ও কর্মপরিবেশ ফ্লোর', url: '/images/site/sustainability-floor.jpg' },
 ];
 
+export const WEBSITE_THEME_PRESETS: Record<
+  WebsiteThemePreset,
+  {
+    label: string;
+    primaryBg: string;
+    primaryHover: string;
+    accentBg: string;
+    accentHover: string;
+    accentText: string;
+    eyebrowDark: string;
+    scrimFrom: string;
+    scrimVia: string;
+    scrimTo: string;
+    borderDark: string;
+    swatch: string;
+  }
+> = {
+  navy: {
+    label: 'ডিপ নেভি (কর্পোরেট)',
+    primaryBg: 'bg-[#08142E]',
+    primaryHover: 'hover:bg-[#132856]',
+    accentBg: 'bg-[#1D4ED8]',
+    accentHover: 'hover:bg-blue-600',
+    accentText: 'text-blue-700',
+    eyebrowDark: 'text-sky-300',
+    scrimFrom: 'from-[#08142E]/95',
+    scrimVia: 'via-[#08142E]/82',
+    scrimTo: 'to-[#08142E]/45',
+    borderDark: 'border-[#162752]',
+    swatch: '#08142E',
+  },
+  teal: {
+    label: 'ডিপ টিল (মডার্ন টেক্সটাইল)',
+    primaryBg: 'bg-[#0A2E36]',
+    primaryHover: 'hover:bg-[#11444F]',
+    accentBg: 'bg-[#0F766E]',
+    accentHover: 'hover:bg-teal-600',
+    accentText: 'text-teal-700',
+    eyebrowDark: 'text-teal-300',
+    scrimFrom: 'from-[#0A2E36]/95',
+    scrimVia: 'via-[#0A2E36]/82',
+    scrimTo: 'to-[#0A2E36]/45',
+    borderDark: 'border-[#154854]',
+    swatch: '#0F766E',
+  },
+  slate: {
+    label: 'চারকোল স্লেট (ইন্ডাস্ট্রিয়াল)',
+    primaryBg: 'bg-[#0F172A]',
+    primaryHover: 'hover:bg-[#1E293B]',
+    accentBg: 'bg-[#334155]',
+    accentHover: 'hover:bg-slate-600',
+    accentText: 'text-slate-700',
+    eyebrowDark: 'text-slate-300',
+    scrimFrom: 'from-[#0F172A]/95',
+    scrimVia: 'via-[#0F172A]/82',
+    scrimTo: 'to-[#0F172A]/45',
+    borderDark: 'border-[#1E293B]',
+    swatch: '#1E293B',
+  },
+  emerald: {
+    label: 'ফরেস্ট গ্রিন (ইকো-গার্মেন্টস)',
+    primaryBg: 'bg-[#062C22]',
+    primaryHover: 'hover:bg-[#0D4536]',
+    accentBg: 'bg-[#047857]',
+    accentHover: 'hover:bg-emerald-600',
+    accentText: 'text-emerald-700',
+    eyebrowDark: 'text-emerald-300',
+    scrimFrom: 'from-[#062C22]/95',
+    scrimVia: 'via-[#062C22]/82',
+    scrimTo: 'to-[#062C22]/45',
+    borderDark: 'border-[#0F4C3C]',
+    swatch: '#047857',
+  },
+};
+
 export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   brandName: 'টেক্স ওয়ার অ্যাপারেলস',
   brandSubtitle: 'রপ্তানিমুখী তৈরি পোশাক ও এক্সেসরিজ উৎপাদন প্রতিষ্ঠান',
   logoUrl: '/logo.png',
   establishedYear: '২০২২',
+  siteTitle: 'টেক্স ওয়ার অ্যাপারেলস — তৈরি পোশাক ও গার্মেন্টস উৎপাদন প্রতিষ্ঠান',
+  siteDescription:
+    'আধুনিক প্রোডাকশন লাইন, কঠোর মান নিয়ন্ত্রণ এবং সময়নিষ্ঠ ডেলিভারির মাধ্যমে আমরা দেশি ও আন্তর্জাতিক ক্রেতাদের জন্য নির্ভরযোগ্য পোশাক ও প্যাকেজিং সমাধান প্রদান করি।',
+  themePreset: 'navy',
+
+  // Top Announcement Bar
+  showAnnouncementBar: false,
+  announcementText: '',
+  announcementLinkLabel: 'বিস্তারিত দেখুন',
+  announcementLinkUrl: '#contact',
+
+  // Header Navigation
+  navAboutLabel: 'আমাদের সম্পর্কে',
+  navProductsLabel: 'পণ্য ও সেবা',
+  navSustainabilityLabel: 'সক্ষমতা',
+  navGalleryLabel: 'গ্যালারি',
+  navContactLabel: 'যোগাযোগ',
+  adminLoginButtonLabel: 'অ্যাডমিন লগইন',
+  showAdminLoginButton: true,
+
+  // Section Visibility
+  showHeroSection: true,
+  showMetricsSection: true,
+  showAboutSection: true,
+  showManagementSection: false,
+  showProductsSection: true,
+  showGallerySection: false,
+  showSustainabilitySection: true,
+  showCertificationsSection: true,
+  showClientsSection: true,
+  showContactSection: true,
+  showInquiryForm: true,
+  showInstallAppLink: true,
+
+  // Hero
   heroEyebrow: 'টেক্স ওয়ার অ্যাপারেলস · বাংলাদেশ',
   heroTitle: 'মানসম্মত তৈরি পোশাক ও গার্মেন্টস উৎপাদনে আপনার বিশ্বস্ত অংশীদার',
   heroSubtitle:
     'আধুনিক প্রোডাকশন লাইন, কঠোর মান নিয়ন্ত্রণ এবং সময়নিষ্ঠ ডেলিভারির মাধ্যমে আমরা দেশি ও আন্তর্জাতিক ক্রেতাদের জন্য নির্ভরযোগ্য পোশাক ও প্যাকেজিং সমাধান প্রদান করি। এই ড্যাশবোর্ডের সকল তথ্য অ্যাডমিন প্যানেল থেকে যেকোনো সময় পরিবর্তন করা যাবে।',
   heroPrimaryCta: 'পণ্য ও অর্ডার তথ্য জানুন',
+  heroPrimaryCtaTarget: '#contact',
   heroSecondaryCta: 'অনলাইন নিয়োগ আবেদন',
+  heroSecondaryCtaTarget: '/apply',
   heroImageUrl: '/images/site/hero-factory.jpg',
+
+  // Metrics
   metrics: [
     {
       id: 'm1',
@@ -47,6 +161,9 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
       sublabel: 'অর্ডার ডেলিভারি হার',
     },
   ],
+
+  // About
+  aboutEyebrow: 'প্রতিষ্ঠান পরিচিতি',
   aboutTitle: 'আমাদের প্রতিষ্ঠান সম্পর্কে',
   aboutDescription:
     'টেক্স ওয়ার অ্যাপারেলস একটি আধুনিক ও কমপ্লায়েন্স-বান্ধব পোশাক প্রস্তুতকারক প্রতিষ্ঠান। আমরা নিটওয়্যার, ওভেন, ডেনিম এবং সংশ্লিষ্ট গার্মেন্টস এক্সেসরিজ ও প্যাকেজিং উৎপাদনে সর্বোচ্চ মান ও পেশাদারিত্ব বজায় রাখি।',
@@ -59,9 +176,25 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   visionTitle: 'আমাদের ভবিষ্যৎ পরিকল্পনা (Vision)',
   visionText:
     'আধুনিক প্রযুক্তি, টেকসই উৎপাদন এবং দক্ষ মানবসম্পদ উন্নয়নের মাধ্যমে দেশের পোশাক খাতে একটি আস্থাভাজন ব্র্যান্ড হিসেবে এগিয়ে যাওয়া।',
+
+  // Management Message
+  managementEyebrow: 'পরিচালনা পর্ষদের বাণী',
+  managementTitle: 'ব্যবস্থাপনা পরিচালকের বার্তা',
+  managementLeaderName: 'অ্যাডমিন থেকে নাম যোগ করুন',
+  managementLeaderRole: 'ব্যবস্থাপনা পরিচালক',
+  managementMessage:
+    'আমাদের মূল লক্ষ্য গুণগত মান, সময়নিষ্ঠতা এবং শ্রমিকদের নিরাপদ কর্মপরিবেশ নিশ্চিত করা। আপনার প্রতিষ্ঠানের নিজস্ব বার্তা এখানে অ্যাডমিন প্যানেল থেকে যুক্ত করুন।',
+  managementImageUrl: '/images/site/about-facility.jpg',
+
+  // Products
+  productsEyebrow: 'পণ্য ও উৎপাদন বিভাগ',
   productsSectionTitle: 'আমাদের পণ্য ও উৎপাদন বিভাগ',
   productsSectionSubtitle:
     'ক্রেতার চাহিদা অনুযায়ী কাস্টম ডিজাইন, ফেব্রিক নির্বাচন, মান পরীক্ষা ও নিরাপদ প্যাকেজিং। অ্যাডমিন প্যানেল থেকে নতুন পণ্য যোগ বা সম্পাদনা করুন।',
+  productsAllFilterLabel: 'সবগুলো',
+  productQuoteButtonLabel: 'কোটেশন ও তথ্য চান',
+  productsEmptyText:
+    'এই বিভাগে এখনো কোনো পণ্য যুক্ত করা হয়নি। অ্যাডমিন প্যানেল থেকে নতুন পণ্য যোগ করুন।',
   products: [
     {
       id: 'p1',
@@ -94,6 +227,35 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
       leadTime: 'অর্ডার অনুযায়ী',
     },
   ],
+
+  // Gallery
+  galleryEyebrow: 'ফটো গ্যালারি',
+  gallerySectionTitle: 'কারখানা ও উৎপাদন পরিবেশের ঝলক',
+  gallerySectionSubtitle:
+    'আমাদের প্রোডাকশন ফ্লোর, মান নিয়ন্ত্রণ ব্যবস্থা ও প্যাকিং ইউনিটের ছবি অ্যাডমিন প্যানেল থেকে যুক্ত করুন।',
+  galleryItems: [
+    {
+      id: 'g1',
+      title: 'প্রোডাকশন ফ্লোর',
+      caption: 'আধুনিক সুইং লাইন ও সুশৃঙ্খল কর্মপরিবেশ',
+      imageUrl: '/images/site/hero-factory.jpg',
+    },
+    {
+      id: 'g2',
+      title: 'কোয়ালিটি ও ফিনিশিং',
+      caption: 'প্রতিটি ধাপে নিখুঁত মান পরীক্ষা ও প্যাকিং',
+      imageUrl: '/images/site/sustainability-floor.jpg',
+    },
+    {
+      id: 'g3',
+      title: 'প্যাকেজিং ও ট্রিমস',
+      caption: 'এক্সপোর্ট মানের কার্টন ও গার্মেন্টস এক্সেসরিজ',
+      imageUrl: '/images/site/product-packaging.jpg',
+    },
+  ],
+
+  // Sustainability
+  sustainabilityEyebrow: 'কর্মপরিবেশ ও গুণগত মান',
   sustainabilityTitle: 'টেকসই উৎপাদন ও নিরাপদ কর্মপরিবেশ',
   sustainabilitySubtitle:
     'আমরা শ্রমিকদের নিরাপত্তা, স্বাস্থ্যবিধি, সময়মতো বেতন ও নৈতিক উৎপাদন ব্যবস্থাকে সর্বোচ্চ অগ্রাধিকার দিই।',
@@ -124,6 +286,9 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
         'বর্জ্য ব্যবস্থাপনা, বিদ্যুৎ সাশ্রয়ী যন্ত্রপাতি ও পুনর্ব্যবহারযোগ্য প্যাকেজিং উপকরণে অগ্রাধিকার।',
     },
   ],
+
+  // Certifications
+  certificationsEyebrow: 'কমপ্লায়েন্স ও মানদণ্ড',
   certificationsSectionTitle: 'কমপ্লায়েন্স, সদস্যপদ ও সনদসমূহ',
   certifications: [
     {
@@ -148,10 +313,16 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
       description: 'সংশ্লিষ্ট শিল্প সমিতি বা রপ্তানিকারক সংস্থার সদস্য নম্বর যুক্ত করুন।',
     },
   ],
+
+  // Clients
+  clientsEyebrow: 'বাণিজ্যিক অংশীদার',
   clientsSectionTitle: 'আমাদের ক্রেতা ও সহযোগী প্রতিষ্ঠানসমূহ',
   clientsSectionSubtitle:
     'দেশি ও আন্তর্জাতিক যেসকল বায়ার বা প্রতিষ্ঠানের সাথে আপনি কাজ করেন তাদের নাম অ্যাডমিন প্যানেল থেকে যুক্ত করুন।',
   clients: [],
+
+  // Contact & Inquiry
+  contactEyebrow: 'যোগাযোগ',
   contactSectionTitle: 'যোগাযোগ ও অর্ডার অনুসন্ধান',
   contactSectionSubtitle:
     'ব্যবসায়িক আলোচনা, পণ্যের কোটেশন, স্যাম্পল বা যেকোনো তথ্যের জন্য সরাসরি নিচের ফর্ম পূরণ করুন অথবা আমাদের ঠিকানায় যোগাযোগ করুন।',
@@ -159,13 +330,34 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   headOfficeAddress: 'অ্যাডমিন প্যানেল থেকে প্রধান কার্যালয়ের ঠিকানা যোগ করুন',
   factoryAddressTitle: 'কারখানা ও উৎপাদন ইউনিট',
   factoryAddress: 'অ্যাডমিন প্যানেল থেকে কারখানার পূর্ণাঙ্গ ঠিকানা যোগ করুন',
+  contactPhoneLabel: 'ফোন নম্বর',
   contactPhone: 'অ্যাডমিন থেকে ফোন নম্বর যোগ করুন',
+  contactEmailLabel: 'ইমেইল',
   contactEmail: 'অ্যাডমিন থেকে ইমেইল যোগ করুন',
+  businessHoursLabel: 'অফিস ও কারখানার সময়সূচি',
   businessHours: 'শনিবার – বৃহস্পতিবার, সকাল ৮:০০ – বিকেল ৫:০০',
   websiteDomain: 'https://texwareofficial.store',
   whatsappNumber: '',
+  whatsappButtonLabel: 'হোয়াটসঅ্যাপে যোগাযোগ',
   facebookUrl: '',
+  facebookButtonLabel: 'ফেসবুক পেজ',
+  googleMapUrl: '',
+  googleMapButtonLabel: 'গুগল ম্যাপে দেখুন',
+  inquiryFormTitle: 'সরাসরি বার্তা বা কোটেশন পাঠান',
+  inquiryFormSubtitle: 'আপনার পাঠানো বার্তা সরাসরি অ্যাডমিন ড্যাশবোর্ডের ইনবক্সে জমা হবে।',
+  inquirySubmitLabel: 'বার্তা পাঠান',
+
+  // Footer
+  footerQuickLinksTitle: 'দ্রুত লিংক',
+  footerPortalTitle: 'পোর্টাল ও সিস্টেম প্রবেশ',
+  footerAdminLoginLabel: 'অ্যাডমিন লগইন (ম্যানেজমেন্ট ও বেতন)',
+  footerWorkerLabel: 'শ্রমিক পোর্টাল লগইন',
+  footerInvestorLabel: 'ইনভেস্টর পোর্টাল লগইন',
+  footerApplyLabel: 'অনলাইন চাকরির আবেদন ফরম',
+  footerUserAppLabel: 'বেতন ক্যালকুলেটর অ্যাপ',
+  footerInstallLabel: 'ফোনে ওয়েব অ্যাপ ইনস্টল করুন',
   footerNote: '© টেক্স ওয়ার অ্যাপারেলস — সর্বস্বত্ব সংরক্ষিত।',
+  footerRightNote: 'সকল তথ্য অ্যাডমিন প্যানেল থেকে পরিচালিত',
   showWorkerLoginLink: true,
   showInvestorPortalLink: true,
   showApplyLink: true,

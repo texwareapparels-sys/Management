@@ -478,18 +478,69 @@ export interface WebsiteClientItem {
   sector?: string;
 }
 
+export interface WebsiteGalleryItem {
+  id: string;
+  title: string;
+  caption?: string;
+  imageUrl: string;
+}
+
+export type WebsiteThemePreset = 'navy' | 'teal' | 'slate' | 'emerald';
+
 export interface WebsiteContentSettings {
+  // General & SEO
   brandName: string;
   brandSubtitle: string;
   logoUrl: string;
   establishedYear: string;
+  siteTitle?: string;
+  siteDescription?: string;
+  themePreset?: WebsiteThemePreset;
+
+  // Top Announcement Bar
+  showAnnouncementBar?: boolean;
+  announcementText?: string;
+  announcementLinkLabel?: string;
+  announcementLinkUrl?: string;
+
+  // Header Navigation Labels
+  navAboutLabel?: string;
+  navProductsLabel?: string;
+  navSustainabilityLabel?: string;
+  navGalleryLabel?: string;
+  navContactLabel?: string;
+  adminLoginButtonLabel?: string;
+  showAdminLoginButton?: boolean;
+
+  // Section Visibility Toggles
+  showHeroSection?: boolean;
+  showMetricsSection?: boolean;
+  showAboutSection?: boolean;
+  showManagementSection?: boolean;
+  showProductsSection?: boolean;
+  showGallerySection?: boolean;
+  showSustainabilitySection?: boolean;
+  showCertificationsSection?: boolean;
+  showClientsSection?: boolean;
+  showContactSection?: boolean;
+  showInquiryForm?: boolean;
+  showInstallAppLink?: boolean;
+
+  // Hero
   heroEyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
   heroPrimaryCta: string;
+  heroPrimaryCtaTarget?: string;
   heroSecondaryCta: string;
+  heroSecondaryCtaTarget?: string;
   heroImageUrl: string;
+
+  // Metrics
   metrics: WebsiteMetricItem[];
+
+  // About / Mission / Vision
+  aboutEyebrow?: string;
   aboutTitle: string;
   aboutDescription: string;
   aboutSecondaryDescription?: string;
@@ -498,31 +549,84 @@ export interface WebsiteContentSettings {
   missionText: string;
   visionTitle: string;
   visionText: string;
+
+  // Management / Leadership Message
+  managementEyebrow?: string;
+  managementTitle?: string;
+  managementLeaderName?: string;
+  managementLeaderRole?: string;
+  managementMessage?: string;
+  managementImageUrl?: string;
+
+  // Products
+  productsEyebrow?: string;
   productsSectionTitle: string;
   productsSectionSubtitle: string;
+  productsAllFilterLabel?: string;
+  productQuoteButtonLabel?: string;
+  productsEmptyText?: string;
   products: WebsiteProductItem[];
+
+  // Factory Photo Gallery
+  galleryEyebrow?: string;
+  gallerySectionTitle?: string;
+  gallerySectionSubtitle?: string;
+  galleryItems?: WebsiteGalleryItem[];
+
+  // Sustainability & Capabilities
+  sustainabilityEyebrow?: string;
   sustainabilityTitle: string;
   sustainabilitySubtitle: string;
   sustainabilityImageUrl: string;
   sustainabilityPoints: WebsiteCapabilityItem[];
+
+  // Certifications
+  certificationsEyebrow?: string;
   certificationsSectionTitle: string;
   certifications: WebsiteCertificationItem[];
+
+  // Clients
+  clientsEyebrow?: string;
   clientsSectionTitle: string;
   clientsSectionSubtitle: string;
   clients: WebsiteClientItem[];
+
+  // Contact & Inquiry
+  contactEyebrow?: string;
   contactSectionTitle: string;
   contactSectionSubtitle: string;
   headOfficeTitle: string;
   headOfficeAddress: string;
   factoryAddressTitle: string;
   factoryAddress: string;
+  contactPhoneLabel?: string;
   contactPhone: string;
+  contactEmailLabel?: string;
   contactEmail: string;
+  businessHoursLabel?: string;
   businessHours: string;
   websiteDomain: string;
   whatsappNumber?: string;
+  whatsappButtonLabel?: string;
   facebookUrl?: string;
+  facebookButtonLabel?: string;
+  googleMapUrl?: string;
+  googleMapButtonLabel?: string;
+  inquiryFormTitle?: string;
+  inquiryFormSubtitle?: string;
+  inquirySubmitLabel?: string;
+
+  // Footer
+  footerQuickLinksTitle?: string;
+  footerPortalTitle?: string;
+  footerAdminLoginLabel?: string;
+  footerWorkerLabel?: string;
+  footerInvestorLabel?: string;
+  footerApplyLabel?: string;
+  footerUserAppLabel?: string;
+  footerInstallLabel?: string;
   footerNote: string;
+  footerRightNote?: string;
   showWorkerLoginLink: boolean;
   showInvestorPortalLink: boolean;
   showApplyLink: boolean;

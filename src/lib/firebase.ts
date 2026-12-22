@@ -3707,6 +3707,65 @@ function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undef
       ? raw.certifications
       : DEFAULT_WEBSITE_CONTENT.certifications,
     clients: Array.isArray(raw.clients) ? raw.clients : DEFAULT_WEBSITE_CONTENT.clients,
+    galleryItems: Array.isArray(raw.galleryItems)
+      ? raw.galleryItems
+      : DEFAULT_WEBSITE_CONTENT.galleryItems,
+    showAnnouncementBar:
+      typeof raw.showAnnouncementBar === 'boolean'
+        ? raw.showAnnouncementBar
+        : DEFAULT_WEBSITE_CONTENT.showAnnouncementBar,
+    showAdminLoginButton:
+      typeof raw.showAdminLoginButton === 'boolean'
+        ? raw.showAdminLoginButton
+        : DEFAULT_WEBSITE_CONTENT.showAdminLoginButton,
+    showHeroSection:
+      typeof raw.showHeroSection === 'boolean'
+        ? raw.showHeroSection
+        : DEFAULT_WEBSITE_CONTENT.showHeroSection,
+    showMetricsSection:
+      typeof raw.showMetricsSection === 'boolean'
+        ? raw.showMetricsSection
+        : DEFAULT_WEBSITE_CONTENT.showMetricsSection,
+    showAboutSection:
+      typeof raw.showAboutSection === 'boolean'
+        ? raw.showAboutSection
+        : DEFAULT_WEBSITE_CONTENT.showAboutSection,
+    showManagementSection:
+      typeof raw.showManagementSection === 'boolean'
+        ? raw.showManagementSection
+        : DEFAULT_WEBSITE_CONTENT.showManagementSection,
+    showProductsSection:
+      typeof raw.showProductsSection === 'boolean'
+        ? raw.showProductsSection
+        : DEFAULT_WEBSITE_CONTENT.showProductsSection,
+    showGallerySection:
+      typeof raw.showGallerySection === 'boolean'
+        ? raw.showGallerySection
+        : DEFAULT_WEBSITE_CONTENT.showGallerySection,
+    showSustainabilitySection:
+      typeof raw.showSustainabilitySection === 'boolean'
+        ? raw.showSustainabilitySection
+        : DEFAULT_WEBSITE_CONTENT.showSustainabilitySection,
+    showCertificationsSection:
+      typeof raw.showCertificationsSection === 'boolean'
+        ? raw.showCertificationsSection
+        : DEFAULT_WEBSITE_CONTENT.showCertificationsSection,
+    showClientsSection:
+      typeof raw.showClientsSection === 'boolean'
+        ? raw.showClientsSection
+        : DEFAULT_WEBSITE_CONTENT.showClientsSection,
+    showContactSection:
+      typeof raw.showContactSection === 'boolean'
+        ? raw.showContactSection
+        : DEFAULT_WEBSITE_CONTENT.showContactSection,
+    showInquiryForm:
+      typeof raw.showInquiryForm === 'boolean'
+        ? raw.showInquiryForm
+        : DEFAULT_WEBSITE_CONTENT.showInquiryForm,
+    showInstallAppLink:
+      typeof raw.showInstallAppLink === 'boolean'
+        ? raw.showInstallAppLink
+        : DEFAULT_WEBSITE_CONTENT.showInstallAppLink,
     showWorkerLoginLink:
       typeof raw.showWorkerLoginLink === 'boolean'
         ? raw.showWorkerLoginLink
