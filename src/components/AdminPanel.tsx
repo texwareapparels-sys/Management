@@ -122,6 +122,7 @@ interface AdminPanelProps {
   initialTab?: AdminTab;
   onTabChange?: (tab: AdminTab) => void;
   onBack?: () => void;
+  onOpenMembersModal?: () => void;
 }
 
 const BENGALI_MONTHS = [
@@ -139,6 +140,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   initialTab,
   onTabChange,
   onBack,
+  onOpenMembersModal,
 }) => {
   // Auth & Cloud Security state
   const globalAdminSessionActive = useAdminSessionActive();
@@ -2745,6 +2747,19 @@ NID: ${emp.nid || '—'}
               </span>
             )}
           </button>
+
+          {/* সদস্য+ (ওয়েবসাইট সদস্য যোগ ও বাদ) */}
+          {onOpenMembersModal && (
+            <button
+              type="button"
+              id="btnAdminAddMember"
+              onClick={onOpenMembersModal}
+              className="py-2 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-[11.5px] whitespace-nowrap shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+            >
+              <UserPlus className="w-3.5 h-3.5 shrink-0" />
+              <span>সদস্য+</span>
+            </button>
+          )}
         </div>
       </div>
 

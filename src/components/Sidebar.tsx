@@ -36,6 +36,7 @@ interface SidebarProps {
   newQuotationsCount?: number;
   activeWorkersCount: number;
   onOpenInstallModal: () => void;
+  onOpenMembersModal?: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -62,6 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   newQuotationsCount = 0,
   activeWorkersCount,
   onOpenInstallModal,
+  onOpenMembersModal,
   mobileOpen,
   onCloseMobile,
 }) => {
@@ -89,6 +91,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: Inbox,
           badge: newQuotationsCount > 0 ? newQuotationsCount : undefined,
         },
+        ...(onOpenMembersModal
+          ? [
+              {
+                id: 'btnSidebarAddMember',
+                label: 'সদস্য+',
+                icon: UserPlus,
+                onClick: onOpenMembersModal,
+              } as NavItem,
+            ]
+          : []),
       ],
     },
     {

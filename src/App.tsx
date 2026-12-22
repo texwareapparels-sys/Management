@@ -25,6 +25,7 @@ import { AdminLoginGate } from './components/AdminLoginGate';
 import { PublicCorporateSite } from './components/PublicCorporateSite';
 import { WebsiteAdminTab } from './components/WebsiteAdminTab';
 import { QuotationMessagesAdminTab } from './components/QuotationMessagesAdminTab';
+import { TeamMembersQuickModal } from './components/TeamMembersQuickModal';
 import { Toast } from './components/Toast';
 import { useAdminSessionActive, clearAdminSession } from './lib/adminSession';
 
@@ -216,6 +217,7 @@ export default function App() {
   const [suspensionNoticeEmp, setSuspensionNoticeEmp] = useState<Employee | null>(null);
   const [terminationNoticeEmp, setTerminationNoticeEmp] = useState<Employee | null>(null);
   const [showInstallModal, setShowInstallModal] = useState<boolean>(initialRoute.installModal);
+  const [showMembersModal, setShowMembersModal] = useState<boolean>(false);
   const [isStandaloneUserApp, setIsStandaloneUserApp] = useState<boolean>(initialRoute.isStandaloneUserApp);
   const [showAdminLoginView, setShowAdminLoginView] = useState<boolean>(initialRoute.explicitLoginRoute);
   const [previewPublicSite, setPreviewPublicSite] = useState<boolean>(false);
@@ -525,6 +527,7 @@ export default function App() {
           newQuotationsCount={newQuotationsCount}
           onNavigate={handleTabChange}
           onOpenInstallModal={() => setShowInstallModal(true)}
+          onOpenMembersModal={() => setShowMembersModal(true)}
         />
       );
     }
@@ -569,6 +572,7 @@ export default function App() {
         onOpenTerminationNotice={(emp) => setTerminationNoticeEmp(emp)}
         showToast={showToast}
         onBack={handleGoBack}
+        onOpenMembersModal={() => setShowMembersModal(true)}
         initialTab={
           currentTab === 'admin'
             ? 'list'
@@ -730,6 +734,7 @@ export default function App() {
             newQuotationsCount={newQuotationsCount}
             activeWorkersCount={activeEmployees.length}
             onOpenInstallModal={() => setShowInstallModal(true)}
+            onOpenMembersModal={() => setShowMembersModal(true)}
             mobileOpen={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
           />
@@ -823,6 +828,13 @@ export default function App() {
             ? 'user'
             : 'admin'
         }
+      />
+
+      {/* Quick Website Team Members Manager (সদস্য+) */}
+      <TeamMembersQuickModal
+        isOpen={showMembersModal}
+        onClose={() => setShowMembersModal(false)}
+        showToast={showToast}
       />
 
       {/* Global Toast */}

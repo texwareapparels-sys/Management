@@ -85,6 +85,7 @@ interface CommandDashboardProps {
   newQuotationsCount?: number;
   onNavigate: (tab: AppMode) => void;
   onOpenInstallModal: () => void;
+  onOpenMembersModal?: () => void;
 }
 
 interface ModuleTile {
@@ -144,6 +145,7 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
   newQuotationsCount = 0,
   onNavigate,
   onOpenInstallModal,
+  onOpenMembersModal,
 }) => {
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
   const [salaryRecords, setSalaryRecords] = useState<SalaryDisbursementRecord[]>([]);
@@ -435,6 +437,16 @@ export const CommandDashboard: React.FC<CommandDashboardProps> = ({
       icon: Inbox,
       tab: 'quotations',
     },
+    ...(onOpenMembersModal
+      ? [
+          {
+            title: 'সদস্য+',
+            subtitle: 'পদবী ও ছবি যোগ',
+            icon: UserPlus,
+            action: onOpenMembersModal,
+          } as ModuleTile,
+        ]
+      : []),
     { title: 'অ্যাপ ইনস্টল', subtitle: 'PWA ডাউনলোড', icon: Smartphone, action: onOpenInstallModal },
     { title: 'Telegram Bot', subtitle: 'বট এলার্ট', icon: Send, tab: 'telegram' },
     { title: 'Auto SMS', subtitle: 'SMS গেটওয়ে', icon: MessageSquare, tab: 'sms' },
