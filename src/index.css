@@ -73,6 +73,12 @@
   );
 }
 
+.tw-capture-blur {
+  filter: blur(22px) brightness(0.12);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 @media print {
   /* Default: hide everything by default */
   html, body {

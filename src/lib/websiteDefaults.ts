@@ -140,13 +140,14 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   showInquiryForm: true,
   showInstallAppLink: true,
 
-  // Content & Image Protection (Anti-Download)
+  // Content & Image Protection (Anti-Download & Anti-Screenshot)
   protectContent: true,
+  blockScreenshots: true,
   blockPrint: true,
   showImageWatermark: false,
   imageWatermarkText: '© texwareofficial.store',
   showProtectionNotice: true,
-  protectionNoticeText: 'এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — ডাউনলোড বা কপি করা নিষিদ্ধ।',
+  protectionNoticeText: 'এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — স্ক্রিনশট, ডাউনলোড বা কপি করা নিষিদ্ধ।',
 
   // Standalone Image Visibility
   showLogo: true,

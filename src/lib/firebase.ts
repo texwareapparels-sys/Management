@@ -3806,6 +3806,10 @@ function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undef
       typeof raw.protectContent === 'boolean'
         ? raw.protectContent
         : DEFAULT_WEBSITE_CONTENT.protectContent,
+    blockScreenshots:
+      typeof raw.blockScreenshots === 'boolean'
+        ? raw.blockScreenshots
+        : DEFAULT_WEBSITE_CONTENT.blockScreenshots,
     blockPrint:
       typeof raw.blockPrint === 'boolean'
         ? raw.blockPrint

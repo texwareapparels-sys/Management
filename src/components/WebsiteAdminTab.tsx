@@ -785,6 +785,23 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   </span>
                 </label>
 
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.blockScreenshots !== false}
+                    onChange={(e) => updateField('blockScreenshots', e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-[#08142E] shrink-0"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-900">
+                      স্ক্রিনশট প্রতিরোধ ও প্রাইভেসি শিল্ড চালু রাখুন
+                    </span>
+                    <span className="block text-[11px] text-slate-600 mt-0.5">
+                      PrintScreen/ক্যাপচার শর্টকাট ব্লক, ক্লিপবোর্ড ক্লিয়ার, ৩-আঙুলের সোয়াইপ ও ট্যাব/অ্যাপ সুইচে স্ক্রিন ঢেকে রাখবে।
+                    </span>
+                  </span>
+                </label>
+
                 <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
                   <input
                     type="checkbox"
@@ -828,14 +845,18 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                   />
                   <span>
                     <span className="block text-xs font-bold text-slate-900">
-                      ডাউনলোড/কপি চেষ্টায় সতর্কবার্তা দেখান
+                      ডাউনলোড/স্ক্রিনশট চেষ্টায় সতর্কবার্তা দেখান
                     </span>
                     <span className="block text-[11px] text-slate-600 mt-0.5">
-                      কেউ রাইট-ক্লিক বা কপি করতে চাইলে নিচে সতর্কবার্তা দেখাবে।
+                      কেউ রাইট-ক্লিক, কপি বা স্ক্রিনশট নিতে চাইলে সতর্কবার্তা দেখাবে।
                     </span>
                   </span>
                 </label>
               </div>
+
+              <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
+                দ্রষ্টব্য: সাধারণ ওয়েব ব্রাউজার থেকে ফোনের হার্ডওয়্যার বাটন (Power + Volume) চেপে নেওয়া স্ক্রিনশট ১০০% ব্লক করা প্রযুক্তিগতভাবে সম্ভব নয়। তবে এই সেটিং চালু থাকলে সর্বোচ্চ ব্রাউজার-স্তরের প্রতিরোধ (ক্যাপচার শর্টকাট ব্লক, ক্লিপবোর্ড ক্লিয়ার, প্রাইভেসি পর্দা ও ছবি ডাউনলোড লক) সক্রিয় থাকবে—অতিরিক্ত নিরাপত্তার জন্য ওয়াটারমার্কও চালু রাখতে পারেন।
+              </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
@@ -854,7 +875,7 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                     type="text"
                     value={draft.protectionNoticeText || ''}
                     onChange={(e) => updateField('protectionNoticeText', e.target.value)}
-                    placeholder="এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — ডাউনলোড বা কপি করা নিষিদ্ধ।"
+                    placeholder="এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — স্ক্রিনশট, ডাউনলোড বা কপি করা নিষিদ্ধ।"
                     className={INPUT_CLASS}
                   />
                 </div>

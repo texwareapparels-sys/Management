@@ -87,15 +87,19 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   };
 
   const protectContent = content.protectContent !== false;
+  const blockScreenshots = protectContent && content.blockScreenshots !== false;
   const blockPrint = content.blockPrint !== false;
   const showImageWatermark = Boolean(content.showImageWatermark);
   const watermarkText = (content.imageWatermarkText || content.brandName || 'texwareofficial.store').trim();
   const showProtectionNotice = content.showProtectionNotice !== false;
   const protectionNoticeText =
     content.protectionNoticeText?.trim() ||
-    'এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — ডাউনলোড বা কপি করা নিষিদ্ধ।';
+    'এই ওয়েবসাইটের ছবি ও তথ্য সংরক্ষিত — স্ক্রিনশট, ডাউনলোড বা কপি করা নিষিদ্ধ।';
 
+  const [screenshotShieldActive, setScreenshotShieldActive] = useState(false);
+  const shieldTimerRef = useRef<number | null>(null);
   const lastNoticeAtRef = useRef<number>(0);
+
   const triggerProtectionNotice = useCallback(() => {
     if (!protectContent || !showProtectionNotice) return;
     const now = Date.now();
@@ -103,6 +107,31 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     lastNoticeAtRef.current = now;
     showToast(protectionNoticeText);
   }, [protectContent, showProtectionNotice, protectionNoticeText, showToast]);
+
+  const flashScreenshotShield = useCallback(
+    (durationMs: number = 2200) => {
+      if (!blockScreenshots || isAdminPreview) return;
+      setScreenshotShieldActive(true);
+      if (shieldTimerRef.current) {
+        window.clearTimeout(shieldTimerRef.current);
+      }
+      shieldTimerRef.current = window.setTimeout(() => {
+        if (typeof document !== 'undefined' && !document.hidden) {
+          setScreenshotShieldActive(false);
+        }
+        shieldTimerRef.current = null;
+      }, durationMs);
+    },
+    [blockScreenshots, isAdminPreview]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (shieldTimerRef.current) {
+        window.clearTimeout(shieldTimerRef.current);
+      }
+    };
+  }, []);
 
   const isEditableTarget = (target: EventTarget | null): boolean => {
     if (!(target instanceof HTMLElement)) return false;
@@ -112,9 +141,35 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
 
   useEffect(() => {
     if (!protectContent || typeof window === 'undefined') return;
+
+    const clearClipboardSilently = () => {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+      } catch {
+        // Ignore clipboard permission errors
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+      const code = (e.code || '').toLowerCase();
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+      if (
+        blockScreenshots &&
+        (key === 'printscreen' ||
+          code === 'printscreen' ||
+          (e.metaKey && e.shiftKey && (key === '3' || key === '4' || key === '5' || key === 's')) ||
+          (e.ctrlKey && e.shiftKey && key === 's'))
+      ) {
+        e.preventDefault();
+        clearClipboardSilently();
+        flashScreenshotShield(2500);
+        triggerProtectionNotice();
+        return;
+      }
 
       if (key === 'f12') {
         e.preventDefault();
@@ -142,11 +197,70 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
       }
     };
 
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (!blockScreenshots) return;
+      const key = e.key.toLowerCase();
+      const code = (e.code || '').toLowerCase();
+      if (key === 'printscreen' || code === 'printscreen') {
+        clearClipboardSilently();
+        flashScreenshotShield(2500);
+        triggerProtectionNotice();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (!blockScreenshots || isAdminPreview) return;
+      if (document.hidden) {
+        setScreenshotShieldActive(true);
+      } else {
+        if (shieldTimerRef.current) window.clearTimeout(shieldTimerRef.current);
+        shieldTimerRef.current = window.setTimeout(() => {
+          setScreenshotShieldActive(false);
+          shieldTimerRef.current = null;
+        }, 220);
+      }
+    };
+
+    const handleWindowBlur = () => {
+      if (!blockScreenshots || isAdminPreview) return;
+      setScreenshotShieldActive(true);
+    };
+
+    const handleWindowFocus = () => {
+      if (!blockScreenshots || isAdminPreview) return;
+      if (shieldTimerRef.current) window.clearTimeout(shieldTimerRef.current);
+      shieldTimerRef.current = window.setTimeout(() => {
+        if (!document.hidden) {
+          setScreenshotShieldActive(false);
+        }
+        shieldTimerRef.current = null;
+      }, 220);
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (!blockScreenshots || isAdminPreview) return;
+      // Many Android devices trigger screenshot on 3-finger swipe
+      if (e.touches && e.touches.length >= 3) {
+        flashScreenshotShield(1800);
+        triggerProtectionNotice();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown, { capture: true });
+    window.addEventListener('keyup', handleKeyUp, { capture: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
     return () => {
       window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      window.removeEventListener('keyup', handleKeyUp, { capture: true });
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
+      window.removeEventListener('touchstart', handleTouchStart);
     };
-  }, [protectContent, blockPrint, triggerProtectionNotice]);
+  }, [protectContent, blockScreenshots, blockPrint, isAdminPreview, flashScreenshotShield, triggerProtectionNotice]);
 
   const handleProtectedContextMenu = (e: React.MouseEvent) => {
     if (!protectContent || isEditableTarget(e.target)) return;
@@ -493,7 +607,10 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     return () => window.removeEventListener('keydown', onEsc);
   }, [isAnnouncementPopupOpen, handleCloseAnnouncementPopup]);
 
+  const isShieldVisible = blockScreenshots && !isAdminPreview && screenshotShieldActive;
+
   return (
+    <>
     <div
       onContextMenu={handleProtectedContextMenu}
       onDragStart={handleProtectedDragStart}
@@ -501,7 +618,9 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
       onCut={handleProtectedCopy}
       className={`min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col ${
         protectContent ? 'tw-protected-site' : ''
-      } ${blockPrint ? 'tw-no-print-protected' : ''}`}
+      } ${blockPrint ? 'tw-no-print-protected' : ''} ${
+        isShieldVisible ? 'tw-capture-blur' : ''
+      }`}
     >
       {/* Quiet Preview Bar when authenticated Admin previews live site */}
       {isAdminPreview && onExitPreview && (
@@ -1833,5 +1952,24 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         </div>
       )}
     </div>
+
+    {isShieldVisible && (
+      <div
+        role="alert"
+        aria-live="assertive"
+        className="fixed inset-0 z-[9999] bg-[#08142E] text-white flex flex-col items-center justify-center p-6 text-center select-none"
+      >
+        <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-4">
+          <ShieldCheck className="w-9 h-9 text-amber-300" />
+        </div>
+        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+          নিরাপত্তার কারণে স্ক্রিন সুরক্ষিত রয়েছে
+        </h2>
+        <p className="text-sm text-slate-300 max-w-md mt-2 leading-relaxed">
+          {protectionNoticeText}
+        </p>
+      </div>
+    )}
+    </>
   );
 };

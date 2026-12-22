@@ -561,8 +561,9 @@ export interface WebsiteContentSettings {
   showInquiryForm?: boolean;
   showInstallAppLink?: boolean;
 
-  // Content & Image Protection (Anti-Download)
+  // Content & Image Protection (Anti-Download & Anti-Screenshot)
   protectContent?: boolean;
+  blockScreenshots?: boolean;
   blockPrint?: boolean;
   showImageWatermark?: boolean;
   imageWatermarkText?: string;
