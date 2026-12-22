@@ -230,7 +230,7 @@ export default function App() {
       case 'user':
         return useStandaloneUser ? '/user' : '/calculator';
       case 'admin':
-        return '/workers';
+        return '/admin';
       case 'attendance':
       case 'salaries':
       case 'form':
@@ -562,12 +562,6 @@ export default function App() {
       return (
         <>
           <PublicCorporateSite
-            onOpenAdminLogin={() => {
-              setShowAdminLoginView(true);
-              try {
-                window.history.pushState(null, '', '/login');
-              } catch {}
-            }}
             onNavigatePortal={(portalTab) => {
               if (portalTab === 'user') {
                 setIsStandaloneUserApp(true);
@@ -621,7 +615,6 @@ export default function App() {
         <PublicCorporateSite
           isAdminPreview={true}
           onExitPreview={() => setPreviewPublicSite(false)}
-          onOpenAdminLogin={() => setPreviewPublicSite(false)}
           onNavigatePortal={(portalTab) => {
             setPreviewPublicSite(false);
             handleTabChange(portalTab);

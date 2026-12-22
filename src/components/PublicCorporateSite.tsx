@@ -8,7 +8,6 @@ import {
   Clock,
   Globe,
   Image as ImageIcon,
-  Lock,
   Mail,
   MapPin,
   Menu,
@@ -18,6 +17,7 @@ import {
   Send,
   ShieldCheck,
   Smartphone,
+  User,
   X,
 } from 'lucide-react';
 import { WebsiteContentSettings } from '../types';
@@ -25,7 +25,6 @@ import { DEFAULT_WEBSITE_CONTENT, WEBSITE_THEME_PRESETS } from '../lib/websiteDe
 import { subscribeWebsiteContent, submitWebsiteInquiry } from '../lib/firebase';
 
 interface PublicCorporateSiteProps {
-  onOpenAdminLogin: () => void;
   onNavigatePortal: (tab: 'worker' | 'investor' | 'apply' | 'user') => void;
   onOpenInstallModal?: () => void;
   showToast: (msg: string) => void;
@@ -34,7 +33,6 @@ interface PublicCorporateSiteProps {
 }
 
 export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
-  onOpenAdminLogin,
   onNavigatePortal,
   onOpenInstallModal,
   showToast,
@@ -114,7 +112,8 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   const showHero = content.showHeroSection !== false;
   const showMetrics = content.showMetricsSection !== false;
   const showAbout = content.showAboutSection !== false;
-  const showManagement = content.showManagementSection === true;
+  const showManagement = content.showManagementSection !== false;
+  const showTeam = content.showTeamSection !== false;
   const showProducts = content.showProductsSection !== false;
   const showGallery = content.showGallerySection === true;
   const showSustainability = content.showSustainabilitySection !== false;
@@ -122,8 +121,9 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   const showClients = content.showClientsSection !== false;
   const showContact = content.showContactSection !== false;
   const showInquiryForm = content.showInquiryForm !== false;
-  const showAdminBtn = content.showAdminLoginButton !== false;
+  const showHeaderCta = content.showHeaderCta !== false;
   const showInstallLink = content.showInstallAppLink !== false && Boolean(onOpenInstallModal);
+  const teamMembers = content.teamMembers || [];
 
   // Dynamically build nav links based on visible sections & Admin labels (max 5 links)
   const navItems = useMemo(() => {
@@ -348,20 +348,15 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
             ))}
           </nav>
 
-          {/* Right: Single Primary Action */}
+          {/* Right: Optional Neutral Contact CTA (Zero Admin Login Entry on Public Site) */}
           <div className="flex items-center gap-2 shrink-0">
-            {showAdminBtn && (
+            {showHeaderCta && (
               <button
                 type="button"
-                onClick={isAdminPreview && onExitPreview ? onExitPreview : onOpenAdminLogin}
+                onClick={() => navigateTarget(content.headerCtaTarget, '#contact')}
                 className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg ${theme.primaryBg} ${theme.primaryHover} text-white text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0`}
               >
-                <Lock className="w-3.5 h-3.5" />
-                <span>
-                  {isAdminPreview
-                    ? 'অ্যাডমিন প্যানেল'
-                    : content.adminLoginButtonLabel || 'অ্যাডমিন লগইন'}
-                </span>
+                <span>{content.headerCtaLabel || 'যোগাযোগ করুন'}</span>
               </button>
             )}
 
@@ -376,7 +371,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           </div>
         </div>
 
-        {/* Mobile Drawer Menu */}
+        {/* Mobile Drawer Menu — strictly public navigation only */}
         {mobileMenuOpen && (
           <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-2 shadow-lg">
             {navItems.map((item) => (
@@ -392,23 +387,17 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                 {item.label}
               </a>
             ))}
-            {showAdminBtn && (
+            {showHeaderCta && (
               <div className="pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    if (isAdminPreview && onExitPreview) onExitPreview();
-                    else onOpenAdminLogin();
+                    navigateTarget(content.headerCtaTarget, '#contact');
                   }}
                   className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg ${theme.primaryBg} text-white text-sm font-semibold cursor-pointer`}
                 >
-                  <Lock className="w-4 h-4" />
-                  <span>
-                    {isAdminPreview
-                      ? 'অ্যাডমিন প্যানেলে ফিরুন'
-                      : content.adminLoginButtonLabel || 'অ্যাডমিন লগইন'}
-                  </span>
+                  <span>{content.headerCtaLabel || 'যোগাযোগ করুন'}</span>
                 </button>
               </div>
             )}
@@ -582,50 +571,139 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           </section>
         )}
 
-        {/* Leadership / Management Message (Toggleable from Admin) */}
-        {showManagement && (
-          <section className="py-16 sm:py-20 bg-white border-t border-slate-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                <div className="lg:col-span-4">
-                  <div className="aspect-[4/3] lg:aspect-[4/5] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                    {content.managementImageUrl && !brokenImages['management'] ? (
-                      <img
-                        src={content.managementImageUrl}
-                        alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
-                        referrerPolicy="no-referrer"
-                        onError={() => markImageBroken('management')}
-                        className="w-full h-full object-cover object-top"
-                      />
-                    ) : (
-                      <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-6 text-center`}>
-                        <Building2 className="w-10 h-10 mb-2 opacity-80" />
-                        <span className="text-xs font-medium">ছবি যুক্ত করুন</span>
+        {/* Owner / Managing Director Message + Management Team Grid (Toggleable from Admin) */}
+        {(showManagement || (showTeam && teamMembers.length > 0)) && (
+          <section id="management" className="py-16 sm:py-20 bg-white border-t border-slate-200 scroll-mt-16">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+              {showManagement && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-4">
+                    <div className="aspect-[4/3] lg:aspect-[4/5] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                      {content.managementImageUrl && !brokenImages['management'] ? (
+                        <img
+                          src={content.managementImageUrl}
+                          alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
+                          referrerPolicy="no-referrer"
+                          onError={() => markImageBroken('management')}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className={`w-full h-full flex flex-col items-center justify-center ${theme.primaryBg} text-slate-200 p-6 text-center`}>
+                          <User className="w-12 h-12 mb-2 opacity-80" />
+                          <span className="text-xs font-medium">মালিকের ছবি যুক্ত করুন</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-8 space-y-5">
+                    <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
+                      {content.managementEyebrow || 'পরিচালনা পর্ষদ ও নেতৃত্ব'}
+                    </p>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                      {content.managementTitle || 'ব্যবস্থাপনা পরিচালকের বার্তা'}
+                    </h2>
+                    <p className="text-[16px] text-slate-700 leading-relaxed whitespace-pre-line">
+                      {content.managementMessage}
+                    </p>
+                    <div className="pt-4 border-t border-slate-200">
+                      <div className="text-[16px] font-bold text-slate-900">
+                        {content.managementLeaderName}
                       </div>
+                      <div className="text-[13px] font-medium text-slate-500">
+                        {content.managementLeaderRole}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Team Members (Managers, Supervisors, Officers) displayed beneath Owner */}
+              {showTeam && teamMembers.length > 0 && (
+                <div className={showManagement ? 'pt-14 border-t border-slate-200' : ''}>
+                  <div className="max-w-2xl mb-9 space-y-2">
+                    <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
+                      {content.teamSectionEyebrow || 'আমাদের দায়িত্বশীল টিম'}
+                    </p>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                      {content.teamSectionTitle || 'ম্যানেজমেন্ট ও কর্মকর্তাবৃন্দ'}
+                    </h3>
+                    {content.teamSectionSubtitle && (
+                      <p className="text-[14px] text-slate-600 leading-relaxed">
+                        {content.teamSectionSubtitle}
+                      </p>
                     )}
                   </div>
-                </div>
 
-                <div className="lg:col-span-8 space-y-5">
-                  <p className={`text-[12px] font-bold uppercase tracking-wider ${theme.accentText}`}>
-                    {content.managementEyebrow || 'পরিচালনা পর্ষদের বাণী'}
-                  </p>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    {content.managementTitle || 'ব্যবস্থাপনা পরিচালকের বার্তা'}
-                  </h2>
-                  <p className="text-[16px] text-slate-700 leading-relaxed whitespace-pre-line">
-                    {content.managementMessage}
-                  </p>
-                  <div className="pt-4 border-t border-slate-200">
-                    <div className="text-[16px] font-bold text-slate-900">
-                      {content.managementLeaderName}
-                    </div>
-                    <div className="text-[13px] font-medium text-slate-500">
-                      {content.managementLeaderRole}
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {teamMembers.map((member) => {
+                      const imgKey = `team-${member.id}`;
+                      const roleLine = [member.role, member.department].filter(Boolean).join(' · ');
+                      return (
+                        <article
+                          key={member.id}
+                          className="flex flex-col bg-[#F8FAFC] border border-slate-200 rounded-xl overflow-hidden"
+                        >
+                          <div className="aspect-[4/3] w-full bg-slate-200 overflow-hidden border-b border-slate-200">
+                            {member.photoUrl && !brokenImages[imgKey] ? (
+                              <img
+                                src={member.photoUrl}
+                                alt={member.name}
+                                referrerPolicy="no-referrer"
+                                onError={() => markImageBroken(imgKey)}
+                                className="w-full h-full object-cover object-top"
+                              />
+                            ) : (
+                              <div className={`w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400`}>
+                                <User className="w-11 h-11 mb-1.5" />
+                                <span className="text-[11px] font-medium">ছবি যুক্ত করুন</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex-1 p-5 flex flex-col gap-2">
+                            <h4 className="text-[16px] font-bold text-slate-900 leading-snug">
+                              {member.name}
+                            </h4>
+                            {roleLine && (
+                              <p className={`text-[12.5px] font-semibold ${theme.accentText}`}>
+                                {roleLine}
+                              </p>
+                            )}
+                            {member.bio && (
+                              <p className="text-[13px] text-slate-600 leading-relaxed flex-1 pt-0.5">
+                                {member.bio}
+                              </p>
+                            )}
+                            {(member.phone || member.email) && (
+                              <div className="pt-3 mt-1 border-t border-slate-200/80 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px]">
+                                {member.phone && (
+                                  <a
+                                    href={`tel:${member.phone.replace(/[^\d+]/g, '')}`}
+                                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 hover:underline tabular-nums"
+                                  >
+                                    <Phone className="w-3.5 h-3.5" />
+                                    <span>{member.phone}</span>
+                                  </a>
+                                )}
+                                {member.email && (
+                                  <a
+                                    href={`mailto:${member.email}`}
+                                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 hover:underline break-all"
+                                  >
+                                    <Mail className="w-3.5 h-3.5" />
+                                    <span>{member.email}</span>
+                                  </a>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
         )}
@@ -1080,10 +1158,11 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                         <div className="py-10 px-4 text-center space-y-3 border border-emerald-200 bg-emerald-50/70 rounded-xl">
                           <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
                           <h4 className="text-base font-bold text-slate-900">
-                            ধন্যবাদ! আপনার বার্তা গ্রহণ করা হয়েছে
+                            {content.inquirySuccessTitle || 'ধন্যবাদ! আপনার বার্তা গ্রহণ করা হয়েছে'}
                           </h4>
                           <p className="text-sm text-slate-600 max-w-md mx-auto">
-                            আমাদের প্রতিনিধি শীঘ্রই আপনার প্রদত্ত মোবাইল নম্বর বা ইমেইলে যোগাযোগ করবেন।
+                            {content.inquirySuccessMessage ||
+                              'আমাদের প্রতিনিধি শীঘ্রই আপনার প্রদত্ত মোবাইল নম্বর বা ইমেইলে যোগাযোগ করবেন।'}
                           </p>
                           <button
                             type="button"
@@ -1104,7 +1183,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
-                                আপনার নাম *
+                                {content.inquiryNameLabel || 'আপনার নাম *'}
                               </label>
                               <input
                                 type="text"
@@ -1117,7 +1196,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                             </div>
                             <div>
                               <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
-                                প্রতিষ্ঠানের নাম
+                                {content.inquiryCompanyLabel || 'প্রতিষ্ঠানের নাম'}
                               </label>
                               <input
                                 type="text"
@@ -1132,7 +1211,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
-                                মোবাইল / ফোন নম্বর *
+                                {content.inquiryPhoneLabel || 'মোবাইল / ফোন নম্বর *'}
                               </label>
                               <input
                                 type="tel"
@@ -1145,7 +1224,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                             </div>
                             <div>
                               <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
-                                ইমেইল ঠিকানা
+                                {content.inquiryEmailLabel || 'ইমেইল ঠিকানা'}
                               </label>
                               <input
                                 type="email"
@@ -1159,7 +1238,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
 
                           <div>
                             <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
-                              বিষয়
+                              {content.inquirySubjectLabel || 'বিষয়'}
                             </label>
                             <input
                               type="text"
@@ -1172,7 +1251,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
 
                           <div>
                             <label className="block text-[12.5px] font-bold text-slate-700 mb-1.5">
-                              বিস্তারিত বার্তা *
+                              {content.inquiryMessageLabel || 'বিস্তারিত বার্তা *'}
                             </label>
                             <textarea
                               required
@@ -1259,23 +1338,9 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
 
             <div className="md:col-span-4 space-y-2.5">
               <div className="text-[12.5px] font-bold text-white uppercase tracking-wider">
-                {content.footerPortalTitle || 'পোর্টাল ও সিস্টেম প্রবেশ'}
+                {content.footerPortalTitle || 'পোর্টাল ও সেবা'}
               </div>
               <ul className="space-y-2 text-[13px]">
-                <li>
-                  <button
-                    type="button"
-                    onClick={isAdminPreview && onExitPreview ? onExitPreview : onOpenAdminLogin}
-                    className={`${theme.eyebrowDark} hover:text-white font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5`}
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>
-                      {isAdminPreview
-                        ? 'অ্যাডমিন প্যানেলে ফিরুন'
-                        : content.footerAdminLoginLabel || 'অ্যাডমিন লগইন (ম্যানেজমেন্ট ও বেতন)'}
-                    </span>
-                  </button>
-                </li>
                 {content.showWorkerLoginLink && (
                   <li>
                     <a

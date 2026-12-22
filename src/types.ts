@@ -485,6 +485,17 @@ export interface WebsiteGalleryItem {
   imageUrl: string;
 }
 
+export interface WebsiteTeamMember {
+  id: string;
+  name: string;
+  role: string;
+  department?: string;
+  phone?: string;
+  email?: string;
+  bio?: string;
+  photoUrl?: string;
+}
+
 export type WebsiteThemePreset = 'navy' | 'teal' | 'slate' | 'emerald';
 
 export interface WebsiteContentSettings {
@@ -509,6 +520,9 @@ export interface WebsiteContentSettings {
   navSustainabilityLabel?: string;
   navGalleryLabel?: string;
   navContactLabel?: string;
+  headerCtaLabel?: string;
+  headerCtaTarget?: string;
+  showHeaderCta?: boolean;
   adminLoginButtonLabel?: string;
   showAdminLoginButton?: boolean;
 
@@ -517,6 +531,7 @@ export interface WebsiteContentSettings {
   showMetricsSection?: boolean;
   showAboutSection?: boolean;
   showManagementSection?: boolean;
+  showTeamSection?: boolean;
   showProductsSection?: boolean;
   showGallerySection?: boolean;
   showSustainabilitySection?: boolean;
@@ -550,13 +565,17 @@ export interface WebsiteContentSettings {
   visionTitle: string;
   visionText: string;
 
-  // Management / Leadership Message
+  // Management / Leadership Message (Owner + Team)
   managementEyebrow?: string;
   managementTitle?: string;
   managementLeaderName?: string;
   managementLeaderRole?: string;
   managementMessage?: string;
   managementImageUrl?: string;
+  teamSectionEyebrow?: string;
+  teamSectionTitle?: string;
+  teamSectionSubtitle?: string;
+  teamMembers?: WebsiteTeamMember[];
 
   // Products
   productsEyebrow?: string;
@@ -614,7 +633,15 @@ export interface WebsiteContentSettings {
   googleMapButtonLabel?: string;
   inquiryFormTitle?: string;
   inquiryFormSubtitle?: string;
+  inquiryNameLabel?: string;
+  inquiryCompanyLabel?: string;
+  inquiryPhoneLabel?: string;
+  inquiryEmailLabel?: string;
+  inquirySubjectLabel?: string;
+  inquiryMessageLabel?: string;
   inquirySubmitLabel?: string;
+  inquirySuccessTitle?: string;
+  inquirySuccessMessage?: string;
 
   // Footer
   footerQuickLinksTitle?: string;

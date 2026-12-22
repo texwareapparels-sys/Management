@@ -3710,14 +3710,18 @@ function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undef
     galleryItems: Array.isArray(raw.galleryItems)
       ? raw.galleryItems
       : DEFAULT_WEBSITE_CONTENT.galleryItems,
+    teamMembers: Array.isArray(raw.teamMembers)
+      ? raw.teamMembers
+      : DEFAULT_WEBSITE_CONTENT.teamMembers,
     showAnnouncementBar:
       typeof raw.showAnnouncementBar === 'boolean'
         ? raw.showAnnouncementBar
         : DEFAULT_WEBSITE_CONTENT.showAnnouncementBar,
-    showAdminLoginButton:
-      typeof raw.showAdminLoginButton === 'boolean'
-        ? raw.showAdminLoginButton
-        : DEFAULT_WEBSITE_CONTENT.showAdminLoginButton,
+    showHeaderCta:
+      typeof raw.showHeaderCta === 'boolean'
+        ? raw.showHeaderCta
+        : DEFAULT_WEBSITE_CONTENT.showHeaderCta,
+    showAdminLoginButton: false,
     showHeroSection:
       typeof raw.showHeroSection === 'boolean'
         ? raw.showHeroSection
@@ -3734,6 +3738,10 @@ function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undef
       typeof raw.showManagementSection === 'boolean'
         ? raw.showManagementSection
         : DEFAULT_WEBSITE_CONTENT.showManagementSection,
+    showTeamSection:
+      typeof raw.showTeamSection === 'boolean'
+        ? raw.showTeamSection
+        : DEFAULT_WEBSITE_CONTENT.showTeamSection,
     showProductsSection:
       typeof raw.showProductsSection === 'boolean'
         ? raw.showProductsSection
