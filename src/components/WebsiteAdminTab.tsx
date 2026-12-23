@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -47,7 +47,7 @@ import {
   subscribeWebsiteInquiries,
   updateWebsiteInquiryStatus,
 } from '../lib/firebase';
-import { compressImageFile } from '../lib/imageUtils';
+import { compressImageFile, normalizeImageUrl } from '../lib/imageUtils';
 import { formatDateBn, toBengaliNumber } from '../lib/utils';
 
 type CmsSectionTab =
@@ -86,6 +86,7 @@ interface ImageFieldProps {
   onChange: (nextUrl: string) => void;
   maxWidth?: number;
   maxHeight?: number;
+  maxBytes?: number;
   showToast: (msg: string) => void;
   visible?: boolean;
   onToggleVisible?: (nextVisible: boolean) => void;
@@ -95,23 +96,29 @@ const ImageField: React.FC<ImageFieldProps> = ({
   label,
   value,
   onChange,
-  maxWidth = 1200,
-  maxHeight = 800,
+  maxWidth = 1000,
+  maxHeight = 750,
+  maxBytes = 120 * 1024,
   showToast,
   visible,
   onToggleVisible,
 }) => {
   const [uploading, setUploading] = useState(false);
+  const [previewErrorUrl, setPreviewErrorUrl] = useState<string>('');
+
+  const normalizedValue = normalizeImageUrl(value);
+  const hasPreviewError = Boolean(normalizedValue && previewErrorUrl === normalizedValue);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
     try {
-      const dataUrl = await compressImageFile(file, maxWidth, maxHeight, 0.78);
+      const dataUrl = await compressImageFile(file, maxWidth, maxHeight, 0.78, maxBytes);
+      setPreviewErrorUrl('');
       onChange(dataUrl);
       if (onToggleVisible && visible === false) onToggleVisible(true);
-      showToast('✓ ছবি সফলভাবে যুক্ত হয়েছে — লাইভ করতে "সংরক্ষণ করুন" চাপুন');
+      showToast('✓ ছবি সফলভাবে যুক্ত হয়েছে — ওয়েবসাইটে দেখাতে "সংরক্ষণ করুন" চাপুন');
     } catch {
       showToast('ছবি প্রসেস করতে সমস্যা হয়েছে। ছোট আকারের ছবি চেষ্টা করুন।');
     } finally {
@@ -159,6 +166,7 @@ const ImageField: React.FC<ImageFieldProps> = ({
             <button
               type="button"
               onClick={() => {
+                setPreviewErrorUrl('');
                 onChange('');
                 showToast('ছবি সরানো হয়েছে — লাইভ করতে "সংরক্ষণ করুন" চাপুন');
               }}
@@ -179,15 +187,18 @@ const ImageField: React.FC<ImageFieldProps> = ({
 
       <div className={`flex flex-col sm:flex-row gap-3 items-start ${isHidden ? 'opacity-60' : ''}`}>
         <div className="w-full sm:w-36 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0 flex items-center justify-center">
-          {value ? (
+          {normalizedValue && !hasPreviewError ? (
             <img
-              src={value}
+              src={normalizedValue}
               alt={label}
               referrerPolicy="no-referrer"
+              onError={() => setPreviewErrorUrl(normalizedValue)}
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="text-[11px] text-slate-400">ছবি নেই</span>
+            <span className="text-[11px] text-slate-400 text-center px-2">
+              {hasPreviewError ? 'ছবি লোড হয়নি' : 'ছবি নেই'}
+            </span>
           )}
         </div>
 
@@ -195,16 +206,27 @@ const ImageField: React.FC<ImageFieldProps> = ({
           <input
             type="text"
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              setPreviewErrorUrl('');
+              onChange(normalizeImageUrl(e.target.value));
+            }}
             placeholder="ছবির লিংক (URL) বা /images/site/..."
             className={INPUT_CLASS}
           />
+          {hasPreviewError && (
+            <p className="text-[11px] font-semibold text-rose-700">
+              এই ছবির লিংকটি ব্রাউজারে লোড হচ্ছে না। সরাসরি "ছবি আপলোড" করুন বা সঠিক ইমেজ লিংক দিন।
+            </p>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {WEBSITE_IMAGE_PRESETS.map((preset) => (
               <button
                 key={preset.url}
                 type="button"
-                onClick={() => onChange(preset.url)}
+                onClick={() => {
+                  setPreviewErrorUrl('');
+                  onChange(preset.url);
+                }}
                 className={`px-2 py-1 rounded text-[11px] font-medium border cursor-pointer transition ${
                   value === preset.url
                     ? 'bg-blue-700 text-white border-blue-700'
@@ -295,13 +317,18 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
   const [inquiries, setInquiries] = useState<WebsiteInquiry[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [deleteInqId, setDeleteInqId] = useState<string | null>(null);
   const [previewNoticeOpen, setPreviewNoticeOpen] = useState(false);
 
   useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+
+  useEffect(() => {
     const unsubContent = subscribeWebsiteContent((loaded) => {
-      setDraft((prev) => (dirty ? prev : loaded));
+      setDraft((prev) => (dirtyRef.current ? prev : loaded));
     });
     const unsubInq = subscribeWebsiteInquiries((list) => {
       setInquiries(list);
@@ -310,12 +337,13 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
       unsubContent();
       unsubInq();
     };
-  }, [dirty]);
+  }, []);
 
   const updateField = <K extends keyof WebsiteContentSettings>(
     key: K,
     value: WebsiteContentSettings[K]
   ) => {
+    dirtyRef.current = true;
     setDirty(true);
     setDraft((prev) => ({ ...prev, [key]: value }));
   };
@@ -325,10 +353,12 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     try {
       const saved = await saveWebsiteContent(draft);
       setDraft(saved);
+      dirtyRef.current = false;
       setDirty(false);
-      showToast('✓ ওয়েবসাইটের সকল তথ্য ক্লাউডে সংরক্ষণ ও লাইভ হয়েছে');
-    } catch {
-      showToast('তথ্য সংরক্ষণ করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
+      showToast('✓ ওয়েবসাইটের সকল ছবি ও তথ্য ক্লাউডে সংরক্ষণ ও লাইভ হয়েছে');
+    } catch (err: any) {
+      const reason = err?.message ? ` (${err.message})` : '';
+      showToast(`ক্লাউডে সংরক্ষণ করা যায়নি${reason}। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।`);
     } finally {
       setIsSaving(false);
     }
@@ -340,6 +370,7 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
     try {
       const saved = await saveWebsiteContent(DEFAULT_WEBSITE_CONTENT);
       setDraft(saved);
+      dirtyRef.current = false;
       setDirty(false);
       showToast('✓ ডিফল্ট টেমপ্লেট পুনরায় সেট করা হয়েছে');
     } catch {
@@ -409,15 +440,36 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
         title: 'নতুন গ্যালারি ছবি',
         caption: '',
         imageUrl: '/images/site/hero-factory.jpg',
+        hidden: false,
       },
     ];
-    updateField('galleryItems', next);
+    dirtyRef.current = true;
+    setDirty(true);
+    setDraft((prev) => ({
+      ...prev,
+      showGallerySection: true,
+      galleryItems: next,
+    }));
   };
   const updateGalleryItem = (id: string, patch: Partial<WebsiteGalleryItem>) => {
-    updateField(
-      'galleryItems',
-      galleryItems.map((g) => (g.id === id ? { ...g, ...patch } : g))
-    );
+    dirtyRef.current = true;
+    setDirty(true);
+    setDraft((prev) => {
+      const currentGallery = prev.galleryItems || [];
+      const nextGallery = currentGallery.map((g) => {
+        if (g.id !== id) return g;
+        const mergedItem = { ...g, ...patch };
+        if (patch.imageUrl) {
+          mergedItem.hidden = false;
+        }
+        return mergedItem;
+      });
+      return {
+        ...prev,
+        showGallerySection: patch.imageUrl ? true : prev.showGallerySection,
+        galleryItems: nextGallery,
+      };
+    });
   };
   const removeGalleryItem = (id: string) => {
     updateField(
@@ -1023,8 +1075,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 label="নোটিশ ব্যানার / পোস্টার ছবি (ঐচ্ছিক)"
                 value={draft.announcementPopupImageUrl || ''}
                 onChange={(url) => updateField('announcementPopupImageUrl', url)}
-                maxWidth={1100}
-                maxHeight={700}
+                maxWidth={1000}
+                maxHeight={650}
+                maxBytes={120 * 1024}
                 visible={draft.showAnnouncementPopupImage !== false}
                 onToggleVisible={(next) => updateField('showAnnouncementPopupImage', next)}
                 showToast={showToast}
@@ -1219,8 +1272,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               label="প্রতিষ্ঠানের লোগো"
               value={draft.logoUrl}
               onChange={(url) => updateField('logoUrl', url)}
-              maxWidth={400}
-              maxHeight={400}
+              maxWidth={360}
+              maxHeight={360}
+              maxBytes={70 * 1024}
               visible={draft.showLogo !== false}
               onToggleVisible={(next) => updateField('showLogo', next)}
               showToast={showToast}
@@ -1301,8 +1355,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 label="হিরো ব্যানার ছবি (১৬:৯ হলে সবচেয়ে ভালো)"
                 value={draft.heroImageUrl}
                 onChange={(url) => updateField('heroImageUrl', url)}
-                maxWidth={1400}
-                maxHeight={900}
+                maxWidth={1280}
+                maxHeight={820}
+                maxBytes={160 * 1024}
                 visible={draft.showHeroImage !== false}
                 onToggleVisible={(next) => updateField('showHeroImage', next)}
                 showToast={showToast}
@@ -1434,6 +1489,7 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               onChange={(url) => updateField('aboutImageUrl', url)}
               maxWidth={1000}
               maxHeight={750}
+              maxBytes={130 * 1024}
               visible={draft.showAboutImage !== false}
               onToggleVisible={(next) => updateField('showAboutImage', next)}
               showToast={showToast}
@@ -1549,8 +1605,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                 label="মালিক / ব্যবস্থাপনা পরিচালকের ছবি (Upload বা URL)"
                 value={draft.managementImageUrl || ''}
                 onChange={(url) => updateField('managementImageUrl', url)}
-                maxWidth={900}
-                maxHeight={1000}
+                maxWidth={720}
+                maxHeight={800}
+                maxBytes={110 * 1024}
                 visible={draft.showManagementImage !== false}
                 onToggleVisible={(next) => updateField('showManagementImage', next)}
                 showToast={showToast}
@@ -1731,8 +1788,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                         label="সদস্যের ছবি"
                         value={member.photoUrl || ''}
                         onChange={(url) => updateTeamMember(member.id, { photoUrl: url })}
-                        maxWidth={700}
-                        maxHeight={700}
+                        maxWidth={560}
+                        maxHeight={600}
+                        maxBytes={80 * 1024}
                         showToast={showToast}
                       />
                     </div>
@@ -1897,8 +1955,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                     label="পণ্যের ছবি"
                     value={p.imageUrl || ''}
                     onChange={(url) => updateProduct(p.id, { imageUrl: url })}
-                    maxWidth={800}
-                    maxHeight={600}
+                    maxWidth={820}
+                    maxHeight={620}
+                    maxBytes={95 * 1024}
                     showToast={showToast}
                   />
                 </div>
@@ -2000,8 +2059,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
                       label="গ্যালারি ছবি"
                       value={item.imageUrl}
                       onChange={(url) => updateGalleryItem(item.id, { imageUrl: url })}
-                      maxWidth={1000}
-                      maxHeight={700}
+                      maxWidth={900}
+                      maxHeight={640}
+                      maxBytes={100 * 1024}
                       showToast={showToast}
                     />
                   </div>
@@ -2047,8 +2107,9 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               label="কর্মপরিবেশ ও ফ্লোরের ছবি"
               value={draft.sustainabilityImageUrl}
               onChange={(url) => updateField('sustainabilityImageUrl', url)}
-              maxWidth={1100}
-              maxHeight={750}
+              maxWidth={1000}
+              maxHeight={720}
+              maxBytes={130 * 1024}
               visible={draft.showSustainabilityImage !== false}
               onToggleVisible={(next) => updateField('showSustainabilityImage', next)}
               showToast={showToast}
@@ -2955,6 +3016,24 @@ export const WebsiteAdminTab: React.FC<WebsiteAdminTabProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Sticky Save Bar when there are unsaved changes */}
+      {dirty && (
+        <div className="sticky bottom-3 z-40 mx-auto max-w-3xl bg-[#08142E] text-white rounded-xl border border-white/15 shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
+            <span>আপনার আপলোড করা ছবি ও পরিবর্তন এখনো সংরক্ষণ করা হয়নি</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition shrink-0"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'এখনই সংরক্ষণ ও লাইভ করুন'}</span>
+          </button>
         </div>
       )}
     </div>

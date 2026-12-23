@@ -86,7 +86,7 @@ export const TeamMembersQuickModal: React.FC<TeamMembersQuickModalProps> = ({
     if (!file) return;
     setIsUploading(true);
     try {
-      const dataUrl = await compressImageFile(file, 700, 750, 0.8);
+      const dataUrl = await compressImageFile(file, 560, 600, 0.78, 85 * 1024);
       setPhotoUrl(dataUrl);
       showToast('✓ সদস্যের ছবি প্রস্তুত হয়েছে');
     } catch {

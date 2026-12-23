@@ -24,6 +24,7 @@ import {
 import { WebsiteContentSettings } from '../types';
 import { DEFAULT_WEBSITE_CONTENT, WEBSITE_THEME_PRESETS } from '../lib/websiteDefaults';
 import { subscribeWebsiteContent, submitWebsiteInquiry } from '../lib/firebase';
+import { normalizeImageUrl } from '../lib/imageUtils';
 
 interface PublicCorporateSiteProps {
   onNavigatePortal: (tab: 'worker' | 'investor' | 'apply' | 'user') => void;
@@ -45,7 +46,7 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   const [activeCategory, setActiveCategory] = useState<string>(
     DEFAULT_WEBSITE_CONTENT.productsAllFilterLabel || 'সবগুলো'
   );
-  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [brokenImages, setBrokenImages] = useState<Record<string, string>>({});
   const [noticeDismissed, setNoticeDismissed] = useState(false);
 
   // Inquiry form state
@@ -82,8 +83,15 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
   const theme =
     WEBSITE_THEME_PRESETS[content.themePreset || 'navy'] || WEBSITE_THEME_PRESETS.navy;
 
-  const markImageBroken = (key: string) => {
-    setBrokenImages((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  const isImageBroken = (key: string, url?: string) => {
+    const clean = normalizeImageUrl(url);
+    return !clean || brokenImages[key] === clean;
+  };
+
+  const markImageBroken = (key: string, url?: string) => {
+    const clean = normalizeImageUrl(url);
+    if (!clean) return;
+    setBrokenImages((prev) => (prev[key] === clean ? prev : { ...prev, [key]: clean }));
   };
 
   const protectContent = content.protectContent !== false;
@@ -558,8 +566,8 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
 
   const hasPopupImage =
     content.showAnnouncementPopupImage !== false &&
-    Boolean(content.announcementPopupImageUrl?.trim()) &&
-    !brokenImages['announcement-popup'];
+    Boolean(normalizeImageUrl(content.announcementPopupImageUrl)) &&
+    !isImageBroken('announcement-popup', content.announcementPopupImageUrl);
   const hasPopupContent = Boolean(
     content.announcementPopupTitle?.trim() ||
       content.announcementPopupMessage?.trim() ||
@@ -675,16 +683,16 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
             }}
             className="flex items-center gap-2.5 min-w-0 whitespace-nowrap shrink-0 group"
           >
-            {showLogo && content.logoUrl && !brokenImages['brand-logo'] ? (
+            {showLogo && content.logoUrl && !isImageBroken('brand-logo', content.logoUrl) ? (
               <span className="relative w-9 h-9 rounded-lg overflow-hidden border border-slate-200 bg-white p-0.5 shrink-0 block">
                 <img
-                  src={content.logoUrl}
+                  src={normalizeImageUrl(content.logoUrl)}
                   alt={content.brandName}
                   width={36}
                   height={36}
                   draggable={false}
                   referrerPolicy="no-referrer"
-                  onError={() => markImageBroken('brand-logo')}
+                  onError={() => markImageBroken('brand-logo', content.logoUrl)}
                   className="w-full h-full object-contain"
                 />
                 {renderImageShield(false)}
@@ -779,13 +787,13 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
         {/* Hero Showcase */}
         {showHero && (
           <section className={`relative ${theme.primaryBg} text-white overflow-hidden`}>
-            {showHeroImage && content.heroImageUrl && !brokenImages['hero'] ? (
+            {showHeroImage && content.heroImageUrl && !isImageBroken('hero', content.heroImageUrl) ? (
               <img
-                src={content.heroImageUrl}
+                src={normalizeImageUrl(content.heroImageUrl)}
                 alt={content.brandName}
                 draggable={false}
                 referrerPolicy="no-referrer"
-                onError={() => markImageBroken('hero')}
+                onError={() => markImageBroken('hero', content.heroImageUrl)}
                 className="absolute inset-0 w-full h-full object-cover object-center"
               />
             ) : (
@@ -916,14 +924,14 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                 {showAboutImage && (
                   <div className="lg:col-span-6 flex">
                     <div className="relative w-full min-h-[300px] sm:min-h-[380px] rounded-xl overflow-hidden bg-slate-200 border border-slate-200">
-                      {content.aboutImageUrl && !brokenImages['about'] ? (
+                      {content.aboutImageUrl && !isImageBroken('about', content.aboutImageUrl) ? (
                         <>
                           <img
-                            src={content.aboutImageUrl}
+                            src={normalizeImageUrl(content.aboutImageUrl)}
                             alt={content.aboutTitle}
                             draggable={false}
                             referrerPolicy="no-referrer"
-                            onError={() => markImageBroken('about')}
+                            onError={() => markImageBroken('about', content.aboutImageUrl)}
                             className="w-full h-full object-cover"
                           />
                           {renderImageShield(true)}
@@ -1007,14 +1015,14 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                     <div className="px-6 sm:px-10 pt-10 pb-8 flex flex-col items-center text-center">
                       {showManagementImage && (
                         <div className="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full overflow-hidden ring-4 ring-slate-100 border border-slate-200 bg-slate-100 shadow-md shrink-0">
-                          {content.managementImageUrl && !brokenImages['management'] ? (
+                          {content.managementImageUrl && !isImageBroken('management', content.managementImageUrl) ? (
                             <>
                               <img
-                                src={content.managementImageUrl}
+                                src={normalizeImageUrl(content.managementImageUrl)}
                                 alt={content.managementLeaderName || content.managementTitle || 'নেতৃত্ব'}
                                 draggable={false}
                                 referrerPolicy="no-referrer"
-                                onError={() => markImageBroken('management')}
+                                onError={() => markImageBroken('management', content.managementImageUrl)}
                                 className="w-full h-full object-cover object-top"
                               />
                               {renderImageShield(true)}
@@ -1088,14 +1096,14 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                         >
                           <div className="flex-1 px-6 pt-9 pb-7 flex flex-col items-center text-center">
                             <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden ring-4 ring-slate-100 border border-slate-200 bg-slate-100 shadow-sm shrink-0">
-                              {member.photoUrl && !brokenImages[imgKey] ? (
+                              {member.photoUrl && !isImageBroken(imgKey, member.photoUrl) ? (
                                 <>
                                   <img
-                                    src={member.photoUrl}
+                                    src={normalizeImageUrl(member.photoUrl)}
                                     alt={member.name}
                                     draggable={false}
                                     referrerPolicy="no-referrer"
-                                    onError={() => markImageBroken(imgKey)}
+                                    onError={() => markImageBroken(imgKey, member.photoUrl)}
                                     className="w-full h-full object-cover object-top"
                                   />
                                   {renderImageShield(true)}
@@ -1223,14 +1231,14 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                         className="flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-slate-300 transition-colors"
                       >
                         <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden border-b border-slate-200">
-                          {product.imageUrl && !brokenImages[imgKey] ? (
+                          {product.imageUrl && !isImageBroken(imgKey, product.imageUrl) ? (
                             <>
                               <img
-                                src={product.imageUrl}
+                                src={normalizeImageUrl(product.imageUrl)}
                                 alt={product.title}
                                 draggable={false}
                                 referrerPolicy="no-referrer"
-                                onError={() => markImageBroken(imgKey)}
+                                onError={() => markImageBroken(imgKey, product.imageUrl)}
                                 className="w-full h-full object-cover"
                               />
                               {renderImageShield(true)}
@@ -1315,14 +1323,14 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                 {showSustainabilityImage && (
                   <div className="lg:col-span-6 flex">
                     <div className="relative w-full min-h-[300px] sm:min-h-[420px] rounded-xl overflow-hidden bg-slate-900 border border-white/10">
-                      {content.sustainabilityImageUrl && !brokenImages['sustainability'] ? (
+                      {content.sustainabilityImageUrl && !isImageBroken('sustainability', content.sustainabilityImageUrl) ? (
                         <>
                           <img
-                            src={content.sustainabilityImageUrl}
+                            src={normalizeImageUrl(content.sustainabilityImageUrl)}
                             alt={content.sustainabilityTitle}
                             draggable={false}
                             referrerPolicy="no-referrer"
-                            onError={() => markImageBroken('sustainability')}
+                            onError={() => markImageBroken('sustainability', content.sustainabilityImageUrl)}
                             className="w-full h-full object-cover"
                           />
                           {renderImageShield(true)}
@@ -1365,14 +1373,14 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
                   return (
                     <figure key={item.id} className="space-y-2.5">
                       <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                        {item.imageUrl && !brokenImages[key] ? (
+                        {item.imageUrl && !isImageBroken(key, item.imageUrl) ? (
                           <>
                             <img
-                              src={item.imageUrl}
+                              src={normalizeImageUrl(item.imageUrl)}
                               alt={item.title}
                               draggable={false}
                               referrerPolicy="no-referrer"
-                              onError={() => markImageBroken(key)}
+                              onError={() => markImageBroken(key, item.imageUrl)}
                               className="w-full h-full object-cover"
                             />
                             {renderImageShield(true)}
@@ -1760,15 +1768,16 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
             <div className="md:col-span-5 space-y-3">
               <div className="flex items-center gap-2.5">
-                {showLogo && content.logoUrl && !brokenImages['brand-logo'] ? (
+                {showLogo && content.logoUrl && !isImageBroken('brand-logo', content.logoUrl) ? (
                   <span className="relative w-8 h-8 rounded-lg overflow-hidden bg-white p-0.5 block shrink-0">
                     <img
-                      src={content.logoUrl}
+                      src={normalizeImageUrl(content.logoUrl)}
                       alt={content.brandName}
                       width={34}
                       height={34}
                       draggable={false}
                       referrerPolicy="no-referrer"
+                      onError={() => markImageBroken('brand-logo', content.logoUrl)}
                       className="w-full h-full object-contain"
                     />
                     {renderImageShield(false)}
@@ -1941,11 +1950,11 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
               {hasPopupImage && (
                 <div className="relative w-full aspect-[16/9] bg-slate-100 border-b border-slate-200 overflow-hidden">
                   <img
-                    src={content.announcementPopupImageUrl}
+                    src={normalizeImageUrl(content.announcementPopupImageUrl)}
                     alt={content.announcementPopupTitle || 'নোটিশ ব্যানার'}
                     draggable={false}
                     referrerPolicy="no-referrer"
-                    onError={() => markImageBroken('announcement-popup')}
+                    onError={() => markImageBroken('announcement-popup', content.announcementPopupImageUrl)}
                     className="w-full h-full object-cover"
                   />
                   {renderImageShield(true)}

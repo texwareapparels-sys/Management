@@ -37,6 +37,7 @@ import { INITIAL_EMPLOYEES } from './initialData';
 import { DEFAULT_SHIFT_SETTINGS } from './attendanceUtils';
 import { generateInitialAttendanceRecords } from './attendanceSeed';
 import { generateUniqueWorkerId } from './workerIdUtils';
+import { compressDataUrlIfOversized, normalizeImageUrl } from './imageUtils';
 import {
   sendSalaryStatusTelegramNotification,
   sendInvestmentTelegramNotification,
@@ -3692,28 +3693,87 @@ export async function saveAdminSecurity(
 const LOCAL_STORAGE_WEBSITE_CONTENT_KEY = 'texware_website_content_v1';
 const LOCAL_STORAGE_WEBSITE_INQUIRIES_KEY = 'texware_website_inquiries_v1';
 
+const websiteContentSubscribers = new Set<(content: WebsiteContentSettings) => void>();
+
+function notifyWebsiteContentSubscribers(content: WebsiteContentSettings) {
+  websiteContentSubscribers.forEach((cb) => {
+    try {
+      cb(content);
+    } catch (e) {
+      console.error('Website content subscriber error:', e);
+    }
+  });
+}
+
+function normalizeWebsiteArray<T>(rawValue: unknown, fallback: T[]): T[] {
+  if (Array.isArray(rawValue)) {
+    return rawValue.filter((item) => item !== null && item !== undefined) as T[];
+  }
+  if (rawValue && typeof rawValue === 'object') {
+    const entries = Object.keys(rawValue as Record<string, unknown>)
+      .sort((a, b) => {
+        const na = Number(a);
+        const nb = Number(b);
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+        return a.localeCompare(b);
+      })
+      .map((k) => (rawValue as Record<string, unknown>)[k])
+      .filter((item) => item !== null && item !== undefined);
+    return entries as T[];
+  }
+  return fallback;
+}
+
 function mergeWebsiteContent(raw: Partial<WebsiteContentSettings> | null | undefined): WebsiteContentSettings {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_WEBSITE_CONTENT };
   }
+  const products = normalizeWebsiteArray(raw.products, DEFAULT_WEBSITE_CONTENT.products).map((p) => ({
+    ...p,
+    imageUrl: p.imageUrl ? normalizeImageUrl(p.imageUrl) : p.imageUrl,
+  }));
+  const galleryItems = normalizeWebsiteArray(
+    raw.galleryItems,
+    DEFAULT_WEBSITE_CONTENT.galleryItems || []
+  ).map((g) => ({
+    ...g,
+    imageUrl: normalizeImageUrl(g.imageUrl),
+  }));
+  const teamMembers = normalizeWebsiteArray(
+    raw.teamMembers,
+    DEFAULT_WEBSITE_CONTENT.teamMembers || []
+  ).map((m) => ({
+    ...m,
+    photoUrl: m.photoUrl ? normalizeImageUrl(m.photoUrl) : m.photoUrl,
+  }));
   return {
     ...DEFAULT_WEBSITE_CONTENT,
     ...raw,
-    metrics: Array.isArray(raw.metrics) ? raw.metrics : DEFAULT_WEBSITE_CONTENT.metrics,
-    products: Array.isArray(raw.products) ? raw.products : DEFAULT_WEBSITE_CONTENT.products,
-    sustainabilityPoints: Array.isArray(raw.sustainabilityPoints)
-      ? raw.sustainabilityPoints
-      : DEFAULT_WEBSITE_CONTENT.sustainabilityPoints,
-    certifications: Array.isArray(raw.certifications)
-      ? raw.certifications
-      : DEFAULT_WEBSITE_CONTENT.certifications,
-    clients: Array.isArray(raw.clients) ? raw.clients : DEFAULT_WEBSITE_CONTENT.clients,
-    galleryItems: Array.isArray(raw.galleryItems)
-      ? raw.galleryItems
-      : DEFAULT_WEBSITE_CONTENT.galleryItems,
-    teamMembers: Array.isArray(raw.teamMembers)
-      ? raw.teamMembers
-      : DEFAULT_WEBSITE_CONTENT.teamMembers,
+    logoUrl: normalizeImageUrl(raw.logoUrl ?? DEFAULT_WEBSITE_CONTENT.logoUrl),
+    heroImageUrl: normalizeImageUrl(raw.heroImageUrl ?? DEFAULT_WEBSITE_CONTENT.heroImageUrl),
+    aboutImageUrl: normalizeImageUrl(raw.aboutImageUrl ?? DEFAULT_WEBSITE_CONTENT.aboutImageUrl),
+    managementImageUrl: normalizeImageUrl(
+      raw.managementImageUrl ?? DEFAULT_WEBSITE_CONTENT.managementImageUrl
+    ),
+    sustainabilityImageUrl: normalizeImageUrl(
+      raw.sustainabilityImageUrl ?? DEFAULT_WEBSITE_CONTENT.sustainabilityImageUrl
+    ),
+    announcementPopupImageUrl: normalizeImageUrl(
+      raw.announcementPopupImageUrl ?? DEFAULT_WEBSITE_CONTENT.announcementPopupImageUrl
+    ),
+    metrics: normalizeWebsiteArray(raw.metrics, DEFAULT_WEBSITE_CONTENT.metrics),
+    products,
+    sustainabilityPoints: normalizeWebsiteArray(
+      raw.sustainabilityPoints,
+      DEFAULT_WEBSITE_CONTENT.sustainabilityPoints
+    ),
+    certifications: normalizeWebsiteArray(
+      raw.certifications,
+      DEFAULT_WEBSITE_CONTENT.certifications
+    ),
+    clients: normalizeWebsiteArray(raw.clients, DEFAULT_WEBSITE_CONTENT.clients),
+    galleryItems,
+    teamMembers,
     showAnnouncementBar:
       typeof raw.showAnnouncementBar === 'boolean'
         ? raw.showAnnouncementBar
@@ -3859,10 +3919,13 @@ export function getLocalWebsiteContent(): WebsiteContentSettings {
 export function subscribeWebsiteContent(
   callback: (content: WebsiteContentSettings) => void
 ): () => void {
+  websiteContentSubscribers.add(callback);
   callback(getLocalWebsiteContent());
 
   if (!db) {
-    return () => {};
+    return () => {
+      websiteContentSubscribers.delete(callback);
+    };
   }
 
   const contentRef = ref(db, 'settings/website_content');
@@ -3871,10 +3934,16 @@ export function subscribeWebsiteContent(
     (snap) => {
       if (snap.exists()) {
         const merged = mergeWebsiteContent(snap.val());
+        const local = getLocalWebsiteContent();
+        // Keep newer local save if a stale cached snapshot arrives momentarily
+        const chosen =
+          local.updatedAt && merged.updatedAt && local.updatedAt > merged.updatedAt
+            ? local
+            : merged;
         try {
-          localStorage.setItem(LOCAL_STORAGE_WEBSITE_CONTENT_KEY, JSON.stringify(merged));
+          localStorage.setItem(LOCAL_STORAGE_WEBSITE_CONTENT_KEY, JSON.stringify(chosen));
         } catch {}
-        callback(merged);
+        callback(chosen);
       } else {
         callback(getLocalWebsiteContent());
       }
@@ -3883,30 +3952,116 @@ export function subscribeWebsiteContent(
       callback(getLocalWebsiteContent());
     }
   );
-  return () => unsub();
+  return () => {
+    websiteContentSubscribers.delete(callback);
+    unsub();
+  };
+}
+
+async function optimizeWebsiteContentImages(
+  content: WebsiteContentSettings
+): Promise<WebsiteContentSettings> {
+  const [
+    logoUrl,
+    heroImageUrl,
+    aboutImageUrl,
+    managementImageUrl,
+    sustainabilityImageUrl,
+    announcementPopupImageUrl,
+    products,
+    galleryItems,
+    teamMembers,
+  ] = await Promise.all([
+    compressDataUrlIfOversized(normalizeImageUrl(content.logoUrl), 360, 360, 70 * 1024),
+    compressDataUrlIfOversized(normalizeImageUrl(content.heroImageUrl), 1280, 820, 160 * 1024),
+    compressDataUrlIfOversized(normalizeImageUrl(content.aboutImageUrl), 1000, 750, 130 * 1024),
+    compressDataUrlIfOversized(
+      normalizeImageUrl(content.managementImageUrl),
+      720,
+      800,
+      110 * 1024
+    ),
+    compressDataUrlIfOversized(
+      normalizeImageUrl(content.sustainabilityImageUrl),
+      1000,
+      720,
+      130 * 1024
+    ),
+    compressDataUrlIfOversized(
+      normalizeImageUrl(content.announcementPopupImageUrl),
+      1000,
+      650,
+      120 * 1024
+    ),
+    Promise.all(
+      (content.products || []).map(async (p) => ({
+        ...p,
+        imageUrl: p.imageUrl
+          ? await compressDataUrlIfOversized(normalizeImageUrl(p.imageUrl), 820, 620, 95 * 1024)
+          : p.imageUrl,
+      }))
+    ),
+    Promise.all(
+      (content.galleryItems || []).map(async (g) => ({
+        ...g,
+        imageUrl: await compressDataUrlIfOversized(
+          normalizeImageUrl(g.imageUrl),
+          900,
+          640,
+          100 * 1024
+        ),
+      }))
+    ),
+    Promise.all(
+      (content.teamMembers || []).map(async (m) => ({
+        ...m,
+        photoUrl: m.photoUrl
+          ? await compressDataUrlIfOversized(normalizeImageUrl(m.photoUrl), 560, 600, 80 * 1024)
+          : m.photoUrl,
+      }))
+    ),
+  ]);
+
+  return {
+    ...content,
+    logoUrl,
+    heroImageUrl,
+    aboutImageUrl,
+    managementImageUrl,
+    sustainabilityImageUrl,
+    announcementPopupImageUrl,
+    products,
+    galleryItems,
+    teamMembers,
+  };
 }
 
 export async function saveWebsiteContent(
   content: WebsiteContentSettings
 ): Promise<WebsiteContentSettings> {
+  const merged = mergeWebsiteContent(content);
+  const optimized = await optimizeWebsiteContentImages(merged);
   const updated: WebsiteContentSettings = {
-    ...mergeWebsiteContent(content),
+    ...optimized,
     updatedAt: Date.now(),
   };
 
   try {
     localStorage.setItem(LOCAL_STORAGE_WEBSITE_CONTENT_KEY, JSON.stringify(updated));
-  } catch {}
+  } catch (err) {
+    console.warn('localStorage quota exceeded for website content (cloud save will proceed):', err);
+  }
+
+  notifyWebsiteContentSubscribers(updated);
 
   if (db) {
-    try {
-      await safeFirebaseAction(
-        set(ref(db, 'settings/website_content'), cleanForFirebase(updated)),
-        6000
-      );
-    } catch (e) {
-      console.warn('Firebase save website content error:', e);
-    }
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('ক্লাউড সংরক্ষণে সময় বেশি লাগছে (timeout)')), 25000)
+    );
+    await Promise.race([
+      set(ref(db, 'settings/website_content'), cleanForFirebase(updated)),
+      timeoutPromise,
+    ]);
   }
 
   return updated;
