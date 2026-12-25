@@ -3,9 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>টেক্স ওয়ার অ্যাপারেলস - বেতন ও কর্মচারী ব্যবস্থাপনা</title>
-    <meta name="description" content="গার্মেন্টস ও টেক্সটাইল ফ্যাক্টরির বেতন হিসাব, ওভারটাইম, রিজাইন ও চাকরি স্ট্যাটাস ট্র্যাকিং, POS পে-স্লিপ এবং এইচআর ম্যানেজমেন্ট সিস্টেম।" />
-    <meta name="theme-color" content="#0f766e" />
+    <title>টেক্স ওয়ার অ্যাপারেলস</title>
+    <meta name="description" content="টেক্স ওয়ার অ্যাপারেলস — আধুনিক প্রোডাকশন লাইন, কঠোর মান নিয়ন্ত্রণ এবং সময়নিষ্ঠ ডেলিভারির মাধ্যমে তৈরি পোশাক ও এক্সেসরিজ উৎপাদন প্রতিষ্ঠান।" />
+    <meta name="application-name" content="টেক্স ওয়ার অ্যাপারেলস" />
+    <meta name="apple-mobile-web-app-title" content="টেক্স ওয়ার অ্যাপারেলস" />
+    <meta name="theme-color" content="#08142E" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
@@ -173,10 +175,11 @@
         } catch(e) {}
 
         var targetBase = knownSectionPaths[cleanSeg] || querySectionMatch || '/';
-        var manifestHref = '/admin-manifest.webmanifest';
-        var pageTitle = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
+        var isAdminRoute = targetBase !== '/';
+        var manifestHref = isAdminRoute ? '/admin-manifest.webmanifest' : '/worker-manifest.webmanifest';
+        var pageTitle = isAdminRoute ? 'টেক্স ওয়ার অ্যাডমিন অ্যাপ' : 'টেক্স ওয়ার অ্যাপারেলস';
         var themeColor = '#08142E';
-        var appTitle = 'টেক্স এডমিন';
+        var appTitle = isAdminRoute ? 'টেক্স এডমিন' : 'টেক্স ওয়ার অ্যাপারেলস';
 
         if (isApply) {
           targetBase = '/apply';
@@ -265,10 +268,20 @@
         }
       })();
     </script>
-    <meta property="og:title" content="টেক্স ওয়ার অ্যাপারেলস - বেতন ও কর্মচারী ব্যবস্থাপনা" />
-    <meta property="og:description" content="গার্মেন্টস ও টেক্সটাইল ফ্যাক্টরির বেতন হিসাব, ওভারটাইম, রিজাইন ও চাকরি স্ট্যাটাস ট্র্যাকিং, POS পে-স্লিপ এবং এইচআর ম্যানেজমেন্ট সিস্টেম।" />
+    <meta property="og:site_name" content="টেক্স ওয়ার অ্যাপারেলস" />
+    <meta property="og:title" content="টেক্স ওয়ার অ্যাপারেলস" />
+    <meta property="og:description" content="টেক্স ওয়ার অ্যাপারেলস — আধুনিক প্রোডাকশন লাইন, কঠোর মান নিয়ন্ত্রণ এবং সময়নিষ্ঠ ডেলিভারির মাধ্যমে তৈরি পোশাক ও এক্সেসরিজ উৎপাদন প্রতিষ্ঠান।" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="টেক্স ওয়ার অ্যাপারেলস" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "টেক্স ওয়ার অ্যাপারেলস",
+        "url": "https://texwareofficial.store/"
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">

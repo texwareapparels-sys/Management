@@ -89,7 +89,7 @@ export const DEFAULT_WEBSITE_CONTENT: WebsiteContentSettings = {
   brandSubtitle: 'রপ্তানিমুখী তৈরি পোশাক ও এক্সেসরিজ উৎপাদন প্রতিষ্ঠান',
   logoUrl: '/logo.png',
   establishedYear: '২০২২',
-  siteTitle: 'টেক্স ওয়ার অ্যাপারেলস — তৈরি পোশাক ও গার্মেন্টস উৎপাদন প্রতিষ্ঠান',
+  siteTitle: 'টেক্স ওয়ার অ্যাপারেলস',
   siteDescription:
     'আধুনিক প্রোডাকশন লাইন, কঠোর মান নিয়ন্ত্রণ এবং সময়নিষ্ঠ ডেলিভারির মাধ্যমে আমরা দেশি ও আন্তর্জাতিক ক্রেতাদের জন্য নির্ভরযোগ্য পোশাক ও প্যাকেজিং সমাধান প্রদান করি।',
   themePreset: 'navy',

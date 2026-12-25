@@ -372,8 +372,12 @@ export default function App() {
       if (titleEl) titleEl.innerText = 'টেক্স ওয়ার ইউজার অ্যাপ - বেতন ক্যালকুলেটর';
       if (themeColorEl) themeColorEl.content = '#1D63DC';
       if (appleTitleEl) appleTitleEl.content = 'বেতন অ্যাপ';
+    } else if (isPublicUnauthHome) {
+      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার অ্যাপারেলস';
+      if (themeColorEl) themeColorEl.content = '#08142E';
+      if (appleTitleEl) appleTitleEl.content = 'টেক্স ওয়ার অ্যাপারেলস';
     } else {
-      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ - কারখানা ব্যবস্থাপনা';
+      if (titleEl) titleEl.innerText = 'টেক্স ওয়ার অ্যাডমিন অ্যাপ';
       if (themeColorEl) themeColorEl.content = '#08142E';
       if (appleTitleEl) appleTitleEl.content = 'টেক্স এডমিন';
     }

@@ -67,18 +67,24 @@ export const PublicCorporateSite: React.FC<PublicCorporateSiteProps> = ({
     return () => unsub();
   }, []);
 
-  // Sync browser title and meta description from Admin settings
+  // Sync browser title and meta tags from Admin settings
   useEffect(() => {
     if (typeof document === 'undefined' || isAdminPreview) return;
-    const computedTitle =
-      content.siteTitle?.trim() ||
-      `${content.brandName} — ${content.brandSubtitle || 'গার্মেন্টস ও এক্সেসরিজ উৎপাদন'}`;
+    const rawTitle = (content.siteTitle || '').trim();
+    const cleanedTitle = rawTitle
+      .replace(/\s*[-—|·]?\s*কারখানা\s*ব্যবস্থাপনা\s*/g, '')
+      .trim();
+    const computedTitle = cleanedTitle || content.brandName?.trim() || 'টেক্স ওয়ার অ্যাপারেলস';
     document.title = computedTitle;
+    const ogTitleEl = document.querySelector('meta[property="og:title"]');
+    if (ogTitleEl) ogTitleEl.setAttribute('content', computedTitle);
+    const appleTitleEl = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitleEl) appleTitleEl.setAttribute('content', content.brandName?.trim() || 'টেক্স ওয়ার অ্যাপারেলস');
     if (content.siteDescription?.trim()) {
       const descEl = document.querySelector('meta[name="description"]');
       if (descEl) descEl.setAttribute('content', content.siteDescription.trim());
     }
-  }, [content.siteTitle, content.siteDescription, content.brandName, content.brandSubtitle, isAdminPreview]);
+  }, [content.siteTitle, content.siteDescription, content.brandName, isAdminPreview]);
 
   const theme =
     WEBSITE_THEME_PRESETS[content.themePreset || 'navy'] || WEBSITE_THEME_PRESETS.navy;
